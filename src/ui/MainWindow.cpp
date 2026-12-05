@@ -4,13 +4,17 @@
 #include "ui/ActivityBar.h"
 #include "ui/HomePage.h"
 #include "ui/IconFactory.h"
+#include "ui/RoundedComboBox.h"
 #include "ui/StatusBar.h"
 #include "ui/TitleBar.h"
+#include "ui/UiKit.h"
 #include "ui/WorkspaceView.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QCloseEvent>
 #include <QCursor>
 #include <QDialog>
 #include <QEvent>
@@ -19,6 +23,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -27,8 +32,10 @@
 #include <QResizeEvent>
 #include <QRegion>
 #include <QScreen>
+#include <QSettings>
 #include <QShortcut>
 #include <QStyle>
+#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -83,6 +90,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     setProperty("mtoolsWindow", true);
+    QApplication::setQuitOnLastWindowClosed(false);
     setWindowTitle(QStringLiteral("mTools — 桌面工具合集"));
     setMinimumSize(1100, 700);
     resize(1360, 860);
@@ -145,6 +153,36 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_titleBar, &TitleBar::maximizeRequested, this, &MainWindow::toggleMaximize);
     connect(m_titleBar, &TitleBar::closeRequested, this, &QWidget::close);
     connect(m_activity, &ActivityBar::actionTriggered, this, &MainWindow::handleActivity);
+
+    if (QSystemTrayIcon::isSystemTrayAvailable()) {
+        m_tray = new QSystemTrayIcon(QApplication::windowIcon(), this);
+        m_tray->setToolTip(QStringLiteral("mTools"));
+        m_trayMenu = new QMenu(this);
+
+        QAction *showAction = m_trayMenu->addAction(QStringLiteral("显示主窗口"));
+        connect(showAction, &QAction::triggered, this, &MainWindow::restoreFromTray);
+        QAction *settingsAction = m_trayMenu->addAction(QStringLiteral("设置…"));
+        connect(settingsAction, &QAction::triggered, this, [this] {
+            restoreFromTray();
+            showSettings();
+        });
+        m_trayMenu->addSeparator();
+        QAction *quitAction = m_trayMenu->addAction(QStringLiteral("退出 mTools"));
+        connect(quitAction, &QAction::triggered, this, [this] {
+            m_forceQuit = true;
+            qApp->quit();
+        });
+
+        m_tray->setContextMenu(m_trayMenu);
+        connect(m_tray, &QSystemTrayIcon::activated, this,
+                [this](QSystemTrayIcon::ActivationReason reason) {
+                    if (reason == QSystemTrayIcon::Trigger
+                        || reason == QSystemTrayIcon::DoubleClick) {
+                        restoreFromTray();
+                    }
+                });
+    }
+    m_titleBar->setCloseActionHint(closeToSystemTray());
 
     auto *paletteShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
     connect(paletteShortcut, &QShortcut::activated, this, [this] {
@@ -258,7 +296,7 @@ void MainWindow::handleActivity(const QString &id)
         return;
     }
     if (id == QStringLiteral("settings")) {
-        m_status->showMessage(QStringLiteral("设置面板正在开发中"));
+        showSettings();
         return;
     }
     if (ToolRegistry::instance().find(id)) {
@@ -275,6 +313,74 @@ void MainWindow::toggleMaximize()
         showNormal();
     else
         showMaximized();
+}
+
+bool MainWindow::closeToSystemTray() const
+{
+    return QSettings().value(QStringLiteral("window/closeAction"),
+                             QStringLiteral("tray")).toString()
+        != QStringLiteral("close");
+}
+
+void MainWindow::minimizeToTray()
+{
+    if (!m_tray) {
+        showMinimized();
+        return;
+    }
+
+    hide();
+    m_tray->show();
+    if (!m_trayHintShown) {
+        m_trayHintShown = true;
+        m_tray->showMessage(QStringLiteral("mTools"),
+                            QStringLiteral("已最小化到系统托盘，双击图标恢复。"),
+                            QSystemTrayIcon::Information, 2500);
+    }
+}
+
+void MainWindow::restoreFromTray()
+{
+    if (m_tray)
+        m_tray->hide();
+    if (isMinimized())
+        showNormal();
+    else
+        show();
+    raise();
+    activateWindow();
+}
+
+void MainWindow::showSettings()
+{
+    UiKit::FormDialog dialog(QStringLiteral("设置"), this);
+    dialog.setMessage(QStringLiteral(
+        "选择点击主窗口右上角 X 时的行为。默认最小化到系统托盘。"));
+    dialog.setPrimaryText(QStringLiteral("保存"));
+    dialog.setSecondaryText(QStringLiteral("取消"));
+
+    auto *combo = new RoundedComboBox(&dialog);
+    combo->addItem(QStringLiteral("最小化到系统托盘"));
+    combo->addItem(QStringLiteral("退出程序"));
+    combo->setCurrentIndex(closeToSystemTray() ? 0 : 1);
+    combo->setMinimumWidth(280);
+    dialog.addRow(QStringLiteral("关闭主窗口时"), combo);
+
+    dialog.adjustSize();
+    const QPoint center = mapToGlobal(rect().center());
+    dialog.move(center.x() - dialog.width() / 2,
+                center.y() - dialog.height() / 2);
+
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    const bool toTray = combo->currentIndex() == 0;
+    QSettings().setValue(QStringLiteral("window/closeAction"),
+                         toTray ? QStringLiteral("tray") : QStringLiteral("close"));
+    if (m_titleBar)
+        m_titleBar->setCloseActionHint(toTray);
+    if (!toTray && m_tray)
+        m_tray->hide();
 }
 
 void MainWindow::openCommandPalette()
@@ -492,6 +598,19 @@ void MainWindow::resizeEvent(QResizeEvent *event)
 {
     QMainWindow::resizeEvent(event);
     applyWindowRegion();
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (!m_forceQuit && closeToSystemTray()) {
+        event->ignore();
+        minimizeToTray();
+        return;
+    }
+
+    m_forceQuit = true;
+    event->accept();
+    QApplication::quit();
 }
 
 #ifdef Q_OS_WIN

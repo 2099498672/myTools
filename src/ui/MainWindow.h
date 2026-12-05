@@ -8,8 +8,11 @@
 
 class QLineEdit;
 class QLabel;
+class QMenu;
+class QSystemTrayIcon;
 class HomePage;
 class WorkspaceView;
+class QCloseEvent;
 class QResizeEvent;
 class TitleBar;
 class ActivityBar;
@@ -36,13 +39,18 @@ private:
     HomePage *ensureHomePage();
     HomePage *createHomePage();
     void openNewHomeTab();
+    void showSettings();
     void applyWindowStyle();
     void applyWindowRegion();
     void toggleMaximize();
+    bool closeToSystemTray() const;
+    void minimizeToTray();
+    void restoreFromTray();
 
     bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 #ifdef Q_OS_WIN
     bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
     int windowHitTest(const QPoint &global) const;
@@ -59,4 +67,8 @@ private:
     qreal m_regionDpr = 0.0;
     bool m_regionMaximized = false;
     bool m_regionValid = false;
+    QSystemTrayIcon *m_tray = nullptr;
+    QMenu *m_trayMenu = nullptr;
+    bool m_forceQuit = false;
+    bool m_trayHintShown = false;
 };

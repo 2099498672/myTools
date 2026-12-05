@@ -17,6 +17,7 @@ public:
     explicit TitleBar(QWidget *parent = nullptr);
 
     void setMaximized(bool maximized);
+    void setCloseActionHint(bool toTray);
     QRect commandHintGlobalRect() const;
 
 signals:
@@ -38,6 +39,7 @@ private:
 
     QPushButton *m_hint = nullptr;
     SvgButton *m_maxButton = nullptr;
+    SvgButton *m_closeButton = nullptr;
     QLabel *m_chromeTip = nullptr;
     QTimer *m_chromeTipTimer = nullptr;
     QWidget *m_chromeTipAnchor = nullptr;

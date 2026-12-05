@@ -153,15 +153,15 @@ TitleBar::TitleBar(QWidget *parent)
     installChromeTip(m_maxButton, QStringLiteral("最大化"));
     connect(m_maxButton, &SvgButton::clicked, this, &TitleBar::maximizeRequested);
 
-    auto *closeButton = new SvgButton(QStringLiteral("close"), this);
-    closeButton->setObjectName(QStringLiteral("ChromeButton"));
-    closeButton->setFixedSize(46, 42);
-    closeButton->setSquare(true);
-    closeButton->setChromeStyle(true);
-    closeButton->setIconSize(14);
-    closeButton->setDanger(true);
-    installChromeTip(closeButton, QStringLiteral("关闭"));
-    connect(closeButton, &SvgButton::clicked, this, &TitleBar::closeRequested);
+    m_closeButton = new SvgButton(QStringLiteral("close"), this);
+    m_closeButton->setObjectName(QStringLiteral("ChromeButton"));
+    m_closeButton->setFixedSize(46, 42);
+    m_closeButton->setSquare(true);
+    m_closeButton->setChromeStyle(true);
+    m_closeButton->setIconSize(14);
+    m_closeButton->setDanger(true);
+    installChromeTip(m_closeButton, QStringLiteral("关闭"));
+    connect(m_closeButton, &SvgButton::clicked, this, &TitleBar::closeRequested);
 
     auto *controls = new TitleControls(this);
     auto *controlsLayout = new QHBoxLayout(controls);
@@ -169,8 +169,19 @@ TitleBar::TitleBar(QWidget *parent)
     controlsLayout->setSpacing(0);
     controlsLayout->addWidget(minButton);
     controlsLayout->addWidget(m_maxButton);
-    controlsLayout->addWidget(closeButton);
+    controlsLayout->addWidget(m_closeButton);
     layout->addWidget(controls);
+}
+
+void TitleBar::setCloseActionHint(bool toTray)
+{
+    if (!m_closeButton)
+        return;
+    const QString tip = toTray ? QStringLiteral("最小化到系统托盘")
+                               : QStringLiteral("关闭");
+    m_closeButton->setToolTip(tip);
+    m_closeButton->setProperty("chromeTipText", tip);
+    m_closeButton->setAccessibleName(tip);
 }
 
 void TitleBar::setMaximized(bool maximized)
