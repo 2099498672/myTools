@@ -4,6 +4,7 @@
 #include <QFrame>
 #include <QPainterPath>
 #include <QRegion>
+#include <QScreen>
 #include <QTimer>
 #include <QWidget>
 
@@ -31,6 +32,19 @@ void RoundedComboBox::polishPopup()
     popup->setAttribute(Qt::WA_TranslucentBackground, true);
     itemView->setFrameShape(QFrame::NoFrame);
     itemView->setAttribute(Qt::WA_TranslucentBackground, true);
+
+    // Keep the list below the field instead of letting the current item cover
+    // the combo box itself (the default behavior for non-editable combos).
+    const QPoint below = mapToGlobal(QPoint(0, height() + 2));
+    const QRect available = screen() ? screen()->availableGeometry() : QRect();
+    if (!available.isValid()
+        || below.y() + popup->height() <= available.bottom() - 4) {
+        int x = below.x();
+        if (available.isValid())
+            x = qBound(available.left() + 4, x,
+                       available.right() - popup->width() - 4);
+        popup->move(x, below.y());
+    }
 
     // Clip the private popup frame: the QComboBox drop-down container draws a
     // 1 px rectangular outline around the rounded list on some styles.
