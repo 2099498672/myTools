@@ -37,6 +37,7 @@ qt_add_executable(MyTool WIN32
     src/ui/WorkspaceView.cpp
     src/ui/IconFactory.cpp
     src/ui/SvgButton.cpp
+    src/ui/RoundedComboBox.cpp
     src/ui/TitleBar.cpp
     src/ui/ActivityBar.cpp
     src/ui/StatusBar.cpp

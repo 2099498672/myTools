@@ -2,6 +2,7 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/IconFactory.h"
+#include "ui/RoundedComboBox.h"
 
 #include <QActionGroup>
 #include <QComboBox>
@@ -696,7 +697,7 @@ CalculatorTool::CalculatorTool(QWidget *parent)
     m_bitToggle->setFocusPolicy(Qt::NoFocus);
     m_bitToggle->setToolTip(QStringLiteral("显示 64 位开关"));
 
-    m_wordCombo = new QComboBox(programmerPage);
+    m_wordCombo = new RoundedComboBox(programmerPage);
     m_wordCombo->setObjectName(QStringLiteral("CalcWordSize"));
     m_wordCombo->addItem(QStringLiteral("QWORD"), 64);
     m_wordCombo->addItem(QStringLiteral("DWORD"), 32);

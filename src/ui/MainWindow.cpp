@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QResizeEvent>
+#include <QRegion>
 #include <QScreen>
 #include <QShortcut>
 #include <QStyle>
@@ -533,6 +534,23 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::Show) {
+        auto *widget = qobject_cast<QWidget *>(watched);
+        if (widget && (widget->windowType() == Qt::Popup
+                       || widget->windowType() == Qt::ToolTip)) {
+            QTimer::singleShot(0, widget, [widget] {
+                if (!widget || !widget->isVisible())
+                    return;
+                const QRect clip = widget->rect().adjusted(1, 1, -1, -1);
+                if (clip.width() <= 0 || clip.height() <= 0)
+                    return;
+                QPainterPath path;
+                path.addRoundedRect(QRectF(clip), 8.0, 8.0);
+                widget->setMask(QRegion(path.toFillPolygon().toPolygon()));
+            });
+        }
+    }
+
 #ifdef Q_OS_WIN
     if (event->type() == QEvent::MouseButtonPress) {
         auto *widget = qobject_cast<QWidget *>(watched);

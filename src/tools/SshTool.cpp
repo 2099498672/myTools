@@ -2,6 +2,7 @@
 
 #include "core/SshSession.h"
 #include "core/ToolRegistry.h"
+#include "ui/RoundedComboBox.h"
 #include "ui/TerminalWidget.h"
 #include "ui/ToolScaffold.h"
 #include "ui/UiKit.h"
@@ -109,7 +110,7 @@ SshTool::SshTool(QWidget *parent)
     m_user->setText(QStringLiteral("root"));
     m_formLayout->addRow(QStringLiteral("用户名"), m_user);
 
-    m_auth = new QComboBox(card);
+    m_auth = new RoundedComboBox(card);
     m_auth->setObjectName(QStringLiteral("AuthCombo"));
     m_auth->addItem(QStringLiteral("密码"), QStringLiteral("password"));
     m_auth->addItem(QStringLiteral("私钥"), QStringLiteral("key"));

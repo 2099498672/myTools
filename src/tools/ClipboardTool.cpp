@@ -3,6 +3,7 @@
 #include "core/ClipboardStore.h"
 #include "core/ToolRegistry.h"
 #include "ui/IconFactory.h"
+#include "ui/RoundedComboBox.h"
 #include "ui/SvgButton.h"
 #include "ui/Theme.h"
 #include "ui/ToolScaffold.h"
@@ -715,7 +716,7 @@ ClipboardTool::ClipboardTool(QWidget *parent)
     m_search->setFixedHeight(26);
     toolbar->addWidget(m_search);
 
-    m_filter = new QComboBox(this);
+    m_filter = new RoundedComboBox(this);
     m_filter->setObjectName(QStringLiteral("ToolCombo"));
     m_filter->addItem(QStringLiteral("全部类型"), int(Filter::All));
     m_filter->addItem(QStringLiteral("文本"), int(Filter::Text));

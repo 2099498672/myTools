@@ -1,6 +1,7 @@
 #include "tools/SerialTool.h"
 
 #include "core/ToolRegistry.h"
+#include "ui/RoundedComboBox.h"
 #include "ui/SvgButton.h"
 #include "ui/TerminalWidget.h"
 #include "ui/ToolScaffold.h"
@@ -83,7 +84,7 @@ SerialTool::SerialTool(QWidget *parent)
     modeLayout->addWidget(m_terminalModeButton);
     toolbar->addWidget(modeSwitch);
 
-    m_portCombo = new QComboBox(this);
+    m_portCombo = new RoundedComboBox(this);
     m_portCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_portCombo->setMinimumWidth(150);
     toolbar->addWidget(m_portCombo);
@@ -91,7 +92,7 @@ SerialTool::SerialTool(QWidget *parent)
     auto *refresh = UiKit::iconButton(QStringLiteral("refresh"), QStringLiteral("刷新串口"), this);
     toolbar->addWidget(refresh);
 
-    m_baudCombo = new QComboBox(this);
+    m_baudCombo = new RoundedComboBox(this);
     m_baudCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_baudCombo->setEditable(true);
     m_baudCombo->setFixedWidth(94);
@@ -105,7 +106,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_baudCombo->setCurrentText(QStringLiteral("115200"));
     toolbar->addWidget(m_baudCombo);
 
-    m_encodingCombo = new QComboBox(this);
+    m_encodingCombo = new RoundedComboBox(this);
     m_encodingCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_encodingCombo->addItem(QStringLiteral("UTF-8"), QStringLiteral("UTF-8"));
     m_encodingCombo->addItem(QStringLiteral("GBK"), QStringLiteral("GBK"));
@@ -164,7 +165,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_sendEdit->setPlaceholderText(QStringLiteral("发送数据…"));
     sendRow->addWidget(m_sendEdit, 1);
 
-    m_lineEndingCombo = new QComboBox(m_sendRow);
+    m_lineEndingCombo = new RoundedComboBox(m_sendRow);
     m_lineEndingCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_lineEndingCombo->addItem(QStringLiteral("CRLF"), QStringLiteral("\r\n"));
     m_lineEndingCombo->addItem(QStringLiteral("LF"), QStringLiteral("\n"));

@@ -1030,14 +1030,19 @@ QComboBox::down-arrow {
     height: 11px;
 }
 
+QComboBox QFrame {
+    background: transparent;
+    border: none;
+}
+
 QComboBox QAbstractItemView {
     background-color: #171c1f;
-    border: 1px solid #2c353a;
+    border: none;
     border-radius: 8px;
     padding: 4px;
     outline: 0;
     color: #d6deda;
-    selection-background-color: rgba(138, 180, 248, 0.14);
+    selection-background-color: rgba(138, 180, 248, 0.16);
     selection-color: #f0fff8;
 }
 
