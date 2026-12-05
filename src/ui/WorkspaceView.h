@@ -113,7 +113,7 @@ private:
 
     QVBoxLayout *m_layout = nullptr;
     Node *m_root = nullptr;
-    Pane *m_activePane = nullptr;
+    QPointer<Pane> m_activePane;
     DropOverlay *m_overlay = nullptr;
     QPointer<Pane> m_previewPane;
     Zone m_previewZone = Zone::None;

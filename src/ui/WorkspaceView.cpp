@@ -199,7 +199,10 @@ WorkspaceView::WorkspaceView(QWidget *parent)
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
         for (QWidget *widget = now; widget; widget = widget->parentWidget()) {
             if (auto *pane = qobject_cast<Pane *>(widget)) {
-                setActivePane(pane);
+                // Another WorkspaceView (e.g. a detached window) also listens
+                // to focus changes. Never adopt a pane that belongs elsewhere.
+                if (pane->workspace() == this)
+                    setActivePane(pane);
                 break;
             }
         }
@@ -328,7 +331,7 @@ void WorkspaceView::openHome(QWidget *homeView)
         m_layout->addWidget(pane);
     }
 
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane)
         return;
 
@@ -347,7 +350,7 @@ void WorkspaceView::openNewHomeTab(QWidget *homeView)
         m_layout->addWidget(pane);
     }
 
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane)
         return;
 
@@ -366,7 +369,7 @@ void WorkspaceView::adoptTabs(QVector<Pane::Tab> tabs, int activeIndex)
         m_layout->addWidget(pane);
     }
 
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane)
         return;
 
@@ -413,7 +416,7 @@ void WorkspaceView::openWidgetTool(const QString &id, const QString &title,
         m_layout->addWidget(pane);
     }
 
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane) {
         view->deleteLater();
         return;
@@ -457,7 +460,7 @@ void WorkspaceView::openTool(const QString &toolId)
         m_layout->addWidget(pane);
     }
 
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane)
         return;
 
@@ -496,7 +499,7 @@ void WorkspaceView::addToolToPane(Pane *pane, const QString &toolId)
 
 void WorkspaceView::splitActive(Qt::Orientation orientation, bool newFirst)
 {
-    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
     if (!pane)
         return;
 
@@ -712,7 +715,9 @@ void WorkspaceView::applySplitSizes(QSplitter *splitter)
 
 void WorkspaceView::setActivePane(Pane *pane)
 {
-    if (!pane || pane == m_activePane)
+    if (!pane || pane->workspace() != this || !findNode(pane))
+        return;
+    if (pane == m_activePane)
         return;
 
     if (m_activePane)

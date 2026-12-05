@@ -513,6 +513,16 @@ libvterm 对宽字符（中文、日文、emoji）的第二个 cell 使用特殊
 
 ---
 
+## 2026-12-06 · 独立窗口抢焦点与关闭后崩溃修复
+
+- 根因：每个 `WorkspaceView` 都监听全局 `focusChanged`，主窗口会把独立窗口里的 Pane 误设为活动窗格
+- 结果：窗口1新建标签会被加到窗口2；窗口2关闭后活动指针悬空，再次新建标签直接闪退
+- 修复：`focusChanged` 只接受 `pane->workspace() == this` 的 Pane；`setActivePane()` 同时校验 workspace 归属和当前 Pane 树
+- `m_activePane` 改为 `QPointer<Pane>`，即使窗口销毁也不会留下悬空活动窗格
+- 验证：先把焦点切到独立窗口的终端，再在窗口1活动栏新建 SSH，新标签仍在窗口1；关闭独立窗口后继续新建 / 关闭均正常
+
+---
+
 ## 2026-12-04 · 内置 Git（远程同步 + 冲突解决都要）
 
 **决策：本地操作走 libgit2，网络操作走系统 git.exe，按仓库显式绑定。**
