@@ -4,6 +4,7 @@
 #include "core/ToolRegistry.h"
 #include "ui/IconFactory.h"
 #include "ui/RoundedComboBox.h"
+#include "ui/SmoothScrollArea.h"
 #include "ui/SvgButton.h"
 #include "ui/Theme.h"
 #include "ui/ToolScaffold.h"
@@ -752,7 +753,7 @@ ClipboardTool::ClipboardTool(QWidget *parent)
                                 QStringLiteral("清空未置顶记录"), this, 26, 14);
     toolbar->addWidget(m_clear);
 
-    m_scroll = new QScrollArea(this);
+    m_scroll = new SmoothScrollArea(this);
     m_scroll->setObjectName(QStringLiteral("ClipboardScroll"));
     m_scroll->setWidgetResizable(true);
     m_scroll->setFrameShape(QFrame::NoFrame);

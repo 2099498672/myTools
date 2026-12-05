@@ -2,6 +2,7 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/IconFactory.h"
+#include "ui/SmoothScrollArea.h"
 #include "ui/ToolCard.h"
 
 #include <QAction>
@@ -358,7 +359,7 @@ void HomePage::buildUi()
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
 
-    m_scroll = new QScrollArea(this);
+    m_scroll = new SmoothScrollArea(this);
     m_scroll->setObjectName(QStringLiteral("HomeScroll"));
     m_scroll->setWidgetResizable(true);
     m_scroll->setFrameShape(QFrame::NoFrame);

@@ -3,6 +3,7 @@
 #include "core/ToolRegistry.h"
 #include "ui/SvgButton.h"
 #include "ui/TabStrip.h"
+#include "ui/SmoothScrollArea.h"
 #include "ui/WorkspaceView.h"
 
 #include <QDataStream>
@@ -22,10 +23,10 @@
 
 namespace {
 
-class ToolScrollArea : public QScrollArea {
+class ToolScrollArea : public SmoothScrollArea {
 public:
     explicit ToolScrollArea(QWidget *parent = nullptr)
-        : QScrollArea(parent)
+        : SmoothScrollArea(parent)
     {
     }
 
