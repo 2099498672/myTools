@@ -40,7 +40,6 @@ private:
 
     QVector<Item> m_top;
     QVector<Item> m_bottom;
-    QRect m_avatarRect;
     QString m_active = QStringLiteral("home");
     int m_hover = -1;
 };

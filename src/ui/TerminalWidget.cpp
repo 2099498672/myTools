@@ -1,4 +1,4 @@
-#include "ui/TerminalWidget.h"
+﻿#include "ui/TerminalWidget.h"
 
 #include "ui/IconFactory.h"
 #include "ui/Theme.h"
@@ -19,17 +19,23 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
+#include <QScrollBar>
+#include <QSignalBlocker>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
+#include <QWheelEvent>
+
+#include <utility>
 
 #include <vterm.h>
 
 namespace {
 
 const QColor kDefaultFg(QStringLiteral("#d7e0dc"));
-const QColor kDefaultBg(QStringLiteral("#0e1113"));
+const QColor kDefaultBg(QStringLiteral("#0a0e13"));
 constexpr int kMargin = 6;
+constexpr int kMaxHistoryLines = 10000;
 
 QColor convertColor(const VTermScreen *screen, const VTermColor &color, const QColor &fallback,
                     bool background)
@@ -90,19 +96,21 @@ struct TerminalCallbacks {
         return 1;
     }
 
-    static int pushLine(int, const VTermScreenCell *, void *)
+    static int pushLine(int cols, const VTermScreenCell *cells, void *user)
     {
-        return 0;
+        static_cast<TerminalWidget *>(user)->pushHistoryLine(cols, cells);
+        return 1;
     }
 
-    static int popLine(int, VTermScreenCell *, void *)
+    static int popLine(int cols, VTermScreenCell *cells, void *user)
     {
-        return 0;
+        return static_cast<TerminalWidget *>(user)->popHistoryLine(cols, cells);
     }
 
-    static int clearScrollback(void *)
+    static int clearScrollback(void *user)
     {
-        return 0;
+        static_cast<TerminalWidget *>(user)->clearHistory();
+        return 1;
     }
 };
 
@@ -166,6 +174,21 @@ TerminalWidget::TerminalWidget(QWidget *parent)
         update();
     });
     m_blinkTimer->start();
+
+    m_scrollBar = new QScrollBar(Qt::Vertical, this);
+    m_scrollBar->setObjectName(QStringLiteral("TerminalScroll"));
+    m_scrollBar->setSingleStep(1);
+    m_scrollBar->setPageStep(m_rows);
+    m_scrollBar->setVisible(false);
+    m_scrollBar->raise();
+    connect(m_scrollBar, &QScrollBar::valueChanged, this, [this](int value) {
+        const int offset = m_history.size() - value;
+        if (offset != m_scrollOffset) {
+            m_scrollOffset = offset;
+            clearSelection();
+            update();
+        }
+    });
 }
 
 TerminalWidget::~TerminalWidget()
@@ -217,6 +240,9 @@ void TerminalWidget::clearView()
     m_title.clear();
     m_hasSelection = false;
     m_selecting = false;
+    m_history.clear();
+    m_scrollOffset = 0;
+    updateScrollBar();
     scheduleRepaint();
 }
 
@@ -227,6 +253,7 @@ void TerminalWidget::setFixedGrid(int cols, int rows)
     m_rows = qMax(5, rows);
     if (m_vterm)
         vterm_set_size(m_vterm, m_rows, m_cols);
+    updateScrollBar();
     updateGeometry();
     scheduleRepaint();
 }
@@ -242,7 +269,7 @@ void TerminalWidget::ensureGridSize()
     if (m_fixedGrid || !m_vterm)
         return;
 
-    const int cols = qMax(20, (width() - 2 * kMargin) / m_cellWidth);
+    const int cols = qMax(20, (width() - 2 * kMargin - 12) / m_cellWidth);
     const int rows = qMax(5, (height() - 2 * kMargin) / m_cellHeight);
     if (cols == m_cols && rows == m_rows)
         return;
@@ -250,6 +277,7 @@ void TerminalWidget::ensureGridSize()
     m_cols = cols;
     m_rows = rows;
     vterm_set_size(m_vterm, m_rows, m_cols);
+    updateScrollBar();
     emit gridResized(m_cols, m_rows);
     scheduleRepaint();
 }
@@ -288,75 +316,98 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
 
     painter.setFont(m_font);
 
-    for (int row = 0; row < m_rows; ++row) {
+    auto paintCell = [&](int row, int col, const VTermScreenCell &cell, bool selected) {
+        // libvterm marks the continuation cell of a wide character with an
+        // invalid codepoint (0xFFFFFFFF) while keeping width == 1.
+        if (cell.width == 0 || cell.chars[0] > 0x10FFFFu)
+            return;
+
+        const int cellWidth = cell.width > 0 ? cell.width : 1;
+        QColor fg = convertColor(m_screen, cell.fg, kDefaultFg, false);
+        QColor bg = convertColor(m_screen, cell.bg, kDefaultBg, true);
+
+        if (cell.attrs.reverse)
+            std::swap(fg, bg);
+        if (cell.attrs.conceal)
+            fg = bg;
+
         const int y = kMargin + row * m_cellHeight;
+        const int x = kMargin + col * m_cellWidth;
+        const QRectF rect(x, y, cellWidth * m_cellWidth, m_cellHeight);
+        if (bg != kDefaultBg)
+            painter.fillRect(rect, bg);
+        if (selected)
+            painter.fillRect(rect, QColor(138, 180, 248, 72));
+
+        QString text;
+        for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
+            text.append(QString::fromUcs4(&cell.chars[i], 1));
+        if (!text.trimmed().isEmpty()) {
+            QFont font = m_font;
+            if (cell.attrs.bold)
+                font.setBold(true);
+            if (cell.attrs.italic)
+                font.setItalic(true);
+            painter.setFont(font);
+            painter.setPen(fg);
+            painter.drawText(QPointF(x, y + m_ascent), text);
+        }
+
+        painter.setPen(fg);
+        if (cell.attrs.underline != VTERM_UNDERLINE_OFF) {
+            painter.drawLine(QPointF(x, y + m_ascent + 2),
+                             QPointF(x + cellWidth * m_cellWidth, y + m_ascent + 2));
+        }
+        if (cell.attrs.strike) {
+            const qreal middle = y + m_cellHeight / 2.0;
+            painter.drawLine(QPointF(x, middle),
+                             QPointF(x + cellWidth * m_cellWidth, middle));
+        }
+    };
+
+    const int totalLines = m_history.size() + m_rows;
+    const int topLine = totalLines - m_rows - m_scrollOffset;
+
+    for (int row = 0; row < m_rows; ++row) {
+        const int line = topLine + row;
+        if (line < 0)
+            continue;
+
+        if (line < m_history.size()) {
+            const QVector<VTermScreenCell> &cells = m_history.at(line);
+            const int columns = qMin(m_cols, cells.size());
+            for (int col = 0; col < columns; ++col)
+                paintCell(row, col, cells.at(col), false);
+            continue;
+        }
+
+        const int screenRow = line - m_history.size();
+        if (screenRow < 0 || screenRow >= m_rows)
+            continue;
+
+        const int selectionEnd = selectedRowEnd(screenRow);
         for (int col = 0; col < m_cols; ++col) {
             VTermScreenCell cell;
-            VTermPos pos{row, col};
-            if (!vterm_screen_get_cell(m_screen, pos, &cell))
+            if (!vterm_screen_get_cell(m_screen, VTermPos{screenRow, col}, &cell))
                 continue;
-            // libvterm marks the continuation cell of a wide character with an
-            // invalid codepoint (0xFFFFFFFF) while keeping width == 1.
-            if (cell.width == 0 || cell.chars[0] > 0x10FFFFu)
-                continue;
-
-            const int cellWidth = cell.width > 0 ? cell.width : 1;
-            QColor fg = convertColor(m_screen, cell.fg, kDefaultFg, false);
-            QColor bg = convertColor(m_screen, cell.bg, kDefaultBg, true);
-
-            if (cell.attrs.reverse)
-                std::swap(fg, bg);
-            if (cell.attrs.conceal)
-                fg = bg;
-
-            const int x = kMargin + col * m_cellWidth;
-            const QRectF rect(x, y, cellWidth * m_cellWidth, m_cellHeight);
-            if (bg != kDefaultBg)
-                painter.fillRect(rect, bg);
-            if (cellSelected(row, col))
-                painter.fillRect(rect, QColor(123, 211, 172, 72));
-
-            QString text;
-            for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
-                text.append(QString::fromUcs4(&cell.chars[i], 1));
-            const bool blank = text.trimmed().isEmpty();
-            if (!blank) {
-                QFont font = m_font;
-                if (cell.attrs.bold)
-                    font.setBold(true);
-                if (cell.attrs.italic)
-                    font.setItalic(true);
-                painter.setFont(font);
-                painter.setPen(fg);
-                painter.drawText(QPointF(x, y + m_ascent), text);
-            }
-
-            painter.setPen(fg);
-            if (cell.attrs.underline != VTERM_UNDERLINE_OFF) {
-                painter.drawLine(QPointF(x, y + m_ascent + 2),
-                                 QPointF(x + cellWidth * m_cellWidth, y + m_ascent + 2));
-            }
-            if (cell.attrs.strike) {
-                const qreal middle = y + m_cellHeight / 2.0;
-                painter.drawLine(QPointF(x, middle),
-                                 QPointF(x + cellWidth * m_cellWidth, middle));
-            }
+            paintCell(row, col, cell, cellSelected(screenRow, col) && selectionEnd >= col);
         }
     }
 
-    if (m_focused && m_cursorVisible && m_blinkOn && m_cursorRow >= 0 && m_cursorRow < m_rows
-        && m_cursorCol >= 0 && m_cursorCol < m_cols) {
+    if (m_scrollOffset == 0 && m_focused && m_cursorVisible && m_blinkOn
+        && m_cursorRow >= 0 && m_cursorRow < m_rows && m_cursorCol >= 0
+        && m_cursorCol < m_cols) {
         const QRectF cursorRect(kMargin + m_cursorCol * m_cellWidth,
                                 kMargin + m_cursorRow * m_cellHeight, m_cellWidth,
                                 m_cellHeight);
-        painter.fillRect(cursorRect, QColor(123, 211, 172, 55));
-        painter.setPen(QPen(QColor(123, 211, 172, 190), 1));
+        painter.fillRect(cursorRect, QColor(138, 180, 248, 55));
+        painter.setPen(QPen(QColor(138, 180, 248, 190), 1));
         painter.drawRect(cursorRect.adjusted(0.5, 0.5, -0.5, -0.5));
     }
 
     if (m_dropActive) {
-        painter.setBrush(QColor(123, 211, 172, 16));
-        painter.setPen(QPen(QColor(123, 211, 172, 190), 1.5, Qt::DashLine));
+        painter.setBrush(QColor(138, 180, 248, 16));
+        painter.setPen(QPen(QColor(138, 180, 248, 190), 1.5, Qt::DashLine));
         painter.drawRoundedRect(rect().adjusted(2, 2, -2, -2), 8, 8);
 
         QFont hintFont = m_font;
@@ -373,7 +424,13 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
 void TerminalWidget::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
+    if (m_scrollBar) {
+        m_scrollBar->setGeometry(width() - 11, kMargin, 10,
+                                 qMax(0, height() - 2 * kMargin));
+        m_scrollBar->raise();
+    }
     ensureGridSize();
+    updateScrollBar();
 }
 
 void TerminalWidget::keyPressEvent(QKeyEvent *event)
@@ -383,6 +440,16 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
     const bool alt = modifiers.testFlag(Qt::AltModifier);
     const bool shift = modifiers.testFlag(Qt::ShiftModifier);
     const int key = event->key();
+
+    if (control && key == Qt::Key_L)
+        clearHistory();
+
+    if (shift && (key == Qt::Key_PageUp || key == Qt::Key_PageDown)) {
+        const int page = qMax(1, m_rows - 1);
+        setScrollOffset(m_scrollOffset + (key == Qt::Key_PageUp ? page : -page));
+        event->accept();
+        return;
+    }
 
     if (control && key == Qt::Key_C) {
         if (m_hasSelection) {
@@ -639,6 +706,24 @@ void TerminalWidget::mouseDoubleClickEvent(QMouseEvent *event)
     event->accept();
 }
 
+void TerminalWidget::wheelEvent(QWheelEvent *event)
+{
+    if (m_history.isEmpty() || event->angleDelta().y() == 0) {
+        QWidget::wheelEvent(event);
+        return;
+    }
+
+    const int steps = event->angleDelta().y() / 120;
+    if (steps == 0) {
+        QWidget::wheelEvent(event);
+        return;
+    }
+
+    const int lines = qMax(1, QApplication::wheelScrollLines());
+    setScrollOffset(m_scrollOffset + steps * lines);
+    event->accept();
+}
+
 QPoint TerminalWidget::cellAt(const QPointF &pos) const
 {
     const int col = qBound(0, int((pos.x() - kMargin) / m_cellWidth), m_cols - 1);
@@ -660,6 +745,43 @@ bool TerminalWidget::cellSelected(int row, int col) const
     return !posBefore(cell, first) && !posBefore(last, cell);
 }
 
+int TerminalWidget::selectedRowEnd(int row) const
+{
+    if (!m_hasSelection || !m_screen)
+        return -1;
+
+    QPoint first = m_selAnchor;
+    QPoint last = m_selCursor;
+    if (posBefore(last, first))
+        std::swap(first, last);
+
+    first.setX(qBound(0, first.x(), m_cols - 1));
+    first.setY(qBound(0, first.y(), m_rows - 1));
+    last.setX(qBound(0, last.x(), m_cols - 1));
+    last.setY(qBound(0, last.y(), m_rows - 1));
+
+    if (row < first.y() || row > last.y())
+        return -1;
+
+    const int startCol = row == first.y() ? first.x() : 0;
+    const int endCol = qBound(0, row == last.y() ? last.x() : m_cols - 1,
+                              m_cols - 1);
+    for (int col = endCol; col >= startCol; --col) {
+        VTermScreenCell cell;
+        if (!vterm_screen_get_cell(m_screen, VTermPos{row, col}, &cell))
+            continue;
+
+        QString text;
+        if (cell.width > 0 && cell.chars[0] <= 0x10FFFFu) {
+            for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
+                text.append(QString::fromUcs4(&cell.chars[i], 1));
+        }
+        if (!text.trimmed().isEmpty())
+            return col;
+    }
+    return -1;
+}
+
 QString TerminalWidget::selectionText() const
 {
     if (!m_hasSelection || !m_screen)
@@ -677,8 +799,20 @@ QString TerminalWidget::selectionText() const
 
     QStringList lines;
     for (int row = first.y(); row <= last.y(); ++row) {
+        const int contentEnd = selectedRowEnd(row);
+        if (contentEnd < 0) {
+            lines.append(QString());
+            continue;
+        }
+
         const int startCol = row == first.y() ? first.x() : 0;
-        const int endCol = row == last.y() ? last.x() : m_cols - 1;
+        const int endCol =
+            qMin(contentEnd, row == last.y() ? last.x() : m_cols - 1);
+        if (endCol < startCol) {
+            lines.append(QString());
+            continue;
+        }
+
         QString line;
         for (int col = startCol; col <= endCol;) {
             VTermScreenCell cell;
@@ -699,6 +833,11 @@ QString TerminalWidget::selectionText() const
         lines.append(line);
     }
 
+    while (!lines.isEmpty() && lines.first().trimmed().isEmpty())
+        lines.removeFirst();
+    while (!lines.isEmpty() && lines.last().trimmed().isEmpty())
+        lines.removeLast();
+
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -717,6 +856,79 @@ void TerminalWidget::clearSelection()
         return;
     m_hasSelection = false;
     m_selecting = false;
+    update();
+}
+
+void TerminalWidget::pushHistoryLine(int cols, const VTermScreenCell *cells)
+{
+    if (!cells || cols <= 0)
+        return;
+
+    QVector<VTermScreenCell> line(cols);
+    for (int i = 0; i < cols; ++i)
+        line[i] = cells[i];
+    m_history.append(std::move(line));
+
+    if (m_scrollOffset > 0)
+        ++m_scrollOffset;
+    while (m_history.size() > kMaxHistoryLines) {
+        m_history.removeFirst();
+        if (m_scrollOffset > 0)
+            --m_scrollOffset;
+    }
+    updateScrollBar();
+    scheduleRepaint();
+}
+
+int TerminalWidget::popHistoryLine(int cols, VTermScreenCell *cells)
+{
+    if (m_history.isEmpty() || !cells || cols <= 0)
+        return 0;
+
+    const QVector<VTermScreenCell> line = m_history.takeLast();
+    for (int i = 0; i < cols; ++i)
+        cells[i] = i < line.size() ? line[i] : VTermScreenCell{};
+    if (m_scrollOffset > 0)
+        --m_scrollOffset;
+    updateScrollBar();
+    scheduleRepaint();
+    return 1;
+}
+
+void TerminalWidget::clearHistory()
+{
+    m_history.clear();
+    m_scrollOffset = 0;
+    updateScrollBar();
+    update();
+}
+
+void TerminalWidget::updateScrollBar()
+{
+    if (!m_scrollBar)
+        return;
+
+    m_scrollOffset = qBound(0, m_scrollOffset, m_history.size());
+    QSignalBlocker blocker(m_scrollBar);
+    m_scrollBar->setPageStep(qMax(1, m_rows));
+    m_scrollBar->setRange(0, m_history.size());
+    m_scrollBar->setValue(m_history.size() - m_scrollOffset);
+    m_scrollBar->setVisible(!m_history.isEmpty());
+}
+
+void TerminalWidget::setScrollOffset(int offset)
+{
+    offset = qBound(0, offset, m_history.size());
+    if (offset == m_scrollOffset)
+        return;
+
+    m_scrollOffset = offset;
+    m_hasSelection = false;
+    m_selecting = false;
+    if (m_scrollBar) {
+        QSignalBlocker blocker(m_scrollBar);
+        m_scrollBar->setValue(m_history.size() - m_scrollOffset);
+    }
     update();
 }
 

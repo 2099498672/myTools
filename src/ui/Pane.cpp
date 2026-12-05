@@ -117,6 +117,14 @@ QString Pane::currentToolId() const
     return m_tabs[index].toolId;
 }
 
+QWidget *Pane::currentView() const
+{
+    const int index = currentIndex();
+    if (index < 0 || index >= m_tabs.size())
+        return nullptr;
+    return m_tabs[index].view;
+}
+
 void Pane::addTab(const QString &toolId, const QString &title, const QString &iconName,
                   QWidget *view)
 {
@@ -235,9 +243,8 @@ void Pane::setActiveTab(int index)
     m_stack->setCurrentWidget(view);
     m_strip->setActiveIndex(index);
     const QString toolId = m_tabs[index].toolId;
-    const bool showSplit = toolId != QStringLiteral("home");
-    m_splitButton->setVisible(showSplit);
-    m_splitButton->setEnabled(showSplit);
+    m_splitButton->setVisible(true);
+    m_splitButton->setEnabled(true);
     emit activeTitleChanged(m_tabs[index].title);
     emit activeTabChanged(toolId);
     emit activated(this);

@@ -4,16 +4,18 @@
 
 namespace Theme {
 
-inline const QColor Bg(QStringLiteral("#0b0d0f"));
-inline const QColor Panel(QStringLiteral("#16191c"));
-inline const QColor PanelRaised(QStringLiteral("#1b1f22"));
+inline const QColor Bg(QStringLiteral("#090c11"));
+inline const QColor Panel(QStringLiteral("#11161d"));
+inline const QColor PanelRaised(QStringLiteral("#171d26"));
 inline const QColor Border(255, 255, 255, 17);
 inline const QColor BorderStrong(255, 255, 255, 30);
-inline const QColor Text(QStringLiteral("#e6ebe8"));
-inline const QColor Muted(QStringLiteral("#8b948f"));
-inline const QColor Faint(QStringLiteral("#5c6561"));
-inline const QColor Accent(QStringLiteral("#7bd3ac"));
-inline const QColor Warning(QStringLiteral("#e3b341"));
+inline const QColor Text(QStringLiteral("#e8eef6"));
+inline const QColor Muted(QStringLiteral("#8b97a6"));
+inline const QColor Faint(QStringLiteral("#5d6878"));
+inline const QColor Accent(QStringLiteral("#8ab4f8"));
+inline const QColor Blue(QStringLiteral("#8ab4f8"));
+inline const QColor BlueSoft(QStringLiteral("#a9ceff"));
+inline const QColor Warning(QStringLiteral("#e5b96a"));
 inline const QColor Danger(QStringLiteral("#e06a6a"));
 
 namespace Radius {

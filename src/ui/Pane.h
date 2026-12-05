@@ -28,6 +28,7 @@ public:
     bool isEmpty() const { return m_tabs.isEmpty(); }
     int currentIndex() const;
     QString currentToolId() const;
+    QWidget *currentView() const;
 
     void addTab(const QString &toolId, const QString &title, const QString &iconName, QWidget *view);
     void addExistingTab(Tab tab);

@@ -30,22 +30,22 @@ namespace {
 QColor toneForCategory(const QString &category)
 {
     if (category == QStringLiteral("文本"))
-        return QColor(QStringLiteral("#7fb2f0"));
+        return QColor(QStringLiteral("#8ab4f8"));
     if (category == QStringLiteral("编码"))
-        return QColor(QStringLiteral("#c3a6ff"));
+        return QColor(QStringLiteral("#b49cff"));
     if (category == QStringLiteral("时间"))
-        return QColor(QStringLiteral("#e3b341"));
+        return QColor(QStringLiteral("#6fd3e8"));
     if (category == QStringLiteral("开发"))
-        return QColor(QStringLiteral("#7bd3ac"));
+        return QColor(QStringLiteral("#7f9cf5"));
     if (category == QStringLiteral("文件"))
-        return QColor(QStringLiteral("#c9b47e"));
+        return QColor(QStringLiteral("#9aafc7"));
     if (category == QStringLiteral("效率"))
-        return QColor(QStringLiteral("#f0a6c0"));
+        return QColor(QStringLiteral("#e3a6c8"));
     if (category == QStringLiteral("硬件"))
         return QColor(QStringLiteral("#4cc2ff"));
     if (category == QStringLiteral("网络"))
         return QColor(QStringLiteral("#9ab8ff"));
-    return QColor(QStringLiteral("#7bd3ac"));
+    return QColor(QStringLiteral("#8ab4f8"));
 }
 
 QColor mixColor(const QColor &a, const QColor &b, qreal t)
@@ -276,7 +276,7 @@ void ToolCard::paintEvent(QPaintEvent *event)
                        starPixmap);
 
     if (hasFocus() && m_focusRing) {
-        painter.setPen(QPen(QColor(123, 211, 172, 130), 1.2));
+        painter.setPen(QPen(QColor(138, 180, 248, 130), 1.2));
         painter.setBrush(Qt::NoBrush);
         painter.drawRoundedRect(outer.adjusted(1.5, 1.5, -1.5, -1.5),
                                 radius - 1, radius - 1);
@@ -328,6 +328,41 @@ void ToolCard::mouseMoveEvent(QMouseEvent *event)
         s_dragActive = true;
         QToolTip::hideText();
 
+        m_hover = 0.0;
+        m_starHover = false;
+        m_focusRing = false;
+        update();
+
+        constexpr int shadowMargin = 18;
+        const QPixmap cardShot = grab();
+        const qreal dpr = cardShot.devicePixelRatio();
+        QPixmap ghost((width() + shadowMargin * 2) * dpr,
+                      (height() + shadowMargin * 2) * dpr);
+        ghost.setDevicePixelRatio(dpr);
+        ghost.fill(Qt::transparent);
+        {
+            QPainter painter(&ghost);
+            painter.setRenderHint(QPainter::Antialiasing, true);
+
+            // A layered, soft shadow under the floating card.
+            for (int i = 10; i >= 1; --i) {
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(54, 122, 190, 3 + (10 - i) * 2));
+                painter.drawRoundedRect(
+                    QRectF(shadowMargin - i, shadowMargin - i + 8,
+                           width() + i * 2, height() + i * 2),
+                    13 + i, 13 + i);
+            }
+
+            painter.drawPixmap(shadowMargin, shadowMargin, cardShot);
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(QColor(169, 206, 255, 55), 1.0));
+            painter.drawRoundedRect(
+                QRectF(shadowMargin + 0.5, shadowMargin + 0.5,
+                       width() - 1.0, height() - 1.0),
+                13, 13);
+        }
+
         auto *drag = new QDrag(this);
         auto *mime = new QMimeData;
         QByteArray payload;
@@ -335,8 +370,8 @@ void ToolCard::mouseMoveEvent(QMouseEvent *event)
         stream << m_info.id;
         mime->setData(QString::fromLatin1(kToolCardMimeType), payload);
         drag->setMimeData(mime);
-        drag->setPixmap(grab());
-        drag->setHotSpot(m_pressPos);
+        drag->setPixmap(ghost);
+        drag->setHotSpot(m_pressPos + QPoint(shadowMargin, shadowMargin));
         emit dragStarted(this);
         const Qt::DropAction result = drag->exec(Qt::MoveAction);
         s_dragActive = false;

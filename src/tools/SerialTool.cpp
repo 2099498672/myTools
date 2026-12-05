@@ -60,12 +60,28 @@ SerialTool::SerialTool(QWidget *parent)
 
     auto *toolbar = m_scaffold->toolbar();
 
-    m_modeCombo = new QComboBox(this);
-    m_modeCombo->setObjectName(QStringLiteral("ToolCombo"));
-    m_modeCombo->addItem(QStringLiteral("日志"), QStringLiteral("log"));
-    m_modeCombo->addItem(QStringLiteral("终端"), QStringLiteral("term"));
-    m_modeCombo->setFixedWidth(74);
-    toolbar->addWidget(m_modeCombo);
+    auto *modeSwitch = new QWidget(this);
+    modeSwitch->setObjectName(QStringLiteral("SegmentedControl"));
+    modeSwitch->setAttribute(Qt::WA_StyledBackground, true);
+    modeSwitch->setFixedHeight(26);
+    auto *modeLayout = new QHBoxLayout(modeSwitch);
+    modeLayout->setContentsMargins(2, 2, 2, 2);
+    modeLayout->setSpacing(0);
+
+    m_logModeButton = new QPushButton(QStringLiteral("日志"), modeSwitch);
+    m_logModeButton->setObjectName(QStringLiteral("SegmentButton"));
+    m_logModeButton->setCheckable(true);
+    m_logModeButton->setCursor(Qt::PointingHandCursor);
+    m_logModeButton->setFixedSize(48, 22);
+    m_terminalModeButton = new QPushButton(QStringLiteral("终端"), modeSwitch);
+    m_terminalModeButton->setObjectName(QStringLiteral("SegmentButton"));
+    m_terminalModeButton->setCheckable(true);
+    m_terminalModeButton->setCursor(Qt::PointingHandCursor);
+    m_terminalModeButton->setFixedSize(48, 22);
+    m_logModeButton->setChecked(true);
+    modeLayout->addWidget(m_logModeButton);
+    modeLayout->addWidget(m_terminalModeButton);
+    toolbar->addWidget(modeSwitch);
 
     m_portCombo = new QComboBox(this);
     m_portCombo->setObjectName(QStringLiteral("ToolCombo"));
@@ -154,7 +170,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_lineEndingCombo->addItem(QStringLiteral("LF"), QStringLiteral("\n"));
     m_lineEndingCombo->addItem(QStringLiteral("CR"), QStringLiteral("\r"));
     m_lineEndingCombo->addItem(QStringLiteral("无"), QString());
-    m_lineEndingCombo->setFixedWidth(74);
+    m_lineEndingCombo->setFixedWidth(90);
     sendRow->addWidget(m_lineEndingCombo);
 
     auto *sendButton = new QPushButton(QStringLiteral("发送"), m_sendRow);
@@ -204,15 +220,11 @@ SerialTool::SerialTool(QWidget *parent)
         resetDecoders();
         updateStatus();
     });
-    connect(m_modeCombo, &QComboBox::currentIndexChanged, this, [this] {
-        const bool terminal = m_modeCombo->currentData().toString() == QStringLiteral("term");
-        m_views->setCurrentWidget(terminal ? static_cast<QWidget *>(m_terminal) : m_logPage);
-        m_sendRow->setVisible(!terminal);
-        m_timestamp->setEnabled(!terminal);
-        m_hex->setEnabled(!terminal);
-        if (terminal)
-            m_terminal->setFocus();
-        updateStatus();
+    connect(m_logModeButton, &QPushButton::clicked, this, [this] {
+        setTerminalMode(false);
+    });
+    connect(m_terminalModeButton, &QPushButton::clicked, this, [this] {
+        setTerminalMode(true);
     });
     connect(m_terminal, &TerminalWidget::input, this, [this](const QByteArray &data) {
         if (!m_port->isOpen())
@@ -224,8 +236,11 @@ SerialTool::SerialTool(QWidget *parent)
         }
     });
 
-    if (qEnvironmentVariable("MYTOOL_SERIAL_MODE") == QStringLiteral("term"))
-        m_modeCombo->setCurrentIndex(1);
+    const bool startTerminal =
+        qEnvironmentVariable("MYTOOL_SERIAL_MODE") == QStringLiteral("term");
+    QTimer::singleShot(0, this, [this, startTerminal] {
+        setTerminalMode(startTerminal);
+    });
 
     QSettings settings;
     const int encodingIndex = m_encodingCombo->findData(
@@ -494,6 +509,24 @@ void SerialTool::resetDecoders()
     }
 }
 
+void SerialTool::setTerminalMode(bool terminal)
+{
+    m_terminalMode = terminal;
+    if (m_logModeButton)
+        m_logModeButton->setChecked(!terminal);
+    if (m_terminalModeButton)
+        m_terminalModeButton->setChecked(terminal);
+    if (!m_views)
+        return;
+    m_views->setCurrentWidget(terminal ? static_cast<QWidget *>(m_terminal) : m_logPage);
+    m_sendRow->setVisible(!terminal);
+    m_timestamp->setEnabled(!terminal);
+    m_hex->setEnabled(!terminal);
+    if (terminal)
+        m_terminal->setFocus();
+    updateStatus();
+}
+
 void SerialTool::updateStatus()
 {
     if (!m_scaffold)
@@ -502,9 +535,7 @@ void SerialTool::updateStatus()
     const QString state = m_port->isOpen()
         ? QStringLiteral("已连接 %1 · %2 8-N-1").arg(m_port->portName()).arg(m_port->baudRate())
         : QStringLiteral("未连接");
-    const QString mode = m_modeCombo && m_modeCombo->currentData().toString() == QStringLiteral("term")
-        ? QStringLiteral("终端")
-        : QStringLiteral("日志");
+    const QString mode = m_terminalMode ? QStringLiteral("终端") : QStringLiteral("日志");
     m_scaffold->setFooterText(QStringLiteral("%1 · %2 · RX %3 · TX %4")
                                   .arg(state, mode, bytesText(m_rxBytes), bytesText(m_txBytes)));
 }

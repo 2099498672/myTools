@@ -5,10 +5,13 @@
 #include <QByteArray>
 #include <QPoint>
 #include <QString>
+#include <QVector>
 
-struct VTerm;
-struct VTermScreen;
+#include <vterm.h>
+
+class QScrollBar;
 class QTimer;
+class QWheelEvent;
 
 struct TerminalCallbacks;
 
@@ -55,6 +58,7 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragMoveEvent(QDragMoveEvent *event) override;
     void dragLeaveEvent(QDragLeaveEvent *event) override;
@@ -72,9 +76,16 @@ private:
 
     QPoint cellAt(const QPointF &pos) const;
     bool cellSelected(int row, int col) const;
+    int selectedRowEnd(int row) const;
     QString selectionText() const;
     bool copySelection();
     void clearSelection();
+
+    void pushHistoryLine(int cols, const VTermScreenCell *cells);
+    int popHistoryLine(int cols, VTermScreenCell *cells);
+    void clearHistory();
+    void updateScrollBar();
+    void setScrollOffset(int offset);
 
     VTerm *m_vterm = nullptr;
     VTermScreen *m_screen = nullptr;
@@ -104,4 +115,8 @@ private:
     bool m_hasSelection = false;
     QPoint m_selAnchor;
     QPoint m_selCursor;
+
+    QScrollBar *m_scrollBar = nullptr;
+    QVector<QVector<VTermScreenCell>> m_history;
+    int m_scrollOffset = 0;
 };

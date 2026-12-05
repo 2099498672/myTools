@@ -8,6 +8,7 @@
 #include "tools/SshTool.h"
 #include "tools/TerminalTool.h"
 #include "tools/BrowserTool.h"
+#include "tools/ClipboardTool.h"
 #include "tools/TimestampTool.h"
 #include "tools/UuidTool.h"
 
@@ -25,6 +26,7 @@ ToolRegistry::ToolRegistry()
     add(makeUuidTool());
     add(makeFileExplorerTool());
     add(makeCalculatorTool());
+    add(makeClipboardTool());
     add(makeSerialTool());
     add(makeTerminalTool());
     add(makeSshTool());

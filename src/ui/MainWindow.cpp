@@ -56,8 +56,8 @@ protected:
         painter.fillRect(rect(), QColor(QStringLiteral("#0b0d0f")));
 
         QRadialGradient green(QPointF(width() * 0.08, -60.0), width() * 0.8);
-        green.setColorAt(0.0, QColor(123, 211, 172, 14));
-        green.setColorAt(1.0, QColor(123, 211, 172, 0));
+        green.setColorAt(0.0, QColor(138, 180, 248, 14));
+        green.setColorAt(1.0, QColor(138, 180, 248, 0));
         painter.fillRect(rect(), green);
 
         QRadialGradient blue(QPointF(width() * 0.98, -80.0), width() * 0.6);
@@ -111,6 +111,7 @@ MainWindow::MainWindow(QWidget *parent)
     workspaceLayout->setSpacing(0);
 
     m_workspace = new WorkspaceView(workspacePage);
+    m_workspace->setHomeFactory([this] { return createHomePage(); });
     workspaceLayout->addWidget(m_workspace, 1);
     bodyLayout->addWidget(workspacePage, 1);
     rootLayout->addWidget(body, 1);
@@ -139,10 +140,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *paletteShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
     connect(paletteShortcut, &QShortcut::activated, this, [this] {
-        if (m_workspace && m_workspace->isHomeActive() && m_home)
-            m_home->focusSearch();
-        else
-            openCommandPalette();
+        if (m_workspace && m_workspace->isHomeActive()) {
+            if (Pane *pane = m_workspace->activePane()) {
+                if (auto *home = qobject_cast<HomePage *>(pane->currentView())) {
+                    home->focusSearch();
+                    return;
+                }
+            }
+        }
+        openCommandPalette();
     });
 
     applyWindowStyle();
@@ -157,14 +163,27 @@ MainWindow::~MainWindow()
 
 HomePage *MainWindow::ensureHomePage()
 {
-    if (m_home)
-        return m_home;
+    return m_home ? m_home.data() : createHomePage();
+}
 
-    m_home = new HomePage;
-    connect(m_home, &HomePage::toolActivated, this, &MainWindow::openTool);
-    connect(m_home, &HomePage::commandPaletteRequested, this,
+HomePage *MainWindow::createHomePage()
+{
+    auto *home = new HomePage;
+    connect(home, &HomePage::toolActivated, this, &MainWindow::openTool);
+    connect(home, &HomePage::commandPaletteRequested, this,
             &MainWindow::openCommandPalette);
-    return m_home;
+    m_homePages.append(home);
+    if (!m_home)
+        m_home = home;
+    return home;
+}
+
+void MainWindow::openNewHomeTab()
+{
+    HomePage *home = createHomePage();
+    m_workspace->openNewHomeTab(home);
+    m_activity->setActive(QStringLiteral("home"));
+    m_status->showMessage(QString());
 }
 
 void MainWindow::openTool(const QString &id)
@@ -173,12 +192,20 @@ void MainWindow::openTool(const QString &id)
         return;
 
     m_workspace->openTool(id);
-    if (m_home)
-        m_home->noteToolOpened(id);
+    for (const QPointer<HomePage> &home : m_homePages) {
+        if (home)
+            home->noteToolOpened(id);
+    }
 }
 
 void MainWindow::goHome()
 {
+    if (m_workspace->activateHome()) {
+        m_activity->setActive(QStringLiteral("home"));
+        m_status->showMessage(QString());
+        return;
+    }
+
     m_workspace->openHome(ensureHomePage());
     m_activity->setActive(QStringLiteral("home"));
     m_status->showMessage(QString());
@@ -200,6 +227,7 @@ void MainWindow::handleActiveToolChanged(const QString &toolId)
     const QStringList activityTools = {
         QStringLiteral("explorer"), QStringLiteral("terminal"), QStringLiteral("ssh"),
         QStringLiteral("serial"), QStringLiteral("browser"), QStringLiteral("calc"),
+        QStringLiteral("clipboard"),
     };
     m_activity->setActive(activityTools.contains(toolId) ? toolId : QString());
 }
@@ -207,7 +235,7 @@ void MainWindow::handleActiveToolChanged(const QString &toolId)
 void MainWindow::handleActivity(const QString &id)
 {
     if (id == QStringLiteral("home")) {
-        goHome();
+        openNewHomeTab();
         return;
     }
     if (id == QStringLiteral("command")) {

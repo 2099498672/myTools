@@ -39,6 +39,7 @@ private:
     void togglePause();
     void appendLine(const QString &text);
     void resetDecoders();
+    void setTerminalMode(bool terminal);
 
     ToolScaffold *m_scaffold = nullptr;
     QSerialPort *m_port = nullptr;
@@ -46,7 +47,8 @@ private:
     QComboBox *m_baudCombo = nullptr;
     QComboBox *m_encodingCombo = nullptr;
     QComboBox *m_lineEndingCombo = nullptr;
-    QComboBox *m_modeCombo = nullptr;
+    QPushButton *m_logModeButton = nullptr;
+    QPushButton *m_terminalModeButton = nullptr;
     QStackedWidget *m_views = nullptr;
     TerminalWidget *m_terminal = nullptr;
     QWidget *m_logPage = nullptr;
@@ -61,6 +63,7 @@ private:
     qint64 m_rxBytes = 0;
     qint64 m_txBytes = 0;
     bool m_paused = false;
+    bool m_terminalMode = false;
     QByteArray m_pending;
     QTextDecoder *m_terminalDecoder = nullptr;
     QTextDecoder *m_logDecoder = nullptr;

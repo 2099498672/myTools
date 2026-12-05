@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include "ui/MainWindow.h"
+#include "core/ClipboardStore.h"
 
 int main(int argc, char *argv[])
 {
@@ -26,15 +27,15 @@ int main(int argc, char *argv[])
     app.setFont(font);
 
     QPalette palette;
-    palette.setColor(QPalette::Window, QColor(QStringLiteral("#181818")));
-    palette.setColor(QPalette::WindowText, QColor(QStringLiteral("#E6EBE8")));
-    palette.setColor(QPalette::Base, QColor(QStringLiteral("#1B1B1B")));
-    palette.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#202020")));
-    palette.setColor(QPalette::Text, QColor(QStringLiteral("#E6EBE8")));
-    palette.setColor(QPalette::Button, QColor(QStringLiteral("#242424")));
-    palette.setColor(QPalette::ButtonText, QColor(QStringLiteral("#DADADA")));
-    palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#7BD3AC")));
-    palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0E1A15")));
+    palette.setColor(QPalette::Window, QColor(QStringLiteral("#10151c")));
+    palette.setColor(QPalette::WindowText, QColor(QStringLiteral("#E8EEF6")));
+    palette.setColor(QPalette::Base, QColor(QStringLiteral("#141a22")));
+    palette.setColor(QPalette::AlternateBase, QColor(QStringLiteral("#18202a")));
+    palette.setColor(QPalette::Text, QColor(QStringLiteral("#E8EEF6")));
+    palette.setColor(QPalette::Button, QColor(QStringLiteral("#1c232d")));
+    palette.setColor(QPalette::ButtonText, QColor(QStringLiteral("#D8E0EA")));
+    palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#8AB4F8")));
+    palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0B1320")));
     palette.setColor(QPalette::ToolTipBase, QColor(QStringLiteral("#2A2A2A")));
     palette.setColor(QPalette::ToolTipText, QColor(QStringLiteral("#E6E6E6")));
     app.setPalette(palette);
@@ -44,6 +45,8 @@ int main(int argc, char *argv[])
     QFile qss(QStringLiteral(":/style.qss"));
     if (qss.open(QIODevice::ReadOnly))
         app.setStyleSheet(QString::fromUtf8(qss.readAll()));
+
+    ClipboardStore::instance().start();
 
     MainWindow window;
     window.show();

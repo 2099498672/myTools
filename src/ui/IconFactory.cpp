@@ -152,6 +152,22 @@ const QHash<QString, QString> &icons()
         {QStringLiteral("file"),
          SVG("<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/>"
              "<path d=\"M14 3v5h5\"/>")},
+        {QStringLiteral("clipboard"),
+         SVG("<rect x=\"4.5\" y=\"4\" width=\"15\" height=\"17.5\" rx=\"2.2\"/>"
+             "<path d=\"M9 4V3.2A1.2 1.2 0 0 1 10.2 2h3.6A1.2 1.2 0 0 1 15 3.2V4\"/>"
+             "<path d=\"M8 9.5h5.5M8 13h5.5M8 16.5h5.5\"/>"
+             "<circle cx=\"16.1\" cy=\"9.5\" r=\"0.95\" fill=\"currentColor\"/>"
+             "<circle cx=\"16.1\" cy=\"13\" r=\"0.95\" fill=\"currentColor\"/>"
+             "<circle cx=\"16.1\" cy=\"16.5\" r=\"0.95\" fill=\"currentColor\"/>")},
+        {QStringLiteral("image"),
+         SVG("<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/>"
+             "<circle cx=\"8.2\" cy=\"9.2\" r=\"1.4\"/>"
+             "<path d=\"M21 15l-4.4-4.4L6 21\"/>")},
+        {QStringLiteral("video"),
+         SVG("<rect x=\"3\" y=\"5\" width=\"13\" height=\"14\" rx=\"2\"/>"
+             "<path d=\"M16 10l5-3v10l-5-3z\"/>")},
+        {QStringLiteral("play"),
+         SVG("<path d=\"M8 5l11 7-11 7z\"/>")},
         {QStringLiteral("zap"),
          SVG("<path d=\"M13 2L4 14h7l-1 8 9-12h-7z\"/>")},
         {QStringLiteral("dot"),

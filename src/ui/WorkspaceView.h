@@ -4,6 +4,8 @@
 #include <QPointer>
 #include <QSet>
 
+#include <functional>
+
 #include "ui/Pane.h"
 
 class QSplitter;
@@ -21,6 +23,9 @@ public:
 
     void openTool(const QString &toolId);
     void openHome(QWidget *homeView);
+    void openNewHomeTab(QWidget *homeView);
+    bool activateHome();
+    void setHomeFactory(std::function<QWidget *()> factory);
     void addToolToPane(Pane *pane, const QString &toolId);
     void splitActive(Qt::Orientation orientation, bool newFirst = false);
     void closeTabInActivePane();
@@ -92,4 +97,5 @@ private:
     QPointer<Pane> m_previewPane;
     Zone m_previewZone = Zone::None;
     QSet<Pane *> m_closingPanes;
+    std::function<QWidget *()> m_homeFactory;
 };

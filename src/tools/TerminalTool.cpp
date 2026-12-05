@@ -2,14 +2,9 @@
 
 #include "core/ConPtySession.h"
 #include "core/ToolRegistry.h"
-#include "ui/SvgButton.h"
 #include "ui/TerminalWidget.h"
 #include "ui/ToolScaffold.h"
-#include "ui/UiKit.h"
 
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QLabel>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -21,22 +16,8 @@ TerminalTool::TerminalTool(QWidget *parent)
     layout->setSpacing(0);
 
     m_scaffold = new ToolScaffold(this);
+    m_scaffold->setToolbarVisible(false);
     layout->addWidget(m_scaffold);
-
-    auto *toolbar = m_scaffold->toolbar();
-
-    m_shellCombo = new QComboBox(this);
-    m_shellCombo->setObjectName(QStringLiteral("ToolCombo"));
-    m_shellCombo->addItem(QStringLiteral("PowerShell"), QStringLiteral("powershell.exe -NoLogo"));
-    m_shellCombo->addItem(QStringLiteral("cmd.exe"), QStringLiteral("cmd.exe"));
-    m_shellCombo->setFixedWidth(140);
-    toolbar->addWidget(m_shellCombo);
-
-    auto *restart = UiKit::iconButton(QStringLiteral("refresh"), QStringLiteral("重启会话"), this);
-    auto *clear = UiKit::iconButton(QStringLiteral("trash"), QStringLiteral("清屏 (Ctrl+L)"), this);
-    toolbar->addWidget(restart);
-    toolbar->addWidget(clear);
-    toolbar->addStretch(1);
 
     m_terminal = new TerminalWidget(this);
     m_scaffold->content()->addWidget(m_terminal, 1);
@@ -52,18 +33,6 @@ TerminalTool::TerminalTool(QWidget *parent)
     });
     connect(m_terminal, &TerminalWidget::titleChanged, this, [this](const QString &) {
         updateFooter();
-    });
-
-    connect(restart, &SvgButton::clicked, this, &TerminalTool::restartSession);
-    connect(clear, &SvgButton::clicked, this, [this] {
-        if (m_session->isRunning())
-            m_session->write(QByteArray(1, '\x0c'));
-        else
-            m_terminal->clearView();
-    });
-    connect(m_shellCombo, &QComboBox::currentIndexChanged, this, [this] {
-        if (m_session->isRunning())
-            restartSession();
     });
 
     QTimer::singleShot(0, this, &TerminalTool::startSession);
@@ -83,17 +52,16 @@ void TerminalTool::startSession()
     m_state = QStringLiteral("正在启动…");
     updateFooter();
 
-    const QString command = m_shellCombo->currentData().toString();
     QString startCommand = qEnvironmentVariable("MYTOOL_SHELL");
     if (startCommand.isEmpty())
-        startCommand = command;
+        startCommand = QStringLiteral("powershell.exe -NoLogo");
     if (!m_session->start(m_terminal->columns(), m_terminal->rows(), startCommand)) {
         m_state = QStringLiteral("无法启动 ConPTY 会话");
         updateFooter();
         return;
     }
 
-    m_state = m_shellCombo->currentText();
+    m_state = QStringLiteral("PowerShell");
     updateFooter();
     m_terminal->setFocus();
 
@@ -104,14 +72,6 @@ void TerminalTool::startSession()
                 m_session->write(initialCommand.toUtf8() + "\r");
         });
     }
-}
-
-void TerminalTool::restartSession()
-{
-    if (m_session->isRunning())
-        m_session->stop();
-    m_terminal->clearView();
-    startSession();
 }
 
 void TerminalTool::updateFooter()
@@ -127,7 +87,7 @@ ToolInfo makeTerminalTool()
     ToolInfo info;
     info.id = QStringLiteral("terminal");
     info.name = QStringLiteral("终端");
-    info.description = QStringLiteral("本地 PowerShell / cmd，完整 VT 终端");
+    info.description = QStringLiteral("本地 PowerShell，完整 VT 终端与历史回滚");
     info.category = QStringLiteral("开发");
     info.badge = QStringLiteral(">_");
     info.icon = QStringLiteral("terminal");

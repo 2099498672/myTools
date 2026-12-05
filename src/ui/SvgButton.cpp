@@ -12,7 +12,7 @@ SvgButton::SvgButton(const QString &iconName, QWidget *parent)
     , m_iconName(iconName)
     , m_normal(QColor(QStringLiteral("#6F7975")))
     , m_hover(QColor(QStringLiteral("#E6EBE8")))
-    , m_checked(QColor(QStringLiteral("#7BD3AC")))
+    , m_checked(QColor(QStringLiteral("#8AB4F8")))
 {
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::NoFocus);
@@ -93,7 +93,7 @@ void SvgButton::paintEvent(QPaintEvent *event)
     } else {
         QColor background;
         if (isChecked()) {
-            background = QColor(123, 211, 172, 26);
+            background = QColor(138, 180, 248, 26);
         } else if (m_hovered) {
             background = QColor(255, 255, 255, 14);
         }

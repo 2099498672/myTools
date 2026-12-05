@@ -16,6 +16,18 @@
 
 namespace {
 
+Pane::Tab makeHomeTab(QWidget *view)
+{
+    Pane::Tab tab;
+    tab.toolId = QStringLiteral("home");
+    tab.title = QStringLiteral("全部工具");
+    tab.iconName = QStringLiteral("grid");
+    tab.view = view;
+    tab.wrapped = true;
+    tab.keepAlive = true;
+    return tab;
+}
+
 QRect interpolate(const QRect &from, const QRect &to, qreal t)
 {
     QRect rect;
@@ -109,8 +121,8 @@ protected:
         const int borderAlpha = int(215 * m_opacity);
         const int textAlpha = int(250 * m_opacity);
 
-        painter.setPen(QPen(QColor(123, 211, 172, borderAlpha), 1.5, Qt::DashLine));
-        painter.setBrush(QColor(123, 211, 172, fillAlpha));
+        painter.setPen(QPen(QColor(138, 180, 248, borderAlpha), 1.5, Qt::DashLine));
+        painter.setBrush(QColor(138, 180, 248, fillAlpha));
         painter.drawRoundedRect(rect, 9, 9);
 
         if (m_opacity > 0.15) {
@@ -315,16 +327,45 @@ void WorkspaceView::openHome(QWidget *homeView)
     if (!pane)
         return;
 
-    Pane::Tab tab;
-    tab.toolId = QStringLiteral("home");
-    tab.title = QStringLiteral("全部工具");
-    tab.iconName = QStringLiteral("grid");
-    tab.view = homeView;
-    tab.wrapped = true;
-    tab.keepAlive = true;
-
-    pane->addExistingTab(tab);
+    pane->addExistingTab(makeHomeTab(homeView));
     setActivePane(pane);
+}
+
+void WorkspaceView::openNewHomeTab(QWidget *homeView)
+{
+    if (!homeView)
+        return;
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane)
+        return;
+
+    pane->addExistingTab(makeHomeTab(homeView));
+    setActivePane(pane);
+}
+
+bool WorkspaceView::activateHome()
+{
+    const QList<Pane *> panes = findChildren<Pane *>();
+    for (Pane *pane : panes) {
+        if (pane->hasTool(QStringLiteral("home"))) {
+            setActivePane(pane);
+            pane->activateTool(QStringLiteral("home"));
+            return true;
+        }
+    }
+    return false;
+}
+
+void WorkspaceView::setHomeFactory(std::function<QWidget *()> factory)
+{
+    m_homeFactory = std::move(factory);
 }
 
 bool WorkspaceView::isHomeActive() const
@@ -408,8 +449,27 @@ void WorkspaceView::splitPaneWithHomeTab(Pane *pane, Qt::Orientation orientation
 {
     if (!pane || !canSplit(pane, orientation))
         return;
-    if (pane->currentToolId() != QStringLiteral("home") || pane->count() <= 1)
+    if (pane->currentToolId() != QStringLiteral("home"))
         return;
+
+    if (pane->count() <= 1) {
+        if (!m_homeFactory)
+            return;
+        QWidget *homeView = m_homeFactory();
+        if (!homeView)
+            return;
+
+        Pane *newPane = createPane();
+        newPane->addTab(QStringLiteral("home"), QStringLiteral("全部工具"),
+                        QStringLiteral("grid"), homeView);
+        if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
+            newPane->deleteLater();
+            return;
+        }
+        setActivePane(newPane);
+        newPane->focusCurrentView();
+        return;
+    }
 
     Pane::Tab tab = pane->takeTab(pane->currentIndex());
     if (!tab.view)
@@ -926,8 +986,15 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
 
     if (samePane && source->count() <= 1) {
         // Keep the sourced tab in place and open a second view of the same tool.
-        // The home tab is unique, so it cannot be duplicated this way.
-        if (toolId.isEmpty() || toolId == QStringLiteral("home"))
+        // The home tab is duplicated through the home factory.
+        if (zone == Zone::Center)
+            return;
+        if (toolId == QStringLiteral("home")) {
+            splitPaneWithHomeTab(target, orientation,
+                                 zone == Zone::Left || zone == Zone::Top);
+            return;
+        }
+        if (toolId.isEmpty())
             return;
         splitPaneWithTool(target, orientation, zone == Zone::Left || zone == Zone::Top, toolId);
         return;

@@ -43,5 +43,5 @@ inline QLabel *makeSectionLabel(const QString &text, QWidget *parent = nullptr)
 inline void setStatus(QLabel *label, bool ok, const QString &text)
 {
     label->setText(text);
-    label->setStyleSheet(ok ? QStringLiteral("color:#7BD3AC;") : QStringLiteral("color:#E08A8A;"));
+    label->setStyleSheet(ok ? QStringLiteral("color:#8AB4F8;") : QStringLiteral("color:#E08A8A;"));
 }

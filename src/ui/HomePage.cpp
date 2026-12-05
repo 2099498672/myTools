@@ -41,22 +41,22 @@ namespace {
 QColor toneForCategory(const QString &category)
 {
     if (category == QStringLiteral("文本"))
-        return QColor(QStringLiteral("#7fb2f0"));
+        return QColor(QStringLiteral("#8ab4f8"));
     if (category == QStringLiteral("编码"))
-        return QColor(QStringLiteral("#c3a6ff"));
+        return QColor(QStringLiteral("#b49cff"));
     if (category == QStringLiteral("时间"))
-        return QColor(QStringLiteral("#e3b341"));
+        return QColor(QStringLiteral("#6fd3e8"));
     if (category == QStringLiteral("开发"))
-        return QColor(QStringLiteral("#7bd3ac"));
+        return QColor(QStringLiteral("#7f9cf5"));
     if (category == QStringLiteral("文件"))
-        return QColor(QStringLiteral("#c9b47e"));
+        return QColor(QStringLiteral("#9aafc7"));
     if (category == QStringLiteral("效率"))
-        return QColor(QStringLiteral("#f0a6c0"));
+        return QColor(QStringLiteral("#e3a6c8"));
     if (category == QStringLiteral("硬件"))
         return QColor(QStringLiteral("#4cc2ff"));
     if (category == QStringLiteral("网络"))
         return QColor(QStringLiteral("#9ab8ff"));
-    return QColor(QStringLiteral("#7bd3ac"));
+    return QColor(QStringLiteral("#8ab4f8"));
 }
 
 void repolish(QWidget *widget)
@@ -81,29 +81,46 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing, true);
 
-        const QRectF outer = QRectF(rect()).adjusted(1.2, 1.2, -1.2, -1.2);
-        const qreal radius = 13.0;
+        const QRectF card = QRectF(rect()).adjusted(3.5, 3.5, -3.5, -3.5);
+        const qreal radius = 12.5;
 
-        QLinearGradient fill(outer.topLeft(), outer.bottomLeft());
-        fill.setColorAt(0.0, QColor(123, 211, 172, 18));
-        fill.setColorAt(1.0, QColor(123, 211, 172, 4));
+        // Soft elevation so the empty slot reads as a floating surface.
+        for (int i = 4; i >= 1; --i) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(54, 122, 190, 7));
+            painter.drawRoundedRect(
+                card.adjusted(-i * 0.7, 4.0 - i * 0.3, i * 0.7, 4.0 + i * 0.7),
+                radius + i, radius + i);
+        }
+
+        QLinearGradient fill(card.topLeft(), card.bottomLeft());
+        fill.setColorAt(0.0, QColor(127, 178, 240, 30));
+        fill.setColorAt(1.0, QColor(127, 178, 240, 7));
         painter.setPen(Qt::NoPen);
         painter.setBrush(fill);
-        painter.drawRoundedRect(outer, radius, radius);
+        painter.drawRoundedRect(card, radius, radius);
 
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(QColor(123, 211, 172, 26), 4.0));
-        painter.drawRoundedRect(outer.adjusted(0.4, 0.4, -0.4, -0.4), radius, radius);
-        painter.setPen(QPen(QColor(123, 211, 172, 78), 1.1));
-        painter.drawRoundedRect(outer, radius, radius);
+        painter.setPen(QPen(QColor(127, 178, 240, 20), 3.6));
+        painter.drawRoundedRect(card.adjusted(0.7, 0.7, -0.7, -0.7),
+                               radius, radius);
+        painter.setPen(QPen(QColor(127, 178, 240, 96), 1.15));
+        painter.drawRoundedRect(card, radius, radius);
+
+        QPen dash(QColor(127, 178, 240, 68), 1.1, Qt::CustomDashLine);
+        dash.setDashPattern({2.6, 4.2});
+        dash.setCapStyle(Qt::RoundCap);
+        painter.setPen(dash);
+        painter.drawRoundedRect(card.adjusted(5.5, 5.5, -5.5, -5.5),
+                                radius - 3.0, radius - 3.0);
 
         painter.save();
         QPainterPath clip;
-        clip.addRoundedRect(outer, radius, radius);
+        clip.addRoundedRect(card, radius, radius);
         painter.setClipPath(clip);
-        painter.setPen(QPen(QColor(255, 255, 255, 12), 1.0));
-        painter.drawLine(QPointF(outer.left() + 16, outer.top() + 1),
-                         QPointF(outer.right() - 16, outer.top() + 1));
+        painter.setPen(QPen(QColor(255, 255, 255, 20), 1.0));
+        painter.drawLine(QPointF(card.left() + 16, card.top() + 1.2),
+                         QPointF(card.right() - 16, card.top() + 1.2));
         painter.restore();
     }
 };
@@ -160,13 +177,13 @@ protected:
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(QColor(255, 255, 255, 16), 1));
         painter.drawEllipse(center, 78, 78);
-        painter.setPen(QPen(QColor(123, 211, 172, 28), 1));
+        painter.setPen(QPen(QColor(138, 180, 248, 28), 1));
         painter.drawEllipse(center, 52, 52);
 
         QRadialGradient glow(center + QPointF(-7, -7), 43);
-        glow.setColorAt(0.0, QColor(123, 211, 172, 42));
-        glow.setColorAt(0.55, QColor(123, 211, 172, 8));
-        glow.setColorAt(1.0, QColor(123, 211, 172, 0));
+        glow.setColorAt(0.0, QColor(138, 180, 248, 42));
+        glow.setColorAt(0.55, QColor(138, 180, 248, 8));
+        glow.setColorAt(1.0, QColor(138, 180, 248, 0));
         painter.setPen(Qt::NoPen);
         painter.setBrush(glow);
         painter.drawEllipse(center + QPointF(-7, -7), 43, 43);
@@ -269,7 +286,7 @@ public:
         iconLabel->setObjectName(QStringLiteral("HomeHintIcon"));
         iconLabel->setFixedSize(28, 28);
         iconLabel->setAlignment(Qt::AlignCenter);
-        iconLabel->setPixmap(IconFactory::pixmap(icon, QColor(QStringLiteral("#7bd3ac")),
+        iconLabel->setPixmap(IconFactory::pixmap(icon, QColor(QStringLiteral("#8ab4f8")),
                                                 15, devicePixelRatioF()));
         layout->addWidget(iconLabel);
         layout->addSpacing(7);
@@ -366,7 +383,7 @@ void HomePage::buildUi()
     auto *kicker = new QLabel(QStringLiteral("MTOOLS  ·  WORKSPACE"), hero);
     kicker->setObjectName(QStringLiteral("HomeKicker"));
     auto *title = new QLabel(
-        QStringLiteral("全部工具 <span style=\"color:#7bd3ac\">一处打开</span>"), hero);
+        QStringLiteral("全部工具 <span style=\"color:#8ab4f8\">一处打开</span>"), hero);
     title->setObjectName(QStringLiteral("HomeTitle"));
     title->setTextFormat(Qt::RichText);
     auto *subtitle = new QLabel(

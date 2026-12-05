@@ -11,10 +11,8 @@ namespace {
 constexpr int kBarWidth = 52;
 constexpr int kItemSize = 36;
 constexpr int kItemGap = 4;
-constexpr int kSidePadding = 8;
 constexpr int kTopPadding = 8;
 constexpr int kBottomPadding = 8;
-constexpr int kAvatarSize = 24;
 
 } // namespace
 
@@ -42,6 +40,8 @@ ActivityBar::ActivityBar(QWidget *parent)
                   QStringLiteral("浏览器"), true, false, {}});
     m_top.append({QStringLiteral("calc"), QStringLiteral("calculator"),
                   QStringLiteral("计算器"), true, false, {}});
+    m_top.append({QStringLiteral("clipboard"), QStringLiteral("clipboard"),
+                  QStringLiteral("剪贴板"), true, false, {}});
 
     m_bottom.append({QStringLiteral("command"), QStringLiteral("command"),
                      QStringLiteral("命令面板"), false, false, {}});
@@ -72,11 +72,7 @@ void ActivityBar::relayout()
         y += kItemSize + kItemGap;
     }
 
-    m_avatarRect = QRect((kBarWidth - kAvatarSize) / 2,
-                         height() - kBottomPadding - kAvatarSize,
-                         kAvatarSize, kAvatarSize);
-
-    int bottom = m_avatarRect.top() - kItemGap;
+    int bottom = height() - kBottomPadding;
     for (int i = m_bottom.size() - 1; i >= 0; --i) {
         Item &item = m_bottom[i];
         item.rect = QRect((kBarWidth - kItemSize) / 2, bottom - kItemSize,
@@ -111,7 +107,7 @@ void ActivityBar::paintItem(QPainter &painter, const Item &item, bool hover) con
 
     if (active) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(123, 211, 172, 26));
+        painter.setBrush(QColor(138, 180, 248, 26));
         painter.drawRoundedRect(QRectF(item.rect), 9, 9);
     } else if (hover) {
         painter.setPen(Qt::NoPen);
@@ -121,9 +117,9 @@ void ActivityBar::paintItem(QPainter &painter, const Item &item, bool hover) con
 
     QColor color(QStringLiteral("#6f7975"));
     if (active)
-        color = QColor(QStringLiteral("#7bd3ac"));
+        color = QColor(QStringLiteral("#8ab4f8"));
     else if (hover)
-        color = QColor(QStringLiteral("#e6ebe8"));
+        color = QColor(QStringLiteral("#e8eef6"));
 
     const QPixmap pixmap = IconFactory::pixmap(item.icon, color, 18, devicePixelRatioF());
     const qreal ratio = pixmap.devicePixelRatio();
@@ -144,16 +140,6 @@ void ActivityBar::paintEvent(QPaintEvent *event)
         paintItem(painter, m_top[i], i == m_hover);
     for (int i = 0; i < m_bottom.size(); ++i)
         paintItem(painter, m_bottom[i], m_top.size() + i == m_hover);
-
-    painter.setPen(QPen(QColor(255, 255, 255, 30), 1));
-    painter.setBrush(QColor(QStringLiteral("#202623")));
-    painter.drawEllipse(m_avatarRect);
-
-    QFont font = painter.font();
-    font.setPixelSize(10);
-    painter.setFont(font);
-    painter.setPen(QColor(QStringLiteral("#8b948f")));
-    painter.drawText(m_avatarRect, Qt::AlignCenter, QStringLiteral("M"));
 }
 
 void ActivityBar::resizeEvent(QResizeEvent *event)

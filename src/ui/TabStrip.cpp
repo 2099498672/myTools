@@ -199,7 +199,7 @@ void TabStrip::paintEvent(QPaintEvent *event)
         const bool showClose = active || hover;
         const bool hasIcon = !m_icons.value(i).isEmpty();
         if (hasIcon) {
-            const QColor iconColor = active ? QColor(QStringLiteral("#7BD3AC"))
+            const QColor iconColor = active ? QColor(QStringLiteral("#8AB4F8"))
                                             : QColor(QStringLiteral("#7C8782"));
             const QPixmap pixmap = IconFactory::pixmap(m_icons[i], iconColor, 14,
                                                        devicePixelRatioF());

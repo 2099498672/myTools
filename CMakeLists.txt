@@ -12,7 +12,7 @@ if(WIN32)
     set(CMAKE_RC_FLAGS "${CMAKE_RC_FLAGS} -I${CMAKE_CURRENT_SOURCE_DIR}/resources")
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg SerialPort Core5Compat)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Svg SerialPort Core5Compat Multimedia MultimediaWidgets)
 
 set(VTERM_LIBRARY "${CMAKE_PREFIX_PATH}/lib/libvterm.a")
 if(NOT EXISTS "${VTERM_LIBRARY}")
@@ -27,6 +27,7 @@ endif()
 qt_add_executable(MyTool WIN32
     src/main.cpp
     src/core/ToolRegistry.cpp
+    src/core/ClipboardStore.cpp
     src/ui/MainWindow.cpp
     src/ui/HomePage.cpp
     src/ui/ToolCard.cpp
@@ -49,6 +50,7 @@ qt_add_executable(MyTool WIN32
     src/tools/UuidTool.cpp
     src/tools/FileExplorerTool.cpp
     src/tools/CalculatorTool.cpp
+    src/tools/ClipboardTool.cpp
     src/tools/SerialTool.cpp
     src/tools/TerminalTool.cpp
     src/tools/SshTool.cpp
@@ -72,6 +74,8 @@ target_link_libraries(MyTool PRIVATE
     Qt6::Svg
     Qt6::SerialPort
     Qt6::Core5Compat
+    Qt6::Multimedia
+    Qt6::MultimediaWidgets
     ${VTERM_LIBRARY}
     ${SSH2_LIBRARY}
     ws2_32

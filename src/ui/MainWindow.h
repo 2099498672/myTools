@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QList>
 #include <QMainWindow>
 #include <QPointer>
 #include <QString>
@@ -33,6 +34,8 @@ private slots:
 
 private:
     HomePage *ensureHomePage();
+    HomePage *createHomePage();
+    void openNewHomeTab();
     void applyWindowStyle();
     void applyWindowRegion();
     void toggleMaximize();
@@ -50,5 +53,6 @@ private:
     ActivityBar *m_activity = nullptr;
     StatusBar *m_status = nullptr;
     QPointer<HomePage> m_home;
+    QList<QPointer<HomePage>> m_homePages;
     WorkspaceView *m_workspace = nullptr;
 };
