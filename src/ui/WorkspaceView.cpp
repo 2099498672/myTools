@@ -875,7 +875,7 @@ WorkspaceView::Zone WorkspaceView::zoneAt(const QPoint &pos, const QSize &size)
     return Zone::Bottom;
 }
 
-void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos)
+void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos, const QMimeData *mime)
 {
     if (!target)
         return;
@@ -883,6 +883,21 @@ void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos)
     const Zone zone = zoneAt(pos, target->size());
     if (zone == Zone::None)
         return;
+
+    if (zone == Zone::Center && mime
+        && mime->hasFormat(QString::fromLatin1(kTabMimeType))) {
+        QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
+        QDataStream stream(&payload, QIODevice::ReadOnly);
+        quint64 sourceId = 0;
+        stream >> sourceId;
+        if (findPaneById(sourceId) == target) {
+            // Dropping in the center of the source pane would be a no-op; do
+            // not promise a merge that cannot happen.
+            if (m_previewPane == target)
+                hideDropPreview(target);
+            return;
+        }
+    }
 
     if (m_previewPane == target && m_previewZone == zone && m_overlay->isVisible())
         return;

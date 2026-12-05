@@ -35,7 +35,7 @@ public:
     QString activeToolId() const;
     bool isEmpty() const { return m_root == nullptr; }
 
-    void showDropPreview(Pane *target, const QPoint &pos);
+    void showDropPreview(Pane *target, const QPoint &pos, const QMimeData *mime);
     void hideDropPreview(Pane *target = nullptr);
     void handleDrop(Pane *target, const QPoint &pos, const QMimeData *mime);
 

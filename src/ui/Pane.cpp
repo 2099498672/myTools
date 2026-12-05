@@ -366,7 +366,8 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
             break;
         dragEvent->setDropAction(Qt::MoveAction);
         dragEvent->accept();
-        m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()));
+        m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()),
+                                     dragEvent->mimeData());
         return true;
     }
     case QEvent::DragMove: {
@@ -374,7 +375,8 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
         if (!dragEvent->mimeData()->hasFormat(QString::fromLatin1(mimeType)))
             break;
         dragEvent->acceptProposedAction();
-        m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()));
+        m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()),
+                                     dragEvent->mimeData());
         return true;
     }
     case QEvent::DragLeave:
@@ -405,7 +407,7 @@ void Pane::dragEnterEvent(QDragEnterEvent *event)
     }
     event->setDropAction(Qt::MoveAction);
     event->accept();
-    m_workspace->showDropPreview(this, event->position().toPoint());
+    m_workspace->showDropPreview(this, event->position().toPoint(), event->mimeData());
 }
 
 void Pane::dragMoveEvent(QDragMoveEvent *event)
@@ -415,7 +417,7 @@ void Pane::dragMoveEvent(QDragMoveEvent *event)
         return;
     }
     event->acceptProposedAction();
-    m_workspace->showDropPreview(this, event->position().toPoint());
+    m_workspace->showDropPreview(this, event->position().toPoint(), event->mimeData());
 }
 
 void Pane::dragLeaveEvent(QDragLeaveEvent *event)
