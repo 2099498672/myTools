@@ -371,33 +371,6 @@ void HomePage::buildUi()
     content->setContentsMargins(24, 18, 24, 10);
     content->setSpacing(0);
 
-    auto *hero = new QWidget(m_content);
-    hero->setObjectName(QStringLiteral("HomeHero"));
-    auto *heroLayout = new QHBoxLayout(hero);
-    heroLayout->setContentsMargins(0, 0, 0, 12);
-    heroLayout->setSpacing(20);
-
-    auto *copy = new QVBoxLayout;
-    copy->setContentsMargins(0, 0, 0, 0);
-    copy->setSpacing(0);
-    auto *kicker = new QLabel(QStringLiteral("MTOOLS  ·  WORKSPACE"), hero);
-    kicker->setObjectName(QStringLiteral("HomeKicker"));
-    auto *title = new QLabel(
-        QStringLiteral("全部工具 <span style=\"color:#8ab4f8\">一处打开</span>"), hero);
-    title->setObjectName(QStringLiteral("HomeTitle"));
-    title->setTextFormat(Qt::RichText);
-    auto *subtitle = new QLabel(
-        QStringLiteral("开发、调试、文件与网络工具，收进一个窗口。"), hero);
-    subtitle->setObjectName(QStringLiteral("HomeSubtitle"));
-    copy->addWidget(kicker);
-    copy->addWidget(title);
-    copy->addWidget(subtitle);
-    heroLayout->addLayout(copy, 1);
-
-    m_heroPanel = new HeroPanel(hero);
-    heroLayout->addWidget(m_heroPanel, 0, Qt::AlignRight | Qt::AlignBottom);
-    content->addWidget(hero);
-
     auto *searchRow = new QHBoxLayout;
     searchRow->setContentsMargins(0, 0, 0, 12);
     searchRow->setSpacing(10);
