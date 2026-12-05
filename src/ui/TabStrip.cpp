@@ -1,13 +1,14 @@
 #include "ui/TabStrip.h"
 
+#include "core/AnimProbe.h"
+#include "ui/IconFactory.h"
+
 #include <QApplication>
 #include <QFontMetrics>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QResizeEvent>
 #include <QVariantAnimation>
-
-#include "ui/IconFactory.h"
 
 namespace {
 constexpr int kStripHeight = 32;
@@ -171,6 +172,7 @@ void TabStrip::updateHover(const QPoint &pos)
 
 void TabStrip::paintEvent(QPaintEvent *event)
 {
+    AnimProbe::mark("tabstrip-paint");
     Q_UNUSED(event);
 
     QPainter painter(this);
@@ -336,6 +338,7 @@ void TabStrip::animateIndicatorTo(const QRect &tabRect)
     animation->setEasingCurve(QEasingCurve::OutCubic);
     connect(animation, &QVariantAnimation::valueChanged, this,
             [this, startLeft, startWidth, targetLeft, targetWidth](const QVariant &value) {
+                AnimProbe::mark("tab-indicator");
                 const qreal t = value.toDouble();
                 m_indicatorLeft = startLeft + (targetLeft - startLeft) * t;
                 m_indicatorWidth = startWidth + (targetWidth - startWidth) * t;

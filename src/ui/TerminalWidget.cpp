@@ -1,5 +1,6 @@
 ﻿#include "ui/TerminalWidget.h"
 
+#include "core/AnimProbe.h"
 #include "ui/IconFactory.h"
 #include "ui/Theme.h"
 
@@ -319,6 +320,7 @@ void TerminalWidget::updateTitleFragment(const QByteArray &fragment, bool initia
 
 void TerminalWidget::paintEvent(QPaintEvent *event)
 {
+    AnimProbe::mark("terminal-paint");
     Q_UNUSED(event);
 
     QPainter painter(this);

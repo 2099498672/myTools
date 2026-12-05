@@ -4,6 +4,7 @@
 #include "ui/IconFactory.h"
 #include "ui/SmoothScrollArea.h"
 #include "ui/ToolCard.h"
+#include "core/AnimProbe.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -899,6 +900,7 @@ void HomePage::relayoutItems(bool animate)
     connect(animation, &QVariantAnimation::valueChanged, this,
             [this, items, starts, targets, placeholderStart, placeholderEnd,
              hasPlaceholder](const QVariant &value) {
+                AnimProbe::mark("home-relayout");
                 const qreal t = value.toDouble();
                 for (int i = 0; i < items.size(); ++i) {
                     const QRect &a = starts[i];

@@ -1,5 +1,6 @@
 #include "ui/ToolCard.h"
 
+#include "core/AnimProbe.h"
 #include "ui/IconFactory.h"
 
 #include <QApplication>
@@ -77,6 +78,7 @@ ToolCard::ToolCard(const ToolInfo &info, QWidget *parent)
     m_anim->setDuration(140);
     m_anim->setEasingCurve(QEasingCurve::OutCubic);
     connect(m_anim, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
+        AnimProbe::mark("card-anim");
         m_hover = value.toDouble();
         update();
     });
@@ -146,6 +148,7 @@ QRect ToolCard::iconRect() const
 
 void ToolCard::paintEvent(QPaintEvent *event)
 {
+    AnimProbe::mark("card-paint");
     Q_UNUSED(event);
 
     QPainter painter(this);

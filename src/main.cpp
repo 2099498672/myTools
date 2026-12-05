@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include "ui/MainWindow.h"
+#include "core/AnimProbe.h"
 #include "core/ClipboardStore.h"
 
 int main(int argc, char *argv[])
@@ -47,6 +48,8 @@ int main(int argc, char *argv[])
         app.setStyleSheet(QString::fromUtf8(qss.readAll()));
 
     ClipboardStore::instance().start();
+    if (qEnvironmentVariableIsSet("MYTOOL_ANIM_TRACE"))
+        AnimProbe::install();
 
     MainWindow window;
     window.show();

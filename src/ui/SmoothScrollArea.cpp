@@ -1,5 +1,6 @@
 #include "ui/SmoothScrollArea.h"
 
+#include "core/AnimProbe.h"
 #include <QApplication>
 #include <QEasingCurve>
 #include <QPropertyAnimation>
@@ -11,6 +12,8 @@ SmoothScrollArea::SmoothScrollArea(QWidget *parent)
 {
     connect(verticalScrollBar(), &QScrollBar::sliderPressed, this,
             &SmoothScrollArea::stopWheelAnimation);
+    connect(verticalScrollBar(), &QScrollBar::valueChanged, this,
+            [] { AnimProbe::mark("smooth-scroll"); });
 }
 
 void SmoothScrollArea::wheelEvent(QWheelEvent *event)

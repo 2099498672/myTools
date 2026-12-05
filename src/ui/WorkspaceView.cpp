@@ -1,5 +1,6 @@
 #include "ui/WorkspaceView.h"
 
+#include "core/AnimProbe.h"
 #include "core/ToolRegistry.h"
 
 #include <QApplication>
@@ -53,6 +54,7 @@ void animateSizes(QSplitter *splitter, const QList<int> &start, const QList<int>
 
     QObject::connect(animation, &QVariantAnimation::valueChanged, splitter,
                      [splitter, start, end](const QVariant &value) {
+                         AnimProbe::mark("split-anim");
                          const qreal t = value.toDouble();
                          QList<int> sizes;
                          sizes.reserve(start.size());
