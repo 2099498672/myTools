@@ -23,6 +23,7 @@ signals:
     void tabActivated(int index);
     void tabCloseRequested(int index);
     void dragStarted(int index);
+    void emptyDragStarted(const QPoint &globalPos);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -59,4 +60,6 @@ private:
     QPoint m_pressPos;
     int m_pressIndex = -1;
     bool m_dragging = false;
+    bool m_emptyDragCandidate = false;
+    QPoint m_emptyDragStart;
 };

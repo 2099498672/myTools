@@ -6,6 +6,7 @@
 #include "ui/SmoothScrollArea.h"
 #include "ui/WorkspaceView.h"
 
+#include <QCursor>
 #include <QDataStream>
 #include <QDrag>
 #include <QDragEnterEvent>
@@ -22,6 +23,25 @@
 #include <QVBoxLayout>
 
 namespace {
+
+QPixmap tearOffCursor()
+{
+    QPixmap pixmap(28, 28);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(QPen(QColor(138, 180, 248, 220), 1.5));
+    painter.setBrush(QColor(22, 28, 32, 242));
+    painter.drawRoundedRect(QRectF(1.5, 1.5, 25, 25), 7, 7);
+
+    painter.setPen(QPen(QColor(232, 240, 250), 2.0, Qt::SolidLine,
+                        Qt::RoundCap, Qt::RoundJoin));
+    painter.drawLine(QPointF(9, 19), QPointF(19, 9));
+    painter.drawLine(QPointF(12, 9), QPointF(19, 9));
+    painter.drawLine(QPointF(19, 9), QPointF(19, 16));
+    return pixmap;
+}
 
 class ToolScrollArea : public SmoothScrollArea {
 public:
@@ -92,6 +112,32 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
     connect(m_strip, &TabStrip::tabActivated, this, &Pane::setActiveTab);
     connect(m_strip, &TabStrip::tabCloseRequested, this, &Pane::closeTab);
     connect(m_strip, &TabStrip::dragStarted, this, &Pane::startTabDrag);
+    connect(m_strip, &TabStrip::emptyDragStarted, this, [this](const QPoint &) {
+        if (!m_workspace || m_tabs.isEmpty())
+            return;
+
+        auto *drag = new QDrag(this);
+        auto *mime = new QMimeData;
+        mime->setData(QString::fromLatin1(kPaneMimeType), QByteArray::number(m_id));
+        drag->setMimeData(mime);
+        drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
+
+        QPixmap shot = grab();
+        if (!shot.isNull()) {
+            shot = shot.scaled(300, 190, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            drag->setPixmap(shot);
+            drag->setHotSpot(QPoint(shot.width() / 2, 18));
+        }
+
+        const Qt::DropAction action = drag->exec(Qt::MoveAction);
+        const QPoint dropPos = QCursor::pos();
+        delete drag;
+        m_strip->endDrag();
+        m_workspace->hideDropPreview();
+
+        if (action == Qt::IgnoreAction && m_workspace->shouldTearOffAt(dropPos))
+            m_workspace->tearOffPane(this, dropPos);
+    });
     connect(m_closeButton, &SvgButton::clicked, this, [this] { emit requestClose(this); });
     connect(m_splitButton, &SvgButton::clicked, this, [this] {
         const QString toolId = currentToolId();
@@ -316,6 +362,7 @@ void Pane::startTabDrag(int index)
     stream << m_id << qint32(index) << m_tabs[index].toolId;
     mime->setData(QString::fromLatin1(kTabMimeType), payload);
     drag->setMimeData(mime);
+    drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
 
     QPixmap pixmap(180, 28);
     pixmap.fill(Qt::transparent);
@@ -334,11 +381,17 @@ void Pane::startTabDrag(int index)
     }
     drag->setPixmap(pixmap);
     drag->setHotSpot(QPoint(16, 14));
-    drag->exec(Qt::MoveAction);
+    const Qt::DropAction action = drag->exec(Qt::MoveAction);
+    const QPoint dropPos = QCursor::pos();
 
     delete drag;
     m_strip->endDrag();
     m_workspace->hideDropPreview();
+
+    if (action == Qt::IgnoreAction && m_workspace
+        && m_workspace->shouldTearOffAt(dropPos)) {
+        m_workspace->tearOffTab(this, index, dropPos);
+    }
 }
 
 void Pane::installDropFilters(QWidget *root)

@@ -82,6 +82,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setProperty("mtoolsWindow", true);
     setWindowTitle(QStringLiteral("mTools — 桌面工具合集"));
     setMinimumSize(1100, 700);
     resize(1360, 860);

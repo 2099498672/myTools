@@ -13,6 +13,7 @@ class QMimeData;
 class DropOverlay;
 
 inline constexpr char kTabMimeType[] = "application/x-mytool-tab";
+inline constexpr char kPaneMimeType[] = "application/x-mytool-pane";
 
 class WorkspaceView : public QWidget {
     Q_OBJECT
@@ -23,6 +24,7 @@ public:
     void openTool(const QString &toolId);
     void openHome(QWidget *homeView);
     void openNewHomeTab(QWidget *homeView);
+    void adoptTabs(QVector<Pane::Tab> tabs, int activeIndex);
     bool activateHome();
     void setHomeFactory(std::function<QWidget *()> factory);
     void addToolToPane(Pane *pane, const QString &toolId);
@@ -38,6 +40,10 @@ public:
     void showDropPreview(Pane *target, const QPoint &pos, const QMimeData *mime);
     void hideDropPreview(Pane *target = nullptr);
     void handleDrop(Pane *target, const QPoint &pos, const QMimeData *mime);
+
+    bool shouldTearOffAt(const QPoint &globalPos) const;
+    void tearOffTab(Pane *source, int index, const QPoint &globalPos);
+    void tearOffPane(Pane *source, const QPoint &globalPos);
 
 signals:
     void empty();

@@ -51,6 +51,7 @@ void TabStrip::setTabs(const QStringList &titles, const QStringList &icons, int 
     }
     m_hover = -1;
     m_closeHover = -1;
+    m_emptyDragCandidate = false;
     relayout();
     update();
 }
@@ -258,7 +259,12 @@ void TabStrip::mousePressEvent(QMouseEvent *event)
         m_dragging = false;
         emit tabActivated(index);
         update();
+        return;
     }
+
+    // Empty header area: drag starts a whole-pane tear-off.
+    m_emptyDragCandidate = true;
+    m_emptyDragStart = pos;
 }
 
 void TabStrip::mouseMoveEvent(QMouseEvent *event)
@@ -273,6 +279,13 @@ void TabStrip::mouseMoveEvent(QMouseEvent *event)
         }
     }
 
+    if ((event->buttons() & Qt::LeftButton) && m_emptyDragCandidate) {
+        if ((pos - m_emptyDragStart).manhattanLength() >= QApplication::startDragDistance()) {
+            m_emptyDragCandidate = false;
+            emit emptyDragStarted(event->globalPosition().toPoint());
+        }
+    }
+
     QWidget::mouseMoveEvent(event);
 }
 
@@ -281,6 +294,7 @@ void TabStrip::mouseReleaseEvent(QMouseEvent *event)
     Q_UNUSED(event);
     m_pressIndex = -1;
     m_dragging = false;
+    m_emptyDragCandidate = false;
     update();
 }
 
@@ -288,6 +302,7 @@ void TabStrip::leaveEvent(QEvent *event)
 {
     m_hover = -1;
     m_closeHover = -1;
+    m_emptyDragCandidate = false;
     update();
     QWidget::leaveEvent(event);
 }

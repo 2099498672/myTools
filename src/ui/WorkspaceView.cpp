@@ -1,6 +1,7 @@
 #include "ui/WorkspaceView.h"
 
 #include "core/ToolRegistry.h"
+#include "ui/DetachedWindow.h"
 
 #include <QApplication>
 #include <QDataStream>
@@ -50,6 +51,7 @@ public:
         setAttribute(Qt::WA_TranslucentBackground);
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_ShowWithoutActivating);
+        setProperty("mtoolsWindow", true);
     }
 
     void showAt(const QRect &rect, const QString &label, bool center)
@@ -345,6 +347,29 @@ void WorkspaceView::openNewHomeTab(QWidget *homeView)
 
     pane->addExistingTab(makeHomeTab(homeView));
     setActivePane(pane);
+}
+
+void WorkspaceView::adoptTabs(QVector<Pane::Tab> tabs, int activeIndex)
+{
+    if (tabs.isEmpty())
+        return;
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane)
+        return;
+
+    for (Pane::Tab &tab : tabs)
+        pane->addExistingTab(tab);
+
+    pane->setActiveTab(activeIndex);
+    setActivePane(pane);
+    pane->focusCurrentView();
 }
 
 bool WorkspaceView::activateHome()
@@ -1021,6 +1046,54 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
         closePaneNow(source);
     else
         scheduleEmptyPaneCleanup();
+}
+
+bool WorkspaceView::shouldTearOffAt(const QPoint &globalPos) const
+{
+    QWidget *top = QApplication::topLevelAt(globalPos);
+    if (!top)
+        return true;
+    QWidget *window = top->window();
+    return !(window && window->property("mtoolsWindow").toBool());
+}
+
+void WorkspaceView::tearOffTab(Pane *source, int index, const QPoint &globalPos)
+{
+    if (!source || index < 0 || index >= source->count())
+        return;
+
+    const QSize sourceSize = source->size();
+    Pane::Tab tab = source->takeTab(index);
+    if (!tab.view)
+        return;
+
+    if (source->isEmpty())
+        closePaneNow(source);
+
+    auto *window = new DetachedWindow;
+    window->showTabs(QVector<Pane::Tab>{tab}, 0, globalPos, sourceSize);
+}
+
+void WorkspaceView::tearOffPane(Pane *source, const QPoint &globalPos)
+{
+    if (!source || source->count() == 0)
+        return;
+
+    const QSize sourceSize = source->size();
+    const int activeIndex = source->currentIndex();
+
+    QVector<Pane::Tab> tabs;
+    tabs.reserve(source->count());
+    while (source->count() > 0)
+        tabs.append(source->takeTab(0));
+
+    if (tabs.isEmpty())
+        return;
+
+    closePaneNow(source);
+
+    auto *window = new DetachedWindow;
+    window->showTabs(tabs, activeIndex, globalPos, sourceSize);
 }
 
 void WorkspaceView::resizeEvent(QResizeEvent *event)

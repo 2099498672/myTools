@@ -446,6 +446,10 @@ QPushButton#CategoryChip:checked {
     color: #ffffff;
 }
 
+QWidget#DetachedWindow {
+    background: #0b0d0f;
+}
+
 QWidget#StatusBar {
     background: rgba(11, 13, 15, 0.90);
     border-top: 1px solid rgba(255, 255, 255, 0.065);
