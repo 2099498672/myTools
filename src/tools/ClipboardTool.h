@@ -46,6 +46,7 @@ private:
     QWidget *m_list = nullptr;
     QVBoxLayout *m_listLayout = nullptr;
     QTimer *m_statusTimer = nullptr;
+    QString m_renderedSignature;
 };
 
 struct ToolInfo;

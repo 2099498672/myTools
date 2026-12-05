@@ -119,4 +119,5 @@ private:
     QScrollBar *m_scrollBar = nullptr;
     QVector<QVector<VTermScreenCell>> m_history;
     int m_scrollOffset = 0;
+    bool m_scrollBarDirty = false;
 };

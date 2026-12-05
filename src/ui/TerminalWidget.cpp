@@ -163,7 +163,13 @@ TerminalWidget::TerminalWidget(QWidget *parent)
     m_repaintTimer = new QTimer(this);
     m_repaintTimer->setSingleShot(true);
     m_repaintTimer->setInterval(16);
-    connect(m_repaintTimer, &QTimer::timeout, this, qOverload<>(&QWidget::update));
+    connect(m_repaintTimer, &QTimer::timeout, this, [this] {
+        if (m_scrollBarDirty) {
+            m_scrollBarDirty = false;
+            updateScrollBar();
+        }
+        update();
+    });
 
     m_blinkTimer = new QTimer(this);
     m_blinkTimer->setInterval(540);
@@ -173,7 +179,6 @@ TerminalWidget::TerminalWidget(QWidget *parent)
         m_blinkOn = !m_blinkOn;
         update();
     });
-    m_blinkTimer->start();
 
     m_scrollBar = new QScrollBar(Qt::Vertical, this);
     m_scrollBar->setObjectName(QStringLiteral("TerminalScroll"));
@@ -315,6 +320,7 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
         return;
 
     painter.setFont(m_font);
+    int currentFontStyle = 0;
 
     auto paintCell = [&](int row, int col, const VTermScreenCell &cell, bool selected) {
         // libvterm marks the continuation cell of a wide character with an
@@ -339,18 +345,24 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
         if (selected)
             painter.fillRect(rect, QColor(138, 180, 248, 72));
 
-        QString text;
-        for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
-            text.append(QString::fromUcs4(&cell.chars[i], 1));
-        if (!text.trimmed().isEmpty()) {
-            QFont font = m_font;
-            if (cell.attrs.bold)
-                font.setBold(true);
-            if (cell.attrs.italic)
-                font.setItalic(true);
-            painter.setFont(font);
-            painter.setPen(fg);
-            painter.drawText(QPointF(x, y + m_ascent), text);
+        // Most terminal cells are blank; avoid constructing a QString for them.
+        if (cell.chars[0] != 0 && cell.chars[0] != 0x20u) {
+            QString text;
+            for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
+                text.append(QString::fromUcs4(&cell.chars[i], 1));
+            if (!text.isEmpty()) {
+                const int style = (cell.attrs.bold ? 1 : 0)
+                                  | (cell.attrs.italic ? 2 : 0);
+                if (style != currentFontStyle) {
+                    QFont font = m_font;
+                    font.setBold(style & 1);
+                    font.setItalic(style & 2);
+                    painter.setFont(font);
+                    currentFontStyle = style;
+                }
+                painter.setPen(fg);
+                painter.drawText(QPointF(x, y + m_ascent), text);
+            }
         }
 
         painter.setPen(fg);
@@ -592,6 +604,8 @@ void TerminalWidget::focusInEvent(QFocusEvent *event)
 {
     m_focused = true;
     m_blinkOn = true;
+    if (m_blinkTimer)
+        m_blinkTimer->start();
     update();
     QWidget::focusInEvent(event);
 }
@@ -599,6 +613,8 @@ void TerminalWidget::focusInEvent(QFocusEvent *event)
 void TerminalWidget::focusOutEvent(QFocusEvent *event)
 {
     m_focused = false;
+    if (m_blinkTimer)
+        m_blinkTimer->stop();
     update();
     QWidget::focusOutEvent(event);
 }
@@ -876,7 +892,7 @@ void TerminalWidget::pushHistoryLine(int cols, const VTermScreenCell *cells)
         if (m_scrollOffset > 0)
             --m_scrollOffset;
     }
-    updateScrollBar();
+    m_scrollBarDirty = true;
     scheduleRepaint();
 }
 
@@ -890,7 +906,7 @@ int TerminalWidget::popHistoryLine(int cols, VTermScreenCell *cells)
         cells[i] = i < line.size() ? line[i] : VTermScreenCell{};
     if (m_scrollOffset > 0)
         --m_scrollOffset;
-    updateScrollBar();
+    m_scrollBarDirty = true;
     scheduleRepaint();
     return 1;
 }

@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -74,6 +75,33 @@ ClipboardStore::ClipboardStore(QObject *parent)
     m_captureTimer->setSingleShot(true);
     m_captureTimer->setInterval(kCaptureDelayMs);
     connect(m_captureTimer, &QTimer::timeout, this, &ClipboardStore::captureClipboard);
+
+    m_saveTimer = new QTimer(this);
+    m_saveTimer->setSingleShot(true);
+    m_saveTimer->setInterval(220);
+    connect(m_saveTimer, &QTimer::timeout, this, [this] {
+        if (m_dirty) {
+            m_dirty = false;
+            save();
+        }
+    });
+}
+
+ClipboardStore::~ClipboardStore()
+{
+    if (m_dirty)
+        save();
+}
+
+void ClipboardStore::scheduleSave()
+{
+    m_dirty = true;
+    if (m_started && m_saveTimer)
+        m_saveTimer->start();
+    else {
+        m_dirty = false;
+        save();
+    }
 }
 
 void ClipboardStore::start()
@@ -83,6 +111,15 @@ void ClipboardStore::start()
     m_started = true;
 
     load();
+
+    if (QCoreApplication *app = QCoreApplication::instance()) {
+        connect(app, &QCoreApplication::aboutToQuit, this, [this] {
+            if (m_dirty) {
+                m_dirty = false;
+                save();
+            }
+        });
+    }
 
     if (QClipboard *clipboard = QApplication::clipboard()) {
         connect(clipboard, &QClipboard::dataChanged, this,
@@ -233,7 +270,7 @@ void ClipboardStore::addEntry(ClipboardEntry entry)
 
     m_entries.prepend(std::move(entry));
     prune();
-    save();
+    scheduleSave();
     emit changed();
 }
 
@@ -245,7 +282,7 @@ void ClipboardStore::bumpEntry(int index)
     ClipboardEntry entry = m_entries.takeAt(index);
     entry.createdAt = QDateTime::currentDateTime();
     m_entries.prepend(std::move(entry));
-    save();
+    scheduleSave();
     emit changed();
 }
 
@@ -255,7 +292,7 @@ void ClipboardStore::remove(const QString &id)
     if (index < 0)
         return;
     removeEntryAt(index, true);
-    save();
+    scheduleSave();
     emit changed();
 }
 
@@ -268,7 +305,7 @@ void ClipboardStore::setPinned(const QString &id, bool pinned)
     m_entries[index].pinned = pinned;
     if (!pinned)
         prune();
-    save();
+    scheduleSave();
     emit changed();
 }
 
@@ -283,7 +320,7 @@ void ClipboardStore::clearUnpinned()
     }
     if (!removed)
         return;
-    save();
+    scheduleSave();
     emit changed();
 }
 
@@ -302,7 +339,7 @@ bool ClipboardStore::restore(const QString &id)
         QImage image(entry.imagePath);
         if (image.isNull()) {
             removeEntryAt(index, true);
-            save();
+            scheduleSave();
             emit changed();
             return false;
         }

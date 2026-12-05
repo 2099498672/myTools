@@ -27,6 +27,7 @@
 #include <QAudioOutput>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPixmapCache>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScreen>
@@ -326,6 +327,14 @@ public:
         : QWidget(parent)
     {
         setFixedSize(110, 70);
+        const QFileInfo info(path);
+        const QString cacheKey = QStringLiteral("clipboard-thumb:%1:%2:%3")
+                                     .arg(path)
+                                     .arg(info.size())
+                                     .arg(info.lastModified().toMSecsSinceEpoch());
+        if (QPixmapCache::find(cacheKey, &m_pixmap))
+            return;
+
         QImage image(path);
         if (!image.isNull()) {
             const qreal dpr = devicePixelRatioF();
@@ -334,6 +343,7 @@ public:
                                  Qt::SmoothTransformation);
             m_pixmap = QPixmap::fromImage(image);
             m_pixmap.setDevicePixelRatio(dpr);
+            QPixmapCache::insert(cacheKey, m_pixmap);
         }
     }
 
@@ -805,7 +815,23 @@ void ClipboardTool::refresh()
         }
     }
 
-    rebuildList(visible);
+    QString signature;
+    signature.reserve(visible.size() * 48);
+    for (const ClipboardEntry *entry : visible) {
+        if (!entry)
+            continue;
+        signature += entry->id;
+        signature += QLatin1Char('|');
+        signature += entry->pinned ? QLatin1Char('1') : QLatin1Char('0');
+        signature += QLatin1Char('|');
+        signature += entry->createdAt.toString(Qt::ISODateWithMs);
+        signature += QLatin1Char('\n');
+    }
+
+    if (signature != m_renderedSignature) {
+        m_renderedSignature = signature;
+        rebuildList(visible);
+    }
 
     int unpinned = 0;
     for (const ClipboardEntry &entry : store.entries()) {

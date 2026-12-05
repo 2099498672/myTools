@@ -52,6 +52,7 @@ signals:
 
 private:
     explicit ClipboardStore(QObject *parent = nullptr);
+    ~ClipboardStore() override;
 
     void onClipboardChanged();
     void captureClipboard();
@@ -60,6 +61,7 @@ private:
     bool pruneImages();
     void load();
     void save() const;
+    void scheduleSave();
     void bumpEntry(int index);
     void removeEntryAt(int index, bool deleteImage);
     int indexOf(const QString &id) const;
@@ -73,7 +75,9 @@ private:
 
     QVector<ClipboardEntry> m_entries;
     QTimer *m_captureTimer = nullptr;
+    QTimer *m_saveTimer = nullptr;
     bool m_started = false;
     bool m_paused = false;
+    bool m_dirty = false;
     QString m_suppressFingerprint;
 };
