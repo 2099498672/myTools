@@ -1,0 +1,9 @@
+/build/
+/CMakeUserPresets.json
+/.vscode/
+/.idea/
+*.user
+*.log
+Thumbs.db
+.DS_Store
+design/test-*.png

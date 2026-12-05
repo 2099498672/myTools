@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mTools · 全部工具</title>
+<style>
+:root {
+  --bg: #070a0c;
+  --window: #0f1418;
+  --window-2: #0b0f12;
+  --rail: rgba(255,255,255,.014);
+  --panel: #141a1e;
+  --panel-2: #11171b;
+  --raised: #1a2125;
+  --line: rgba(255,255,255,.075);
+  --line-soft: rgba(255,255,255,.045);
+  --text: #eef4f1;
+  --muted: #8e9b96;
+  --faint: #5c6763;
+  --accent: #7bd3ac;
+  --accent-dim: rgba(123,211,172,.10);
+  --blue: #7fb2f0;
+  --purple: #c3a6ff;
+  --amber: #e3b341;
+  --pink: #f0a6c0;
+  --cyan: #4cc2ff;
+  --gold: #e3c07b;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  --ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 13px;
+  background:
+    radial-gradient(1200px 700px at 14% -16%, rgba(123,211,172,.08), transparent 62%),
+    radial-gradient(1000px 680px at 100% 0%, rgba(76,194,255,.06), transparent 62%),
+    linear-gradient(180deg, #090d0f 0%, #070a0c 100%);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at 50% 28%, #000 0%, transparent 74%);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(900px 520px at 50% 110%, rgba(123,211,172,.05), transparent 65%);
+}
+::selection { background: rgba(123,211,172,.24); }
+button, input { font: inherit; }
+button { color: inherit; }
+[hidden] { display: none !important; }
+
+.ic {
+  width: 15px; height: 15px;
+  fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+/* ---------------- window ---------------- */
+.window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(1430px, calc(100vw - 78px));
+  height: min(940px, calc(100vh - 74px));
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background:
+    radial-gradient(740px 420px at 85% -8%, rgba(123,211,172,.045), transparent 65%),
+    linear-gradient(180deg, #10161a 0%, #0b0f12 100%);
+  border: 1px solid rgba(255,255,255,.10);
+  box-shadow:
+    0 2px 0 rgba(255,255,255,.035) inset,
+    0 34px 100px rgba(0,0,0,.62),
+    0 10px 30px rgba(0,0,0,.34);
+  overflow: hidden;
+  transition: opacity .22s ease, transform .22s ease, width .22s ease, height .22s ease, border-radius .22s ease;
+  z-index: 10;
+}
+.window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+  z-index: 5;
+}
+.window::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(135deg, transparent 0 45%, rgba(255,255,255,.16) 46% 53%, transparent 54%),
+    linear-gradient(135deg, transparent 0 64%, rgba(255,255,255,.11) 65% 72%, transparent 73%),
+    linear-gradient(135deg, transparent 0 83%, rgba(255,255,255,.08) 84% 91%, transparent 92%);
+  opacity: .8;
+  pointer-events: none;
+  z-index: 4;
+}
+.window.minimized {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 80px)) scale(.94);
+  pointer-events: none;
+}
+.window.closed {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.94);
+  pointer-events: none;
+}
+.window.maximized {
+  width: calc(100vw - 16px);
+  height: calc(100vh - 16px);
+  border-radius: 14px;
+}
+
+/* ---------------- titlebar ---------------- */
+.winbar {
+  flex: 0 0 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 0 15px;
+  border-bottom: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, rgba(255,255,255,.024), rgba(255,255,255,.008));
+  user-select: none;
+  position: relative;
+  z-index: 6;
+}
+.win-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.win-logo {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 5px 10px rgba(0,0,0,.35));
+}
+.win-brand b {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.win-brand b span { font-weight: 700; }
+.win-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255,255,255,.10);
+  margin: 0 1px;
+}
+.win-page {
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.win-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid rgba(123,211,172,.14);
+  background: rgba(123,211,172,.055);
+  border-radius: 6px;
+  color: #a9d6c2;
+  font-size: 10px;
+  margin-left: 2px;
+  white-space: nowrap;
+}
+.win-ready i {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(123,211,172,.75);
+}
+.winbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.win-kbd {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid rgba(255,255,255,.065);
+  border-radius: 6px;
+  background: rgba(255,255,255,.018);
+  color: var(--faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.win-kbd kbd {
+  font-family: var(--ui);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255,255,255,.075);
+  background: rgba(255,255,255,.055);
+  color: #aab6b1;
+}
+.win-controls {
+  display: flex;
+  align-items: center;
+  margin-left: 2px;
+}
+.win-btn {
+  width: 38px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #71807a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: .13s ease;
+}
+.win-btn:hover { background: rgba(255,255,255,.07); color: #eaf2ee; }
+.win-btn.close:hover { background: #c42b1c; color: #fff; }
+.win-btn .ic { width: 13px; height: 13px; stroke-width: 1.5; }
+
+/* ---------------- body ---------------- */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+.rail {
+  width: 222px;
+  flex: 0 0 222px;
+  min-height: 0;
+  padding: 17px 11px 14px;
+  border-right: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, rgba(255,255,255,.018), rgba(255,255,255,.004));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail-label {
+  font-size: 9.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 0 9px 7px;
+}
+.cat {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #8c9994;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: .13s ease;
+}
+.cat .ic { width: 15px; height: 15px; color: #6f7d77; transition: .13s ease; }
+.cat .count {
+  margin-left: auto;
+  min-width: 20px;
+  text-align: right;
+  color: #59645f;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.cat:hover { background: rgba(255,255,255,.045); color: #dfe9e4; }
+.cat:hover .ic { color: #a7b5af; }
+.cat.active {
+  background: linear-gradient(90deg, rgba(123,211,172,.13), rgba(123,211,172,.055));
+  border-color: rgba(123,211,172,.13);
+  color: #d8f0e3;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.cat.active .ic { color: var(--accent); }
+.cat.active .count { color: #8cc7ad; }
+.rail-sep {
+  height: 1px;
+  background: var(--line-soft);
+  margin: 12px 9px 13px;
+}
+.favs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fav-row {
+  width: 100%;
+  height: 31px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #9aa7a2;
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.fav-row:hover { background: rgba(255,255,255,.045); color: #e4ece8; }
+.fav-row .fg {
+  width: 20px; height: 20px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.055);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.fav-row .fstar { margin-left: auto; width: 11px; height: 11px; color: var(--gold); fill: currentColor; stroke: none; }
+.rail-empty {
+  padding: 4px 9px 2px;
+  font-size: 10.5px;
+  color: var(--faint);
+  line-height: 1.5;
+}
+.rail-spacer { flex: 1; min-height: 20px; }
+.workspace-card {
+  margin-top: 14px;
+  padding: 11px 11px 10px;
+  border: 1px solid rgba(255,255,255,.065);
+  border-radius: 10px;
+  background:
+    radial-gradient(130px 70px at 0% 0%, rgba(123,211,172,.10), transparent 70%),
+    rgba(255,255,255,.022);
+}
+.workspace-card .ws-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: #dbe7e1;
+}
+.workspace-card .ws-top i {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 7px rgba(123,211,172,.65);
+}
+.workspace-card .ws-top span { margin-left: auto; color: #688078; font-size: 9px; letter-spacing: .08em; }
+.workspace-card p {
+  margin: 7px 0 0;
+  color: #65726c;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* ---------------- main ---------------- */
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.main::before {
+  content: "";
+  position: absolute;
+  right: -120px;
+  top: -190px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(76,194,255,.065), transparent 67%);
+  pointer-events: none;
+}
+.main-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 25px 29px 14px;
+  position: relative;
+  z-index: 1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.13) transparent;
+}
+.main-scroll::-webkit-scrollbar { width: 8px; }
+.main-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.12);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.main-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 26px;
+  padding: 2px 0 20px;
+  min-height: 105px;
+}
+.hero-copy { position: relative; z-index: 2; }
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 9.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.kicker::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: var(--accent);
+  opacity: .7;
+}
+.hero h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.05;
+  font-weight: 650;
+  letter-spacing: -.045em;
+  color: #f3f8f5;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.hero p {
+  margin: 9px 0 0;
+  color: #7f8e88;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 4px 3px 0;
+  position: relative;
+  z-index: 2;
+}
+.stat { text-align: right; }
+.stat b {
+  display: block;
+  color: #e9f2ed;
+  font-size: 21px;
+  line-height: 1;
+  font-weight: 550;
+  letter-spacing: -.03em;
+}
+.stat span {
+  display: block;
+  margin-top: 5px;
+  color: #66736e;
+  font-size: 9.5px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.hero-art {
+  position: absolute;
+  right: 8px;
+  top: -34px;
+  width: 255px;
+  height: 190px;
+  pointer-events: none;
+  opacity: .75;
+}
+.hero-art .ring {
+  position: absolute;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 50%;
+}
+.hero-art .r1 { width: 176px; height: 176px; right: 8px; top: 2px; }
+.hero-art .r2 { width: 116px; height: 116px; right: 38px; top: 32px; border-color: rgba(123,211,172,.10); }
+.hero-art .orb {
+  position: absolute;
+  right: 68px;
+  top: 62px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(123,211,172,.34), rgba(123,211,172,.05) 52%, transparent 70%);
+  box-shadow: 0 0 60px rgba(123,211,172,.10);
+}
+.hero-art .node {
+  position: absolute;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px rgba(123,211,172,.75);
+}
+.hero-art .n1 { right: 24px; top: 49px; }
+.hero-art .n2 { right: 194px; top: 123px; opacity: .52; }
+.hero-art .n3 { right: 78px; top: 170px; opacity: .35; }
+.hero-art .hero-mark {
+  position: absolute;
+  right: 54px;
+  top: 68px;
+  width: 84px;
+  height: 84px;
+  opacity: .13;
+  color: var(--accent);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 19px;
+}
+.search {
+  flex: 1;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 14px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 12px;
+  background: rgba(255,255,255,.03);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.search:focus-within {
+  border-color: rgba(123,211,172,.42);
+  background: rgba(123,211,172,.035);
+  box-shadow: 0 0 0 3px rgba(123,211,172,.07), inset 0 1px 0 rgba(255,255,255,.03);
+}
+.search .ic { color: #6d7c76; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #e7efeb;
+  font-size: 12.5px;
+}
+.search input::placeholder { color: #65736d; }
+.search kbd {
+  font-family: var(--ui);
+  font-size: 9.5px;
+  color: #84928c;
+  padding: 2px 6px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 4px;
+  background: rgba(255,255,255,.04);
+  white-space: nowrap;
+}
+.view-toggle {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  background: rgba(255,255,255,.02);
+}
+.view-btn {
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #68766f;
+  cursor: pointer;
+}
+.view-btn:hover { background: rgba(255,255,255,.05); color: #cbd9d2; }
+.view-btn.active { background: rgba(255,255,255,.08); color: var(--accent); }
+
+.recent {
+  margin-bottom: 22px;
+}
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  color: #69766f;
+  font-size: 9.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.section-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,.045);
+}
+.recent-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recent-chip {
+  min-width: 158px;
+  height: 47px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 9px;
+  background: rgba(255,255,255,.02);
+  color: #d4dfd9;
+  cursor: pointer;
+  transition: .14s ease;
+}
+.recent-chip:hover {
+  border-color: rgba(123,211,172,.20);
+  background: rgba(123,211,172,.045);
+}
+.recent-chip .rg {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: rgba(123,211,172,.08);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.recent-chip b { font-size: 11.5px; font-weight: 500; }
+.recent-chip span { display: block; color: #62706a; font-size: 9.5px; margin-top: 2px; }
+
+.tools-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+}
+.tools-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: rgba(255,255,255,.05);
+  color: #7b8982;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+.tools-head .sub {
+  margin-left: auto;
+  color: #5e6b65;
+  font-size: 10px;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  transition: .16s ease;
+}
+.tool-card {
+  --tone: var(--blue);
+  position: relative;
+  min-height: 146px;
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255,255,255,.065);
+  border-radius: 14px;
+  background:
+    radial-gradient(200px 100px at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 75%),
+    linear-gradient(165deg, rgba(255,255,255,.026), rgba(255,255,255,.012));
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+  outline: none;
+  overflow: hidden;
+}
+.tool-card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.075), transparent);
+  opacity: .8;
+}
+.tool-card:hover, .tool-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone) 32%, rgba(255,255,255,.10));
+  box-shadow: 0 14px 36px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.045);
+  background:
+    radial-gradient(230px 120px at 100% 0%, color-mix(in srgb, var(--tone) 10%, transparent), transparent 75%),
+    linear-gradient(165deg, rgba(255,255,255,.045), rgba(255,255,255,.018));
+}
+.tool-card.favorite { border-color: color-mix(in srgb, var(--tone) 18%, rgba(255,255,255,.075)); }
+.tool-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tool-icon {
+  width: 44px; height: 44px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--tone);
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--tone) 23%, transparent), transparent 65%),
+    rgba(255,255,255,.035);
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.tool-icon .ic { width: 20px; height: 20px; stroke-width: 1.7; }
+.tool-meta { min-width: 0; padding-top: 1px; }
+.tool-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #edf4f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool-desc {
+  margin-top: 4px;
+  color: #7e8d86;
+  font-size: 10.8px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fav {
+  margin-left: auto;
+  width: 24px; height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #59645f;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.fav:hover { background: rgba(255,255,255,.055); color: #c7d5ce; }
+.fav .ic { width: 13px; height: 13px; }
+.tool-card.favorite .fav { color: var(--gold); }
+.tool-card.favorite .fav .ic { fill: currentColor; }
+.tool-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255,255,255,.045);
+}
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  color: color-mix(in srgb, var(--tone) 72%, #fff 28%);
+  font-size: 9px;
+  letter-spacing: .02em;
+}
+.cat-chip i {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.open-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: #5d6b65;
+  font-size: 9.5px;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: .16s ease;
+}
+.tool-card:hover .open-hint, .tool-card:focus-visible .open-hint {
+  opacity: 1;
+  transform: none;
+  color: var(--tone);
+}
+.open-hint .ic { width: 11px; height: 11px; stroke-width: 1.8; }
+
+.hint-card {
+  --tone: var(--accent);
+  min-height: 146px;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,.055);
+  border-radius: 14px;
+  background:
+    radial-gradient(180px 120px at 100% 0%, rgba(123,211,172,.07), transparent 72%),
+    rgba(255,255,255,.016);
+  color: #8b9a93;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  position: relative;
+}
+.hint-card .hint-icon {
+  width: 31px; height: 31px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(123,211,172,.08);
+  color: var(--accent);
+}
+.hint-card .hint-title { margin-top: 11px; color: #dce8e2; font-size: 12px; font-weight: 550; }
+.hint-card .hint-desc { margin-top: 5px; color: #65736c; font-size: 10.5px; line-height: 1.55; }
+.hint-card kbd {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 2px 6px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 4px;
+  color: #93a29b;
+  background: rgba(255,255,255,.035);
+  font-family: var(--ui);
+  font-size: 9px;
+}
+.empty-state {
+  padding: 56px 20px;
+  border: 1px dashed rgba(255,255,255,.10);
+  border-radius: 14px;
+  text-align: center;
+  color: #75837c;
+}
+.empty-state b { display: block; color: #d9e6df; font-size: 13px; margin-bottom: 6px; }
+.empty-state span { font-size: 11px; }
+.inner-footer {
+  flex: 0 0 37px;
+  height: 37px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line-soft);
+  background: rgba(255,255,255,.012);
+  color: #59655f;
+  font-size: 9.8px;
+  position: relative;
+  z-index: 2;
+}
+.inner-footer .spacer { flex: 1; }
+.inner-footer .foot-item { display: flex; align-items: center; gap: 5px; }
+.inner-footer .foot-item .ic { width: 11px; height: 11px; }
+.inner-footer .brand-foot { color: #71817a; letter-spacing: .06em; }
+
+/* list view */
+.tool-grid.list { grid-template-columns: 1fr; }
+.tool-grid.list .hint-card { display: none; }
+.tool-grid.list .tool-card {
+  min-height: 82px;
+  padding: 12px 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.tool-grid.list .tool-card-head { flex: 1; min-width: 0; align-items: center; }
+.tool-grid.list .tool-icon { width: 36px; height: 36px; border-radius: 9px; font-size: 9px; }
+.tool-grid.list .tool-icon .ic { width: 17px; height: 17px; }
+.tool-grid.list .tool-meta { display: flex; align-items: baseline; gap: 11px; min-width: 0; }
+.tool-grid.list .tool-desc { margin: 0; -webkit-line-clamp: 1; max-width: 40vw; }
+.tool-grid.list .tool-foot { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
+.tool-grid.list .open-hint { opacity: .7; }
+.tool-grid.list .fav { margin-left: 4px; }
+
+/* toast / restore */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 10px);
+  padding: 9px 13px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  background: #1a2125;
+  color: #dce8e2;
+  font-size: 11px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: .18s ease;
+  z-index: 30;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.restore {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  height: 38px;
+  display: none;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  border: 1px solid rgba(123,211,172,.22);
+  border-radius: 9px;
+  background: rgba(18,25,28,.92);
+  color: #dcebe5;
+  font-size: 11px;
+  cursor: pointer;
+  box-shadow: 0 18px 50px rgba(0,0,0,.45);
+  z-index: 40;
+  backdrop-filter: blur(14px);
+}
+.restore.show { display: flex; }
+.restore i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.restore .ic { width: 13px; height: 13px; color: var(--accent); }
+
+/* responsive */
+@media (max-width: 1250px) {
+  .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1120px) {
+  .window { width: calc(100vw - 28px); height: calc(100vh - 28px); }
+  .rail { width: 196px; flex-basis: 196px; }
+  .hero-stats { gap: 15px; }
+  .hero-art { opacity: .42; }
+}
+@media (max-width: 860px) {
+  .rail { display: none; }
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-stats { display: none; }
+  .hero h1 { font-size: 28px; }
+  .main-scroll { padding: 20px 18px 12px; }
+}
+@media (max-width: 560px) {
+  .tool-grid { grid-template-columns: 1fr; }
+  .win-kbd { display: none; }
+  .hero-art { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#1a2a32"/><stop offset="1" stop-color="#0b1115"/>
+  </linearGradient>
+</defs>
+<symbol id="i-logo" viewBox="0 0 32 32">
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#logo-bg)" stroke="#ffffff" stroke-opacity=".14"/>
+  <rect x="13" y="5" width="14" height="14" rx="4" fill="#7bd3ac" opacity=".28"/>
+  <rect x="9" y="8" width="14" height="14" rx="4" fill="#4cc2ff" opacity=".26"/>
+  <rect x="5" y="11" width="16" height="16" rx="4" fill="#eaf4f1"/>
+  <path d="M8.5 23V19c0-1.4 1.1-2.5 2.5-2.5S13.5 17.6 13.5 19v4 M13.5 19c0-1.4 1.1-2.5 2.5-2.5S18.5 17.6 18.5 19v4"
+        fill="none" stroke="#102027" stroke-width="1.8" stroke-linecap="round"/>
+</symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></symbol>
+<symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V7"/><circle cx="12" cy="5" r="2"/><path d="M8 11l4-2 4 2"/><path d="M6 13v3a2 2 0 0 0 2 2h1"/><circle cx="6" cy="12" r="1"/><path d="M17 13v4"/><rect x="15.5" y="16" width="3" height="3" rx=".6"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l2 2-2 2M12 13h4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+<symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="window" id="window">
+  <header class="winbar">
+    <div class="win-brand">
+      <svg class="win-logo"><use href="#i-logo"/></svg>
+      <b>m<span>Tools</span></b>
+      <span class="win-sep"></span>
+      <span class="win-page">全部工具</span>
+      <span class="win-ready"><i></i>已就绪</span>
+    </div>
+    <div class="winbar-right">
+      <span class="win-kbd"><svg class="ic" style="width:12px;height:12px"><use href="#i-search"/></svg>搜索工具 <kbd>Ctrl K</kbd></span>
+      <div class="win-controls">
+        <button class="win-btn" data-action="minimize" title="最小化"><svg class="ic"><use href="#i-min"/></svg></button>
+        <button class="win-btn" data-action="maximize" title="最大化"><svg class="ic"><use href="#i-max"/></svg></button>
+        <button class="win-btn close" data-action="close" title="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <aside class="rail">
+      <div class="rail-label">工具库</div>
+      <button class="cat active" data-category="all">
+        <svg class="ic"><use href="#i-grid"/></svg><span>全部工具</span><span class="count">10</span>
+      </button>
+      <button class="cat" data-category="文本">
+        <svg class="ic"><use href="#i-text"/></svg><span>文本</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="编码">
+        <svg class="ic"><use href="#i-code"/></svg><span>编码</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="时间">
+        <svg class="ic"><use href="#i-clock"/></svg><span>时间</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="开发">
+        <svg class="ic"><use href="#i-terminal"/></svg><span>开发</span><span class="count">2</span>
+      </button>
+      <button class="cat" data-category="文件">
+        <svg class="ic"><use href="#i-folder"/></svg><span>文件</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="效率">
+        <svg class="ic"><use href="#i-calc"/></svg><span>效率</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="硬件">
+        <svg class="ic"><use href="#i-usb"/></svg><span>硬件</span><span class="count">1</span>
+      </button>
+      <button class="cat" data-category="网络">
+        <svg class="ic"><use href="#i-globe"/></svg><span>网络</span><span class="count">2</span>
+      </button>
+
+      <div class="rail-sep"></div>
+      <div class="rail-label">常用</div>
+      <div class="favs" id="favs"></div>
+
+      <div class="rail-spacer"></div>
+      <div class="workspace-card">
+        <div class="ws-top"><i></i>开发工作区<span>ACTIVE</span></div>
+        <p>全部工具集中在一个窗口里。按 <kbd style="font-family:var(--ui);font-size:9px;padding:1px 4px;border:1px solid rgba(255,255,255,.08);border-radius:3px;background:rgba(255,255,255,.04)">Ctrl K</kbd> 搜索。</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-scroll">
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="kicker">mTools · workspace</div>
+            <h1>全部工具 <em>一处打开</em></h1>
+            <p>开发、调试、文件与网络工具，收进一个窗口。</p>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b>10</b><span>tools</span></div>
+            <div class="stat"><b>8</b><span>groups</span></div>
+            <div class="stat"><b>03</b><span>recent</span></div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="ring r1"></span><span class="ring r2"></span><span class="orb"></span>
+            <span class="node n1"></span><span class="node n2"></span><span class="node n3"></span>
+            <svg class="hero-mark"><use href="#i-logo"/></svg>
+          </div>
+        </section>
+
+        <div class="search-row">
+          <label class="search">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input id="searchInput" type="search" placeholder="搜索工具、分类或功能…" autocomplete="off">
+            <kbd>Ctrl K</kbd>
+          </label>
+          <div class="view-toggle" role="group" aria-label="视图">
+            <button class="view-btn active" data-view="grid" title="网格视图"><svg class="ic"><use href="#i-grid"/></svg></button>
+            <button class="view-btn" data-view="list" title="列表视图"><svg class="ic"><use href="#i-list"/></svg></button>
+          </div>
+        </div>
+
+        <section class="recent" id="recentSection">
+          <div class="section-label">最近使用</div>
+          <div class="recent-row">
+            <button class="recent-chip" data-id="browser">
+              <span class="rg">WEB</span><span><b>浏览器</b><span>网络 · 刚刚</span></span>
+            </button>
+            <button class="recent-chip" data-id="terminal">
+              <span class="rg" style="background:rgba(123,211,172,.08);color:var(--accent)">&gt;_</span><span><b>终端</b><span>开发 · 5 分钟前</span></span>
+            </button>
+            <button class="recent-chip" data-id="calc">
+              <span class="rg" style="background:rgba(240,166,192,.08);color:var(--pink)">=</span><span><b>计算器</b><span>效率 · 今天</span></span>
+            </button>
+          </div>
+        </section>
+
+        <div class="tools-head">
+          <h2>全部工具</h2>
+          <span class="count-pill" id="shownCount">10</span>
+          <span class="sub">单击打开 · 星标收藏</span>
+        </div>
+
+        <div class="tool-grid" id="toolGrid">
+          <!-- JSON -->
+          <article class="tool-card favorite" tabindex="0" data-id="json" data-name="JSON 格式化" data-category="文本" data-keywords="json 格式化 压缩 校验" style="--tone:#7fb2f0">
+            <div class="tool-card-head">
+              <div class="tool-icon">{} </div>
+              <div class="tool-meta">
+                <div class="tool-title">JSON 格式化</div>
+                <div class="tool-desc">格式化、压缩与校验 JSON，整理复杂结构。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>文本</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- B64 -->
+          <article class="tool-card" tabindex="0" data-id="base64" data-name="Base64 编解码" data-category="编码" data-keywords="base64 编码 解码 文本 utf-8" style="--tone:#c3a6ff">
+            <div class="tool-card-head">
+              <div class="tool-icon">B64</div>
+              <div class="tool-meta">
+                <div class="tool-title">Base64 编解码</div>
+                <div class="tool-desc">文本与 Base64 互转，支持 UTF-8 与长文本。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>编码</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- timestamp -->
+          <article class="tool-card" tabindex="0" data-id="timestamp" data-name="时间戳转换" data-category="时间" data-keywords="时间戳 unix 日期 utc 本地" style="--tone:#e3b341">
+            <div class="tool-card-head">
+              <div class="tool-icon">TS</div>
+              <div class="tool-meta">
+                <div class="tool-title">时间戳转换</div>
+                <div class="tool-desc">Unix 时间戳与本地 / UTC 日期互转。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>时间</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- UUID -->
+          <article class="tool-card favorite" tabindex="0" data-id="uuid" data-name="UUID 生成" data-category="开发" data-keywords="uuid v4 批量 生成" style="--tone:#7bd3ac">
+            <div class="tool-card-head">
+              <div class="tool-icon">ID</div>
+              <div class="tool-meta">
+                <div class="tool-title">UUID 生成</div>
+                <div class="tool-desc">批量生成 UUID v4，可选连字符与大小写。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>开发</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- explorer -->
+          <article class="tool-card" tabindex="0" data-id="explorer" data-name="文件资源管理器" data-category="文件" data-keywords="文件 资源管理器 压缩 解压 7z 路径" style="--tone:#c9b47e">
+            <div class="tool-card-head">
+              <div class="tool-icon"><svg class="ic"><use href="#i-folder"/></svg></div>
+              <div class="tool-meta">
+                <div class="tool-title">文件资源管理器</div>
+                <div class="tool-desc">浏览文件、拖出路径，内置 7z 压缩与解压。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>文件</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- calc -->
+          <article class="tool-card favorite" tabindex="0" data-id="calc" data-name="计算器" data-category="效率" data-keywords="计算器 标准 程序员 进制 位运算" style="--tone:#f0a6c0">
+            <div class="tool-card-head">
+              <div class="tool-icon">=</div>
+              <div class="tool-meta">
+                <div class="tool-title">计算器</div>
+                <div class="tool-desc">标准 / 程序员模式，进制转换与位运算。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>效率</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- serial -->
+          <article class="tool-card" tabindex="0" data-id="serial" data-name="串口工具" data-category="硬件" data-keywords="串口 com 日志 hex 时间戳 115200" style="--tone:#4cc2ff">
+            <div class="tool-card-head">
+              <div class="tool-icon"><svg class="ic"><use href="#i-usb"/></svg></div>
+              <div class="tool-meta">
+                <div class="tool-title">串口工具</div>
+                <div class="tool-desc">串口日志、HEX、时间戳，UTF-8 / GBK 解码。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>硬件</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- terminal -->
+          <article class="tool-card favorite" tabindex="0" data-id="terminal" data-name="终端" data-category="开发" data-keywords="终端 powershell cmd conpty vt" style="--tone:#7bd3ac">
+            <div class="tool-card-head">
+              <div class="tool-icon">&gt;_</div>
+              <div class="tool-meta">
+                <div class="tool-title">终端</div>
+                <div class="tool-desc">本地 PowerShell / cmd，完整 VT 终端体验。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>开发</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- ssh -->
+          <article class="tool-card" tabindex="0" data-id="ssh" data-name="SSH 会话" data-category="网络" data-keywords="ssh 会话 密码 私钥 known_hosts pty" style="--tone:#9ab8ff">
+            <div class="tool-card-head">
+              <div class="tool-icon"><svg class="ic"><use href="#i-monitor"/></svg></div>
+              <div class="tool-meta">
+                <div class="tool-title">SSH 会话</div>
+                <div class="tool-desc">密码 / 私钥认证，known_hosts 严格校验。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>网络</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <!-- browser -->
+          <article class="tool-card favorite" tabindex="0" data-id="browser" data-name="浏览器" data-category="网络" data-keywords="浏览器 webview2 收藏 下载 查找" style="--tone:#4cc2ff">
+            <div class="tool-card-head">
+              <div class="tool-icon"><svg class="ic"><use href="#i-globe"/></svg></div>
+              <div class="tool-meta">
+                <div class="tool-title">浏览器</div>
+                <div class="tool-desc">WebView2 浏览器，收藏栏、下载与页面查找。</div>
+              </div>
+              <button class="fav" title="收藏"><svg class="ic"><use href="#i-star"/></svg></button>
+            </div>
+            <div class="tool-foot"><span class="cat-chip"><i></i>网络</span><span class="open-hint">打开 <svg class="ic"><use href="#i-arrow"/></svg></span></div>
+          </article>
+
+          <div class="hint-card" data-hint="1">
+            <div class="hint-icon"><svg class="ic"><use href="#i-command"/></svg></div>
+            <div>
+              <div class="hint-title">命令面板</div>
+              <div class="hint-desc">搜索工具、文件或运行命令，不用离开键盘。</div>
+              <kbd>Ctrl K</kbd>
+            </div>
+          </div>
+
+          <div class="hint-card" data-hint="2">
+            <div class="hint-icon"><svg class="ic"><use href="#i-split"/></svg></div>
+            <div>
+              <div class="hint-title">拖拽即用</div>
+              <div class="hint-desc">把文件拖到终端或资源管理器，路径自动录入。</div>
+              <kbd>拖放文件</kbd>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <b>没有找到匹配的工具</b>
+          <span>换个关键词，或切换到「全部工具」。</span>
+        </div>
+      </div>
+
+      <footer class="inner-footer">
+        <span class="brand-foot">mTools 0.1.0</span>
+        <span class="foot-item"><i style="width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 7px var(--accent)"></i>本地工作区</span>
+        <span class="spacer"></span>
+        <span class="foot-item"><svg class="ic"><use href="#i-grid"/></svg>10 个工具 · 8 个分类</span>
+        <span class="foot-item"><kbd style="font-family:var(--ui);font-size:9px;padding:1px 4px;border:1px solid rgba(255,255,255,.07);border-radius:3px;background:rgba(255,255,255,.04)">Ctrl K</kbd>搜索</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="restore" id="restore">
+  <i></i><svg class="ic"><use href="#i-logo"/></svg><span>恢复 mTools 窗口</span>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const windowEl = document.getElementById('window');
+  const toolGrid = document.getElementById('toolGrid');
+  const searchInput = document.getElementById('searchInput');
+  const shownCount = document.getElementById('shownCount');
+  const emptyState = document.getElementById('emptyState');
+  const favs = document.getElementById('favs');
+  const restore = document.getElementById('restore');
+  const toast = document.getElementById('toast');
+  const cards = Array.from(toolGrid.querySelectorAll('.tool-card'));
+  const hints = Array.from(toolGrid.querySelectorAll('.hint-card'));
+  const cats = Array.from(document.querySelectorAll('.cat'));
+  let activeCategory = 'all';
+  let toastTimer = 0;
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function applyFilter() {
+    const query = searchInput.value.trim().toLowerCase();
+    let visible = 0;
+    cards.forEach(card => {
+      const cat = card.dataset.category;
+      const haystack = (card.dataset.name + ' ' + card.dataset.keywords + ' ' + cat).toLowerCase();
+      const match = (activeCategory === 'all' || cat === activeCategory)
+        && (!query || haystack.includes(query));
+      card.hidden = !match;
+      if (match) visible++;
+    });
+    hints.forEach(h => { h.hidden = !!query || activeCategory !== 'all' || toolGrid.classList.contains('list'); });
+    shownCount.textContent = String(visible);
+    emptyState.hidden = visible !== 0;
+    toolGrid.hidden = visible === 0;
+  }
+
+  function renderFavorites() {
+    const favorites = cards.filter(card => card.classList.contains('favorite'));
+    favs.replaceChildren();
+    if (!favorites.length) {
+      const empty = document.createElement('div');
+      empty.className = 'rail-empty';
+      empty.textContent = '点击工具卡右上角的星标，收藏到这里。';
+      favs.append(empty);
+      return;
+    }
+    favorites.slice(0, 5).forEach(card => {
+      const row = document.createElement('button');
+      row.className = 'fav-row';
+      row.innerHTML = '<span class="fg">' + (card.querySelector('.tool-icon').textContent.trim() || '•') + '</span>'
+        + '<span>' + card.dataset.name + '</span>'
+        + '<svg class="fstar"><use href="#i-star"/></svg>';
+      row.addEventListener('click', () => focusCard(card));
+      favs.append(row);
+    });
+  }
+
+  function focusCard(card) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.focus({ preventScroll: true });
+    showToast('已定位到 ' + card.dataset.name);
+  }
+
+  cards.forEach(card => {
+    const favButton = card.querySelector('.fav');
+    favButton.addEventListener('click', event => {
+      event.stopPropagation();
+      card.classList.toggle('favorite');
+      renderFavorites();
+      showToast((card.classList.contains('favorite') ? '已收藏 ' : '已取消收藏 ') + card.dataset.name);
+    });
+    card.addEventListener('click', () => {
+      showToast('打开 ' + card.dataset.name + ' · 在正式应用中会进入工具窗口');
+    });
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        card.click();
+      }
+    });
+  });
+
+  cats.forEach(button => {
+    button.addEventListener('click', () => {
+      cats.forEach(item => item.classList.toggle('active', item === button));
+      activeCategory = button.dataset.category;
+      applyFilter();
+    });
+  });
+
+  searchInput.addEventListener('input', applyFilter);
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+    if (event.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.value = '';
+      searchInput.blur();
+      applyFilter();
+    }
+  });
+
+  document.querySelectorAll('.view-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.view-btn').forEach(item => item.classList.toggle('active', item === button));
+      toolGrid.classList.toggle('list', button.dataset.view === 'list');
+      applyFilter();
+    });
+  });
+
+  document.querySelectorAll('.recent-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const card = cards.find(item => item.dataset.id === chip.dataset.id);
+      if (card) focusCard(card);
+    });
+  });
+
+  let restoreText = '恢复 mTools 窗口';
+  function showRestore() {
+    restore.classList.add('show');
+    restore.querySelector('span').textContent = restoreText;
+  }
+  function hideRestore() {
+    restore.classList.remove('show');
+    windowEl.classList.remove('minimized', 'closed');
+    windowEl.style.pointerEvents = '';
+  }
+  document.querySelectorAll('.win-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      if (action === 'minimize') {
+        restoreText = '恢复 mTools 窗口';
+        windowEl.classList.add('minimized');
+        showRestore();
+      } else if (action === 'maximize') {
+        windowEl.classList.toggle('maximized');
+        showToast(windowEl.classList.contains('maximized') ? '窗口已最大化' : '窗口已还原');
+      } else if (action === 'close') {
+        restoreText = '重新打开 mTools 窗口';
+        windowEl.classList.add('closed');
+        showRestore();
+      }
+    });
+  });
+  restore.addEventListener('click', () => {
+    hideRestore();
+    windowEl.classList.remove('maximized');
+    showToast('窗口已恢复');
+  });
+
+  document.querySelectorAll('.cat')[0].classList.add('active');
+  cards.forEach(card => {
+    if (!card.classList.contains('favorite')) {
+      // Keep the designed favorites; the feature stars are fully interactive.
+    }
+  });
+  renderFavorites();
+  applyFilter();
+})();
+</script>
+</body>
+</html>

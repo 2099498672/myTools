@@ -1,0 +1,54 @@
+#pragma once
+
+#include <QByteArray>
+#include <QMainWindow>
+#include <QPointer>
+#include <QString>
+
+class QLineEdit;
+class QLabel;
+class HomePage;
+class WorkspaceView;
+class QResizeEvent;
+class TitleBar;
+class ActivityBar;
+class StatusBar;
+
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
+
+public slots:
+    void openTool(const QString &id);
+    void openDemoWorkspace();
+    void demoCloseActivePane();
+
+private slots:
+    void goHome();
+    void openCommandPalette();
+    void handleActivity(const QString &id);
+    void handleActiveToolChanged(const QString &toolId);
+
+private:
+    HomePage *ensureHomePage();
+    void applyWindowStyle();
+    void applyWindowRegion();
+    void toggleMaximize();
+
+    bool event(QEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+#ifdef Q_OS_WIN
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+    int windowHitTest(const QPoint &global) const;
+    int windowHitTestLocal(const QPoint &local) const;
+#endif
+
+    TitleBar *m_titleBar = nullptr;
+    ActivityBar *m_activity = nullptr;
+    StatusBar *m_status = nullptr;
+    QPointer<HomePage> m_home;
+    WorkspaceView *m_workspace = nullptr;
+};

@@ -1,0 +1,531 @@
+#include "ui/MainWindow.h"
+
+#include "core/ToolRegistry.h"
+#include "ui/ActivityBar.h"
+#include "ui/HomePage.h"
+#include "ui/IconFactory.h"
+#include "ui/StatusBar.h"
+#include "ui/TitleBar.h"
+#include "ui/WorkspaceView.h"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCursor>
+#include <QDialog>
+#include <QEvent>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPushButton>
+#include <QRadialGradient>
+#include <QResizeEvent>
+#include <QScreen>
+#include <QShortcut>
+#include <QStyle>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <windowsx.h>
+#  include <dwmapi.h>
+#endif
+
+namespace {
+
+class RootWidget : public QWidget {
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+
+        painter.fillRect(rect(), QColor(QStringLiteral("#0b0d0f")));
+
+        QRadialGradient green(QPointF(width() * 0.08, -60.0), width() * 0.8);
+        green.setColorAt(0.0, QColor(123, 211, 172, 14));
+        green.setColorAt(1.0, QColor(123, 211, 172, 0));
+        painter.fillRect(rect(), green);
+
+        QRadialGradient blue(QPointF(width() * 0.98, -80.0), width() * 0.6);
+        blue.setColorAt(0.0, QColor(127, 178, 240, 13));
+        blue.setColorAt(1.0, QColor(127, 178, 240, 0));
+        painter.fillRect(rect(), blue);
+
+        QPainterPath frame;
+        const qreal radius = window() && window()->isMaximized() ? 0.0 : 14.5;
+        frame.addRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5),
+                             radius, radius);
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(QColor(255, 255, 255, 32), 1.0));
+        painter.drawPath(frame);
+    }
+};
+
+} // namespace
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+{
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setWindowTitle(QStringLiteral("mTools — 桌面工具合集"));
+    setMinimumSize(1100, 700);
+    resize(1360, 860);
+
+    auto *root = new RootWidget(this);
+    root->setObjectName(QStringLiteral("Root"));
+    root->setAttribute(Qt::WA_StyledBackground, true);
+
+    auto *rootLayout = new QVBoxLayout(root);
+    rootLayout->setContentsMargins(2, 2, 2, 2);
+    rootLayout->setSpacing(0);
+
+    m_titleBar = new TitleBar(root);
+    rootLayout->addWidget(m_titleBar);
+
+    auto *body = new QWidget(root);
+    auto *bodyLayout = new QHBoxLayout(body);
+    bodyLayout->setContentsMargins(0, 0, 0, 0);
+    bodyLayout->setSpacing(0);
+
+    m_activity = new ActivityBar(body);
+    bodyLayout->addWidget(m_activity);
+
+    auto *workspacePage = new QWidget(body);
+    workspacePage->setObjectName(QStringLiteral("WorkspacePage"));
+    auto *workspaceLayout = new QVBoxLayout(workspacePage);
+    workspaceLayout->setContentsMargins(8, 8, 8, 8);
+    workspaceLayout->setSpacing(0);
+
+    m_workspace = new WorkspaceView(workspacePage);
+    workspaceLayout->addWidget(m_workspace, 1);
+    bodyLayout->addWidget(workspacePage, 1);
+    rootLayout->addWidget(body, 1);
+
+    m_status = new StatusBar(root);
+    m_status->setBranch(QStringLiteral("main"));
+    m_status->setPath(QStringLiteral("D:\\work\\mytool"));
+    rootLayout->addWidget(m_status);
+
+    setCentralWidget(root);
+
+    qApp->installEventFilter(this);
+
+    m_workspace->openHome(ensureHomePage());
+    m_activity->setActive(QStringLiteral("home"));
+
+    connect(m_workspace, &WorkspaceView::activeToolChanged, this,
+            &MainWindow::handleActiveToolChanged);
+
+    connect(m_titleBar, &TitleBar::commandPaletteRequested, this,
+            &MainWindow::openCommandPalette);
+    connect(m_titleBar, &TitleBar::minimizeRequested, this, &QWidget::showMinimized);
+    connect(m_titleBar, &TitleBar::maximizeRequested, this, &MainWindow::toggleMaximize);
+    connect(m_titleBar, &TitleBar::closeRequested, this, &QWidget::close);
+    connect(m_activity, &ActivityBar::actionTriggered, this, &MainWindow::handleActivity);
+
+    auto *paletteShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
+    connect(paletteShortcut, &QShortcut::activated, this, [this] {
+        if (m_workspace && m_workspace->isHomeActive() && m_home)
+            m_home->focusSearch();
+        else
+            openCommandPalette();
+    });
+
+    applyWindowStyle();
+    applyWindowRegion();
+    m_titleBar->setMaximized(false);
+}
+
+MainWindow::~MainWindow()
+{
+    qApp->removeEventFilter(this);
+}
+
+HomePage *MainWindow::ensureHomePage()
+{
+    if (m_home)
+        return m_home;
+
+    m_home = new HomePage;
+    connect(m_home, &HomePage::toolActivated, this, &MainWindow::openTool);
+    connect(m_home, &HomePage::commandPaletteRequested, this,
+            &MainWindow::openCommandPalette);
+    return m_home;
+}
+
+void MainWindow::openTool(const QString &id)
+{
+    if (!ToolRegistry::instance().find(id))
+        return;
+
+    m_workspace->openTool(id);
+    if (m_home)
+        m_home->noteToolOpened(id);
+}
+
+void MainWindow::goHome()
+{
+    m_workspace->openHome(ensureHomePage());
+    m_activity->setActive(QStringLiteral("home"));
+    m_status->showMessage(QString());
+}
+
+void MainWindow::handleActiveToolChanged(const QString &toolId)
+{
+    if (toolId.isEmpty()) {
+        m_activity->setActive(QString());
+        return;
+    }
+
+    if (toolId == QStringLiteral("home")) {
+        m_activity->setActive(QStringLiteral("home"));
+        m_status->showMessage(QString());
+        return;
+    }
+
+    const QStringList activityTools = {
+        QStringLiteral("explorer"), QStringLiteral("terminal"), QStringLiteral("ssh"),
+        QStringLiteral("serial"), QStringLiteral("browser"), QStringLiteral("calc"),
+    };
+    m_activity->setActive(activityTools.contains(toolId) ? toolId : QString());
+}
+
+void MainWindow::handleActivity(const QString &id)
+{
+    if (id == QStringLiteral("home")) {
+        goHome();
+        return;
+    }
+    if (id == QStringLiteral("command")) {
+        openCommandPalette();
+        return;
+    }
+    if (id == QStringLiteral("settings")) {
+        m_status->showMessage(QStringLiteral("设置面板正在开发中"));
+        return;
+    }
+    if (ToolRegistry::instance().find(id)) {
+        openTool(id);
+        return;
+    }
+
+    m_status->showMessage(QStringLiteral("该工具正在开发中"));
+}
+
+void MainWindow::toggleMaximize()
+{
+    if (isMaximized())
+        showNormal();
+    else
+        showMaximized();
+}
+
+void MainWindow::openCommandPalette()
+{
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("CommandPalette"));
+    dialog.setWindowFlags(Qt::Popup | Qt::FramelessWindowHint
+                          | Qt::NoDropShadowWindowHint);
+    dialog.setAttribute(Qt::WA_TranslucentBackground, true);
+
+    auto *outer = new QVBoxLayout(&dialog);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    auto *panel = new QFrame(&dialog);
+    panel->setObjectName(QStringLiteral("PalettePanel"));
+    panel->setAttribute(Qt::WA_StyledBackground, true);
+    outer->addWidget(panel);
+
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto *edit = new QLineEdit(panel);
+    edit->setObjectName(QStringLiteral("PaletteInput"));
+    edit->setPlaceholderText(QStringLiteral("搜索工具或命令…"));
+    edit->setFixedHeight(52);
+    layout->addWidget(edit);
+
+    auto *list = new QListWidget(panel);
+    list->setObjectName(QStringLiteral("PaletteList"));
+    list->setFocusPolicy(Qt::NoFocus);
+    list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    layout->addWidget(list, 1);
+
+    auto *homeItem = new QListWidgetItem(
+        IconFactory::icon(QStringLiteral("grid"), QColor(QStringLiteral("#8B948F")), 14),
+        QStringLiteral("回到工具主页"), list);
+    homeItem->setData(Qt::UserRole, QStringLiteral("home"));
+    homeItem->setToolTip(QStringLiteral("切回全部工具标签页"));
+    for (const ToolInfo &info : ToolRegistry::instance().tools()) {
+        auto *item = new QListWidgetItem(
+            IconFactory::icon(info.icon.isEmpty() ? QStringLiteral("file") : info.icon,
+                              QColor(QStringLiteral("#8B948F")), 14),
+            info.name, list);
+        item->setData(Qt::UserRole, info.id);
+        item->setToolTip(info.description);
+    }
+    list->setIconSize(QSize(14, 14));
+    list->setCurrentRow(0);
+    list->setMouseTracking(true);
+    list->viewport()->setMouseTracking(true);
+    connect(list, &QListWidget::itemEntered, &dialog, [list](QListWidgetItem *item) {
+        if (item)
+            list->setCurrentItem(item);
+    });
+
+    auto moveSelection = [list](int delta) {
+        const int count = list->count();
+        if (count == 0)
+            return;
+        int row = list->currentRow();
+        for (int step = 0; step < count; ++step) {
+            row = (row + delta + count) % count;
+            if (!list->item(row)->isHidden()) {
+                list->setCurrentRow(row);
+                break;
+            }
+        }
+    };
+
+    auto *up = new QShortcut(QKeySequence(Qt::Key_Up), &dialog);
+    auto *down = new QShortcut(QKeySequence(Qt::Key_Down), &dialog);
+    connect(up, &QShortcut::activated, &dialog, [moveSelection] { moveSelection(-1); });
+    connect(down, &QShortcut::activated, &dialog, [moveSelection] { moveSelection(1); });
+
+    auto activate = [this, &dialog, list] {
+        QListWidgetItem *item = list->currentItem();
+        if (!item)
+            return;
+        const QString id = item->data(Qt::UserRole).toString();
+        dialog.accept();
+        if (id == QStringLiteral("home"))
+            goHome();
+        else
+            openTool(id);
+    };
+
+    connect(edit, &QLineEdit::textChanged, &dialog, [list](const QString &text) {
+        for (int i = 0; i < list->count(); ++i) {
+            QListWidgetItem *item = list->item(i);
+            const bool match = text.isEmpty() || item->text().contains(text, Qt::CaseInsensitive);
+            item->setHidden(!match);
+        }
+        for (int i = 0; i < list->count(); ++i) {
+            if (!list->item(i)->isHidden()) {
+                list->setCurrentRow(i);
+                break;
+            }
+        }
+    });
+    connect(edit, &QLineEdit::returnPressed, &dialog, activate);
+    connect(list, &QListWidget::itemClicked, &dialog, [activate](QListWidgetItem *) { activate(); });
+
+    dialog.resize(620, 420);
+
+    const QRect hintRect = m_titleBar ? m_titleBar->commandHintGlobalRect() : QRect();
+    int x = hintRect.center().x() - dialog.width() / 2;
+    int y = hintRect.top();
+    if (QScreen *display = screen()) {
+        const QRect available = display->availableGeometry();
+        x = qBound(available.left() + 8, x, available.right() - dialog.width() - 8);
+        y = qMin(y, available.bottom() - dialog.height() - 8);
+    }
+    dialog.move(x, y);
+    QTimer::singleShot(0, edit, [edit] {
+        if (QWidget *window = edit->window())
+            window->activateWindow();
+        edit->setFocus(Qt::PopupFocusReason);
+    });
+    dialog.exec();
+}
+
+void MainWindow::openDemoWorkspace()
+{
+    openTool(QStringLiteral("json"));
+    if (!m_workspace)
+        return;
+
+    m_workspace->openTool(QStringLiteral("base64"));
+
+    QTimer::singleShot(120, this, [this] {
+        if (!m_workspace)
+            return;
+        m_workspace->splitActive(Qt::Horizontal, false);
+        m_workspace->openTool(QStringLiteral("timestamp"));
+        m_workspace->splitActive(Qt::Vertical, false);
+        m_workspace->openTool(QStringLiteral("uuid"));
+    });
+}
+
+void MainWindow::demoCloseActivePane()
+{
+    if (m_workspace)
+        m_workspace->closeActivePane();
+}
+
+void MainWindow::applyWindowStyle()
+{
+#ifdef Q_OS_WIN
+    HWND handle = reinterpret_cast<HWND>(winId());
+    const BOOL dark = TRUE;
+    DwmSetWindowAttribute(handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof(dark));
+    const int corner = 2;
+    DwmSetWindowAttribute(handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner,
+                          sizeof(corner));
+#endif
+}
+
+void MainWindow::applyWindowRegion()
+{
+#ifdef Q_OS_WIN
+    HWND handle = reinterpret_cast<HWND>(winId());
+    if (isMaximized()) {
+        SetWindowRgn(handle, nullptr, TRUE);
+        return;
+    }
+
+    RECT client;
+    GetClientRect(handle, &client);
+    const int radius = qMax(1, qRound(15.0 * devicePixelRatioF()));
+    HRGN region = CreateRoundRectRgn(0, 0, client.right + 1, client.bottom + 1,
+                                     radius * 2, radius * 2);
+    SetWindowRgn(handle, region, TRUE);
+#endif
+}
+
+bool MainWindow::event(QEvent *event)
+{
+    if (event->type() == QEvent::WindowStateChange && m_titleBar) {
+        m_titleBar->setMaximized(isMaximized());
+        applyWindowRegion();
+    }
+    return QMainWindow::event(event);
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    applyWindowRegion();
+}
+
+#ifdef Q_OS_WIN
+int MainWindow::windowHitTestLocal(const QPoint &local) const
+{
+    const int border = 6;
+
+    if (!isMaximized()) {
+        const bool left = local.x() < border;
+        const bool right = local.x() >= width() - border;
+        const bool top = local.y() < border;
+        const bool bottom = local.y() >= height() - border;
+
+        if (top && left) return HTTOPLEFT;
+        if (top && right) return HTTOPRIGHT;
+        if (bottom && left) return HTBOTTOMLEFT;
+        if (bottom && right) return HTBOTTOMRIGHT;
+        if (left) return HTLEFT;
+        if (right) return HTRIGHT;
+        if (top) return HTTOP;
+        if (bottom) return HTBOTTOM;
+    }
+
+    if (m_titleBar) {
+        const QPoint titleLocal = m_titleBar->mapFrom(this, local);
+        if (m_titleBar->rect().contains(titleLocal)) {
+            QWidget *child = m_titleBar->childAt(titleLocal);
+            for (QWidget *widget = child; widget && widget != m_titleBar;
+                 widget = widget->parentWidget()) {
+                if (qobject_cast<QAbstractButton *>(widget))
+                    return HTCLIENT;
+            }
+            return HTCAPTION;
+        }
+    }
+
+    return HTCLIENT;
+}
+
+int MainWindow::windowHitTest(const QPoint &global) const
+{
+    return windowHitTestLocal(mapFromGlobal(global));
+}
+
+bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
+{
+    MSG *msg = static_cast<MSG *>(message);
+
+    if (msg->message == WM_GETMINMAXINFO) {
+        auto *info = reinterpret_cast<MINMAXINFO *>(msg->lParam);
+        HMONITOR monitor = MonitorFromWindow(msg->hwnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO monitorInfo;
+        monitorInfo.cbSize = sizeof(monitorInfo);
+        if (GetMonitorInfo(monitor, &monitorInfo)) {
+            info->ptMaxPosition.x = monitorInfo.rcWork.left - monitorInfo.rcMonitor.left;
+            info->ptMaxPosition.y = monitorInfo.rcWork.top - monitorInfo.rcMonitor.top;
+            info->ptMaxSize.x = monitorInfo.rcWork.right - monitorInfo.rcWork.left;
+            info->ptMaxSize.y = monitorInfo.rcWork.bottom - monitorInfo.rcWork.top;
+            return true;
+        }
+    }
+
+    if (msg->message == WM_NCHITTEST) {
+        POINT point;
+        point.x = GET_X_LPARAM(msg->lParam);
+        point.y = GET_Y_LPARAM(msg->lParam);
+        ScreenToClient(msg->hwnd, &point);
+
+        // WM_NCHITTEST coordinates are native pixels, while Qt widget geometry
+        // and mapFromGlobal() use device-independent pixels. Convert first, or
+        // high-DPI windows treat the whole lower-right area as the resize corner.
+        const qreal ratio = devicePixelRatioF();
+        const QPoint local(qRound(point.x / ratio), qRound(point.y / ratio));
+        *result = windowHitTestLocal(local);
+        return true;
+    }
+
+    return QMainWindow::nativeEvent(eventType, message, result);
+}
+#endif
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::MouseButtonPress) {
+        auto *widget = qobject_cast<QWidget *>(watched);
+        if (widget && widget->window() == this) {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            if (mouseEvent->button() == Qt::LeftButton) {
+                const int hit = windowHitTest(mouseEvent->globalPosition().toPoint());
+                if (hit != HTCLIENT && hit != HTCAPTION) {
+                    // WebView2 turns the widget tree into native windows, so the
+                    // top-level no longer receives edge hit tests. Restore native
+                    // resize behavior by starting it from the Qt mouse event.
+                    HWND hwnd = reinterpret_cast<HWND>(winId());
+                    const QPoint global = mouseEvent->globalPosition().toPoint();
+                    ReleaseCapture();
+                    SendMessage(hwnd, WM_NCLBUTTONDOWN, hit,
+                                MAKELPARAM(global.x(), global.y()));
+                    return true;
+                }
+            }
+        }
+    }
+#endif
+    return QMainWindow::eventFilter(watched, event);
+}

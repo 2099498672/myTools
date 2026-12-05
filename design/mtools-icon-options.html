@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mTools · 图标方案</title>
+<style>
+    :root {
+        --bg: #080b0e;
+        --panel: #11161a;
+        --panel-2: #151b20;
+        --line: #252d33;
+        --line-soft: rgba(255,255,255,.07);
+        --text: #edf4f1;
+        --muted: #8e9c98;
+        --blue: #4cc2ff;
+        --mint: #7bd3ac;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--text);
+        background:
+            radial-gradient(900px 480px at 12% -4%, rgba(76,194,255,.10), transparent 62%),
+            radial-gradient(760px 420px at 92% 8%, rgba(123,211,172,.07), transparent 66%),
+            var(--bg);
+        font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI",
+                     "Microsoft YaHei", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding-bottom: 120px;
+    }
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+            linear-gradient(rgba(255,255,255,.024) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.024) 1px, transparent 1px);
+        background-size: 56px 56px;
+        mask-image: linear-gradient(to bottom, #000 0%, transparent 68%);
+    }
+    .wrap {
+        width: min(1480px, calc(100% - 64px));
+        margin: 0 auto;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* header */
+    .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 28px 0 20px;
+        border-bottom: 1px solid var(--line-soft);
+    }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 19px;
+        letter-spacing: -.02em;
+        font-weight: 650;
+    }
+    .brand .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #1b3b4d, #0b141a);
+        border: 1px solid rgba(255,255,255,.12);
+        color: #dff3ed;
+        font-weight: 700;
+        font-size: 18px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .brand b { font-weight: 700; }
+    .brand span { color: #b9c8c3; font-weight: 450; margin-left: 3px; }
+    .top-meta {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(15,21,25,.7);
+        white-space: nowrap;
+    }
+    .pill i {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: var(--mint);
+        box-shadow: 0 0 10px rgba(123,211,172,.8);
+    }
+
+    /* hero */
+    .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 40px;
+        padding: 54px 0 34px;
+    }
+    .hero h1 {
+        margin: 0 0 14px;
+        font-size: clamp(34px, 4vw, 58px);
+        line-height: 1.04;
+        letter-spacing: -.045em;
+        font-weight: 700;
+        max-width: 760px;
+    }
+    .hero h1 em {
+        font-style: normal;
+        color: var(--blue);
+    }
+    .hero p {
+        margin: 0;
+        max-width: 680px;
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 14px;
+    }
+    .hero-note {
+        flex: none;
+        width: 240px;
+        padding: 18px 18px 16px;
+        border-radius: 16px;
+        background: linear-gradient(160deg, rgba(24,33,39,.9), rgba(13,18,22,.9));
+        border: 1px solid var(--line);
+    }
+    .hero-note strong { display: block; font-size: 13px; margin-bottom: 8px; }
+    .hero-note span { display: block; font-size: 12px; line-height: 1.65; color: var(--muted); }
+    .hero-note kbd {
+        font-family: inherit;
+        font-size: 11px;
+        color: #dcebe6;
+        background: #1b2429;
+        border: 1px solid #303b41;
+        border-bottom-color: #3c484e;
+        border-radius: 5px;
+        padding: 1px 6px;
+    }
+
+    /* cards */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+    }
+    .card {
+        --accent: #4cc2ff;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px 16px 15px;
+        text-align: left;
+        color: inherit;
+        background: linear-gradient(175deg, rgba(19,25,30,.96), rgba(12,16,19,.96));
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        cursor: pointer;
+        transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+        font: inherit;
+        overflow: hidden;
+    }
+    .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(260px 150px at 50% 12%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 75%);
+        opacity: .9;
+    }
+    .card:hover {
+        transform: translateY(-3px);
+        border-color: #34424a;
+        box-shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    .card:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 3px;
+    }
+    .card.selected {
+        border-color: color-mix(in srgb, var(--accent) 72%, #fff 6%);
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent),
+            0 18px 46px rgba(0,0,0,.32),
+            inset 0 0 38px color-mix(in srgb, var(--accent) 5%, transparent);
+    }
+    .card.selected::after {
+        content: "✓";
+        position: absolute;
+        top: 13px;
+        right: 14px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #071013;
+        background: var(--accent);
+        box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-right: 30px;
+        position: relative;
+        z-index: 1;
+    }
+    .num {
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: .12em;
+        color: color-mix(in srgb, var(--accent) 80%, #fff 20%);
+    }
+    .kind {
+        font-size: 10px;
+        letter-spacing: .08em;
+        color: #697772;
+        text-transform: uppercase;
+    }
+    .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 174px;
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 66%),
+            #0a0e11;
+        border: 1px solid rgba(255,255,255,.055);
+        overflow: hidden;
+    }
+    .stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255,255,255,.026) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.026) 1px, transparent 1px);
+        background-size: 22px 22px;
+        mask-image: radial-gradient(circle at 50% 50%, #000, transparent 72%);
+    }
+    .icon-xl {
+        position: relative;
+        width: 132px;
+        height: 132px;
+        display: block;
+        filter: drop-shadow(0 12px 18px rgba(0,0,0,.34));
+    }
+    .lockup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 34px;
+        position: relative;
+        z-index: 1;
+    }
+    .icon-lock { width: 30px; height: 30px; flex: none; }
+    .wordmark {
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -.025em;
+        color: #dfeae6;
+    }
+    .wordmark b { color: #fff; font-weight: 720; }
+    .card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -.01em;
+        position: relative;
+        z-index: 1;
+    }
+    .card h3 span {
+        margin-left: 6px;
+        font-size: 10px;
+        font-weight: 450;
+        letter-spacing: .06em;
+        color: #6f7e79;
+        text-transform: uppercase;
+    }
+    .card p {
+        margin: 0;
+        min-height: 38px;
+        font-size: 11.5px;
+        line-height: 1.65;
+        color: var(--muted);
+        position: relative;
+        z-index: 1;
+    }
+    .scales {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-soft);
+        position: relative;
+        z-index: 1;
+    }
+    .scale-label {
+        font-size: 9.5px;
+        letter-spacing: .1em;
+        color: #667470;
+        text-transform: uppercase;
+        margin-right: 2px;
+    }
+    .scales > svg {
+        display: block;
+        flex: none;
+        opacity: .92;
+    }
+    .lightcheck {
+        margin-left: auto;
+        width: 38px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: #eef1f2;
+        box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+    }
+    .lightcheck svg { width: 27px; height: 27px; display: block; }
+
+    /* bottom dock */
+    .dock {
+        position: fixed;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        width: min(820px, calc(100% - 40px));
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 12px 10px 14px;
+        border: 1px solid #2a343a;
+        border-radius: 17px;
+        background: rgba(15,20,24,.88);
+        backdrop-filter: blur(18px) saturate(130%);
+        box-shadow: 0 20px 50px rgba(0,0,0,.46);
+        z-index: 20;
+    }
+    .dock-icon {
+        width: 48px;
+        height: 48px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: #0a0e11;
+        border: 1px solid rgba(255,255,255,.08);
+    }
+    .dock-icon svg { width: 40px; height: 40px; display: block; }
+    .dock-copy { min-width: 0; }
+    .dock-copy small {
+        display: block;
+        font-size: 9.5px;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+        color: #687772;
+        margin-bottom: 3px;
+    }
+    .dock-copy strong {
+        display: block;
+        font-size: 13.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dock-hint {
+        margin-left: auto;
+        color: #72817c;
+        font-size: 11.5px;
+        white-space: nowrap;
+    }
+    .dock-hint code {
+        font-family: "Cascadia Code", "Consolas", monospace;
+        color: #cfe3dc;
+        background: #1a2429;
+        border: 1px solid #2b383e;
+        border-radius: 6px;
+        padding: 3px 7px;
+        margin-left: 5px;
+    }
+    .dock-clear {
+        flex: none;
+        border: 0;
+        background: transparent;
+        color: #72817c;
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 8px;
+    }
+    .dock-clear:hover { background: rgba(255,255,255,.06); color: #cfded9; }
+    .dock.empty .dock-icon svg { opacity: .22; }
+    .dock.empty .dock-copy strong { color: #77857f; font-weight: 450; }
+
+    .footer-note {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-top: 30px;
+        padding: 17px 19px;
+        border: 1px dashed #29343a;
+        border-radius: 14px;
+        color: #7f8e89;
+        font-size: 11.5px;
+        line-height: 1.75;
+    }
+    .footer-note b { color: #c9d8d3; font-weight: 600; }
+
+    @media (max-width: 1180px) {
+        .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .hero-note { display: none; }
+    }
+    @media (max-width: 860px) {
+        .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .wrap { width: min(100% - 32px, 720px); }
+        .hero { padding-top: 36px; }
+        .top-meta .pill:last-child { display: none; }
+    }
+    @media (max-width: 560px) {
+        .grid { grid-template-columns: 1fr; }
+        .hero h1 { font-size: 34px; }
+        .dock-hint { display: none; }
+        .dock { bottom: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+    <!-- 01 工具箱 -->
+    <symbol id="i01" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i01bg" x1="14" y1="8" x2="114" y2="120" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#18384b"/><stop offset="1" stop-color="#091116"/>
+            </linearGradient>
+            <linearGradient id="i01box" x1="64" y1="43" x2="64" y2="95" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5bcdf8"/><stop offset="1" stop-color="#2689c0"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i01bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="94" cy="26" r="44" fill="#4cc2ff" opacity=".10"/>
+        <path d="M44 43V36c0-6 5-11 11-11h18c6 0 11 5 11 11v7" fill="none" stroke="#eaf4f1" stroke-width="7" stroke-linecap="round"/>
+        <rect x="21" y="43" width="86" height="52" rx="13" fill="url(#i01box)"/>
+        <rect x="21" y="43" width="86" height="52" rx="13" fill="none" stroke="#eaf4f1" stroke-opacity=".62" stroke-width="2.5"/>
+        <path d="M21 55h86" stroke="#08171f" stroke-opacity=".28" stroke-width="4"/>
+        <rect x="57" y="50" width="14" height="10" rx="3" fill="#eaf4f1"/>
+        <path d="M40 84V70c0-4.4 3.6-8 8-8s8 3.6 8 8v14 M56 70c0-4.4 3.6-8 8-8s8 3.6 8 8v14"
+              fill="none" stroke="#0a1921" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 02 终端 -->
+    <symbol id="i02" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i02bg" x1="18" y1="12" x2="110" y2="116" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#122532"/><stop offset="1" stop-color="#070c10"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i02bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="64" cy="62" r="50" fill="#4cc2ff" opacity=".07"/>
+        <path d="M22 92V60c0-9.4 6.7-17 15-17s15 7.6 15 17v32 M52 60c0-9.4 6.7-17 15-17s15 7.6 15 17v32"
+              fill="none" stroke="#eaf4f1" stroke-width="9.5" stroke-linecap="round"/>
+        <rect x="90" y="74" width="22" height="18" rx="4.5" fill="#4cc2ff" opacity=".22"/>
+        <rect x="91" y="75" width="20" height="16" rx="4" fill="#4cc2ff"/>
+    </symbol>
+
+    <!-- 03 节点 -->
+    <symbol id="i03" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i03bg" x1="10" y1="8" x2="118" y2="122" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#12332f"/><stop offset="1" stop-color="#07100e"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i03bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="64" cy="62" r="48" fill="#7bd3ac" opacity=".06"/>
+        <path d="M28 94V62c0-10.5 8.5-19 19-19s19 8.5 19 19v32 M66 62c0-10.5 8.5-19 19-19s19 8.5 19 19v32"
+              fill="none" stroke="#e9f4ef" stroke-width="7.5" stroke-linecap="round"/>
+        <circle cx="28" cy="94" r="8" fill="#4cc2ff"/>
+        <circle cx="66" cy="94" r="8" fill="#7bd3ac"/>
+        <circle cx="104" cy="94" r="8" fill="#4cc2ff"/>
+        <circle cx="28" cy="94" r="8" fill="none" stroke="#0a1714" stroke-width="2" opacity=".22"/>
+        <circle cx="66" cy="94" r="8" fill="none" stroke="#0a1714" stroke-width="2" opacity=".22"/>
+        <circle cx="104" cy="94" r="8" fill="none" stroke="#0a1714" stroke-width="2" opacity=".22"/>
+    </symbol>
+
+    <!-- 04 棱镜 -->
+    <symbol id="i04" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i04bg" x1="14" y1="4" x2="116" y2="124" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1b1838"/><stop offset="1" stop-color="#090812"/>
+            </linearGradient>
+            <linearGradient id="i04stroke" x1="64" y1="38" x2="64" y2="100" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5ed0ff"/><stop offset="1" stop-color="#79d8b1"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i04bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="64" cy="62" r="48" fill="#7764ff" opacity=".10"/>
+        <path d="M26 98V40l38 34 38-34v58" fill="none" stroke="url(#i04stroke)" stroke-width="14"
+              stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 05 层叠 -->
+    <symbol id="i05" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i05bg" x1="18" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#182732"/><stop offset="1" stop-color="#080e12"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i05bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <rect x="46" y="18" width="58" height="58" rx="15" fill="#7bd3ac" opacity=".28"/>
+        <rect x="34" y="30" width="58" height="58" rx="15" fill="#4cc2ff" opacity=".26"/>
+        <rect x="22" y="42" width="62" height="62" rx="16" fill="#eaf4f1"/>
+        <path d="M34 88V70c0-5.5 4.5-10 10-10s10 4.5 10 10v18 M54 70c0-5.5 4.5-10 10-10s10 4.5 10 10v18"
+              fill="none" stroke="#102027" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 06 轨道 -->
+    <symbol id="i06" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i06bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1a1830"/><stop offset="1" stop-color="#090912"/>
+            </linearGradient>
+            <linearGradient id="i06ring" x1="26" y1="26" x2="102" y2="102" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4cc2ff"/><stop offset="1" stop-color="#7bd3ac"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i06bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="64" cy="64" r="43" fill="none" stroke="url(#i06ring)" stroke-width="7"
+                stroke-linecap="round" stroke-dasharray="225 45" transform="rotate(-48 64 64)"/>
+        <circle cx="103" cy="36" r="4" fill="#7bd3ac"/>
+        <path d="M38 86V64c0-7.7 6.3-14 14-14s14 6.3 14 14v22 M66 64c0-7.7 6.3-14 14-14s14 6.3 14 14v22"
+              fill="none" stroke="#eaf4f1" stroke-width="7.5" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 07 蓝图 -->
+    <symbol id="i07" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i07bg" x1="10" y1="6" x2="118" y2="122" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0a2029"/><stop offset="1" stop-color="#061014"/>
+            </linearGradient>
+            <pattern id="i07grid" width="16" height="16" patternUnits="userSpaceOnUse">
+                <path d="M16 0H0V16" fill="none" stroke="#4cc2ff" stroke-opacity=".085" stroke-width="1"/>
+            </pattern>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i07bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="url(#i07grid)" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <path d="M20 40V22h18 M90 106h18V88" fill="none" stroke="#7bd3ac" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        <path d="M34 90V64c0-8.3 6.7-15 15-15s15 6.7 15 15v26 M64 64c0-8.3 6.7-15 15-15s15 6.7 15 15v26"
+              fill="none" stroke="#e9f4f1" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="34" cy="64" r="3" fill="#4cc2ff"/>
+        <circle cx="64" cy="64" r="3" fill="#4cc2ff"/>
+        <circle cx="94" cy="64" r="3" fill="#4cc2ff"/>
+    </symbol>
+
+    <!-- 08 星光 -->
+    <symbol id="i08" viewBox="0 0 128 128">
+        <defs>
+            <linearGradient id="i08bg" x1="14" y1="8" x2="114" y2="120" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#10262d"/><stop offset="1" stop-color="#081013"/>
+            </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#i08bg)"/>
+        <rect x="1.75" y="1.75" width="124.5" height="124.5" rx="28.25" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+        <circle cx="86" cy="42" r="40" fill="#7bd3ac" opacity=".06"/>
+        <path d="M26 94V68c0-8.8 7.2-16 16-16s16 7.2 16 16v26 M58 68c0-8.8 7.2-16 16-16s16 7.2 16 16v26"
+              fill="none" stroke="#eaf4f1" stroke-width="10.5" stroke-linecap="round"/>
+        <path d="M101 18l4 13 13 4-13 4-4 13-4-13-13-4 13-4z" fill="#7bd3ac" opacity=".95"/>
+    </symbol>
+</defs>
+</svg>
+
+<div class="wrap">
+    <header class="topbar">
+        <div class="brand">
+            <span class="mark">m</span>
+            <div><b>m</b>Tools <span>图标方案</span></div>
+        </div>
+        <div class="top-meta">
+            <span class="pill"><i></i> Windows 11 / Fluent</span>
+            <span class="pill">8 个方向</span>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div>
+            <h1>给 <em>mTools</em> 选一个<br>真正的身份。</h1>
+            <p>围绕“m + 工具合集”做了 8 个方向：有的偏实体工具，有的偏开发终端，也有的只保留字母与轨道。先看大图，再看 32 / 24 / 16 px 和浅色背景下的辨识度，然后告诉我编号。</p>
+        </div>
+        <aside class="hero-note">
+            <strong>看图标的方法</strong>
+            <span>优先看 16 px 是否还认得出；再看任务栏、开始菜单和浅色背景。按 <kbd>1</kbd>–<kbd>8</kbd> 也能选。</span>
+        </aside>
+    </section>
+
+    <main class="grid" id="grid">
+        <button class="card" data-id="01" data-name="工具箱" style="--accent:#4cc2ff" aria-pressed="false">
+            <div class="card-top"><span class="num">01</span><span class="kind">实体 · Toolbox</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i01"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i01"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>工具箱 <span>Toolbox</span></h3><p>把“工具合集”直接说清楚，m 藏在工具箱正面。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i01"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i01"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i01"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i01"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="02" data-name="终端" style="--accent:#4cc2ff" aria-pressed="false">
+            <div class="card-top"><span class="num">02</span><span class="kind">开发 · Terminal</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i02"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i02"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>终端 <span>Terminal</span></h3><p>m 像命令行里的提示符，蓝色光标点出开发与自动化。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i02"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i02"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i02"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i02"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="03" data-name="节点" style="--accent:#7bd3ac" aria-pressed="false">
+            <div class="card-top"><span class="num">03</span><span class="kind">连接 · Nodes</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i03"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i03"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>节点 <span>Nodes</span></h3><p>三条腿变成三个节点，暗示 SSH、串口、终端之间的连接。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i03"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i03"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i03"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i03"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="04" data-name="棱镜" style="--accent:#8a7bff" aria-pressed="false">
+            <div class="card-top"><span class="num">04</span><span class="kind">字母 · Prism</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i04"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i04"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>棱镜 <span>Prism</span></h3><p>把 m 做成一条折线，蓝到薄荷的渐变最有识别度。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i04"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i04"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i04"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i04"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="05" data-name="层叠" style="--accent:#4cc2ff" aria-pressed="false">
+            <div class="card-top"><span class="num">05</span><span class="kind">工作区 · Stack</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i05"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i05"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>层叠 <span>Stack</span></h3><p>像多个工作区叠在一起，正面一张卡片写着 m。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i05"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i05"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i05"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i05"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="06" data-name="轨道" style="--accent:#8a7bff" aria-pressed="false">
+            <div class="card-top"><span class="num">06</span><span class="kind">系统 · Orbit</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i06"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i06"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>轨道 <span>Orbit</span></h3><p>m 被一条轨道围住，像一套被整合起来的系统工具。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i06"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i06"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i06"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i06"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="07" data-name="蓝图" style="--accent:#4cc2ff" aria-pressed="false">
+            <div class="card-top"><span class="num">07</span><span class="kind">工程 · Blueprint</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i07"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i07"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>蓝图 <span>Blueprint</span></h3><p>网格、坐标和接线点，偏工程与硬件调试的气质。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i07"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i07"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i07"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i07"/></svg></span>
+            </div>
+        </button>
+
+        <button class="card" data-id="08" data-name="星光" style="--accent:#7bd3ac" aria-pressed="false">
+            <div class="card-top"><span class="num">08</span><span class="kind">极简 · Spark</span></div>
+            <div class="stage"><svg class="icon-xl" viewBox="0 0 128 128"><use href="#i08"/></svg></div>
+            <div class="lockup"><svg class="icon-lock" viewBox="0 0 128 128"><use href="#i08"/></svg><span class="wordmark"><b>m</b>Tools</span></div>
+            <div><h3>星光 <span>Spark</span></h3><p>只保留 m 和一个薄荷色星芒，最轻、最适合缩小使用。</p></div>
+            <div class="scales"><span class="scale-label">尺寸</span>
+                <svg width="32" height="32" viewBox="0 0 128 128"><use href="#i08"/></svg>
+                <svg width="24" height="24" viewBox="0 0 128 128"><use href="#i08"/></svg>
+                <svg width="16" height="16" viewBox="0 0 128 128"><use href="#i08"/></svg>
+                <span class="lightcheck"><svg width="27" height="27" viewBox="0 0 128 128"><use href="#i08"/></svg></span>
+            </div>
+        </button>
+    </main>
+
+    <div class="footer-note">
+        <span>↳</span>
+        <span><b>可以组合：</b>形状选一个，配色再单独调。比如“01 工具箱 + 07 蓝图的青色网格”，或者“02 终端 + 04 的渐变”。选好后我把它做成应用图标、任务栏图标和 exe 图标，并把产品名统一改成 <b>mTools</b>。</span>
+    </div>
+</div>
+
+<div class="dock empty" id="dock">
+    <div class="dock-icon" id="dockIcon">
+        <svg viewBox="0 0 128 128"><use href="#i01"/></svg>
+    </div>
+    <div class="dock-copy">
+        <small>当前选择</small>
+        <strong id="dockName">点击上方卡片选择</strong>
+    </div>
+    <div class="dock-hint">告诉我：<code>选 04</code></div>
+    <button class="dock-clear" id="dockClear" type="button">清除</button>
+</div>
+
+<script>
+(function () {
+    const cards = Array.from(document.querySelectorAll('.card'));
+    const dock = document.getElementById('dock');
+    const dockIcon = document.getElementById('dockIcon');
+    const dockName = document.getElementById('dockName');
+    const clear = document.getElementById('dockClear');
+
+    function choose(card) {
+        cards.forEach(function (item) {
+            const active = item === card;
+            item.classList.toggle('selected', active);
+            item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        const icon = card.querySelector('.icon-xl');
+        dockIcon.replaceChildren(icon.cloneNode(true));
+        dockIcon.firstElementChild.removeAttribute('class');
+        dockName.textContent = card.dataset.id + ' · ' + card.dataset.name;
+        dock.classList.remove('empty');
+    }
+
+    function clearChoice() {
+        cards.forEach(function (item) {
+            item.classList.remove('selected');
+            item.setAttribute('aria-pressed', 'false');
+        });
+        dockIcon.innerHTML = '<svg viewBox="0 0 128 128"><use href="#i01"/></svg>';
+        dockName.textContent = '点击上方卡片选择';
+        dock.classList.add('empty');
+    }
+
+    cards.forEach(function (card) {
+        card.addEventListener('click', function () { choose(card); });
+    });
+
+    const initial = cards.filter(function (card) { return card.dataset.id === '05'; })[0];
+    if (initial) choose(initial);
+
+    document.addEventListener('keydown', function (event) {
+        const index = Number(event.key);
+        if (Number.isInteger(index) && index >= 1 && index <= cards.length) {
+            choose(cards[index - 1]);
+            cards[index - 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        if (event.key === 'Escape') clearChoice();
+    });
+
+    clear.addEventListener('click', clearChoice);
+})();
+</script>
+</body>
+</html>

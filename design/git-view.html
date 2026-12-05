@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyTool · 内置 Git 视图</title>
+<style>
+  :root{
+    --bg:#0b0d0f;
+    --panel:#14171a;
+    --raised:#1d2225;
+    --border:rgba(255,255,255,.065);
+    --border-strong:rgba(255,255,255,.12);
+    --text:#e7ecea;
+    --muted:#8b948f;
+    --faint:#5c6561;
+    --accent:#7bd3ac;
+    --accent-dim:rgba(123,211,172,.10);
+    --blue:#7fb2f0;
+    --blue-dim:rgba(127,178,240,.12);
+    --purple:#c3a6ff;
+    --amber:#e3b341;
+    --red:#e06a6a;
+    --green:#7bd3ac;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+    --ui:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:var(--ui);color:var(--text);font-size:13px;overflow:hidden;
+    background:radial-gradient(1100px 560px at 8% -12%,rgba(123,211,172,.055),transparent 60%),
+      radial-gradient(900px 500px at 100% -10%,rgba(127,178,240,.05),transparent 55%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  [hidden]{display:none!important}
+  button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  ::selection{background:rgba(123,211,172,.25)}
+  .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-track{background:transparent}
+  kbd{font-family:var(--ui);font-size:10px;color:var(--muted);background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:1px 4px;line-height:1.5}
+
+  .app{display:flex;flex-direction:column;height:100vh}
+  /* titlebar */
+  .titlebar{height:42px;flex:0 0 42px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;
+    border-bottom:1px solid var(--border);background:rgba(11,13,15,.72);backdrop-filter:blur(14px);user-select:none}
+  .brand{display:flex;align-items:center;gap:9px}
+  .logo{width:22px;height:22px;color:#dfe6e3}
+  .brand-name{font-size:13.5px;font-weight:600;letter-spacing:.2px}
+  .brand-sub{font-size:11px;color:var(--faint);padding-left:9px;border-left:1px solid var(--border)}
+  .workspaces{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid var(--border)}
+  .ws-pill{height:24px;padding:0 11px;border-radius:6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .ws-pill:hover{color:var(--text)}
+  .ws-pill.active{background:rgba(255,255,255,.075);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .ws-pill.active::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(123,211,172,.6)}
+  .titlebar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .cmd-hint{height:26px;display:flex;align-items:center;gap:10px;padding:0 7px 0 10px;border-radius:7px;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--faint);font-size:11.5px}
+  .cmd-hint:hover{border-color:var(--border-strong);color:var(--muted)}
+  .win-controls{display:flex;height:42px}
+  .win-btn{width:44px;display:grid;place-items:center;color:var(--muted)}
+  .win-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .win-btn.close:hover{background:#c42b1c;color:#fff}
+  .win-btn .ic{width:13px;height:13px;stroke-width:1.4}
+
+  .body{flex:1;min-height:0;display:flex}
+  /* activity */
+  .activity{width:52px;flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:8px 0;border-right:1px solid var(--border);background:rgba(255,255,255,.012)}
+  .act{position:relative;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--faint);transition:.15s}
+  .act .ic{width:18px;height:18px}
+  .act:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .act.active{color:var(--accent);background:var(--accent-dim)}
+  .act.active::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+  .act-spacer{flex:1}
+  .act-sep{width:24px;height:1px;background:var(--border);margin:6px 0}
+  .avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#39413d,#202623);
+    border:1px solid var(--border-strong);display:grid;place-items:center;font-size:10px;color:var(--muted)}
+
+  .workspace{flex:1;min-width:0;display:flex;padding:8px}
+  .pane{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,#15181b 0%,#121517 100%);border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.025)}
+  .pane-head{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:6px;padding:0 7px;
+    border-bottom:1px solid var(--border);background:rgba(255,255,255,.014);user-select:none}
+  .tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+  .tab{height:27px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:6px;color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .tab .ic{width:13px;height:13px}
+  .tab:hover{background:rgba(255,255,255,.045);color:var(--text)}
+  .tab.active{background:var(--raised);color:#f1f6f3;box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
+  .tab.active .ic{color:var(--accent)}
+  .tab-add{width:23px;height:23px;border-radius:5px;display:grid;place-items:center;color:var(--faint)}
+  .tab-add:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .tab-add .ic{width:13px;height:13px}
+  .head-actions{margin-left:auto;display:flex;align-items:center;gap:1px}
+  .icon-btn{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--faint)}
+  .icon-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .icon-btn .ic{width:14px;height:14px}
+
+  .pane-body{flex:1;min-height:0;display:flex;flex-direction:column}
+  /* git toolbar */
+  .git-toolbar{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--border)}
+  .repo-chip{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:7px;
+    background:rgba(255,255,255,.035);border:1px solid var(--border);font-size:11.5px;color:#cdd5d1}
+  .repo-chip .ic{width:14px;height:14px;color:var(--accent)}
+  .repo-chip .sep{width:1px;height:13px;background:var(--border)}
+  .repo-chip .branch{display:flex;align-items:center;gap:5px;color:var(--muted)}
+  .repo-chip .branch .ic{width:12px;height:12px;color:var(--faint)}
+  .tool-btn{height:28px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:7px;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--muted);font-size:11px;white-space:nowrap}
+  .tool-btn:hover{border-color:var(--border-strong);background:rgba(255,255,255,.05);color:var(--text)}
+  .tool-btn .ic{width:13px;height:13px}
+  .switch{width:24px;height:13px;border-radius:7px;background:rgba(255,255,255,.12);position:relative;margin-left:2px;transition:.15s;flex:0 0 auto}
+  .switch::after{content:"";position:absolute;left:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#8b948f;transition:.15s}
+  .tool-btn.on .switch{background:rgba(123,211,172,.32)}
+  .tool-btn.on .switch::after{left:13px;background:var(--accent)}
+  .badge{min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--accent);color:#0b1512;
+    font-size:9px;font-weight:700;display:grid;place-items:center}
+  .search{flex:1;max-width:290px;height:28px;margin-left:auto;display:flex;align-items:center;gap:7px;
+    padding:0 10px;border-radius:7px;border:1px solid var(--border);background:rgba(255,255,255,.025);color:var(--faint)}
+  .search .ic{width:13px;height:13px}
+  .search input{flex:1;background:none;border:0;outline:none;color:var(--text);font-size:11.5px;font-family:var(--ui)}
+  .search input::placeholder{color:var(--faint)}
+
+  .git-body{flex:1;min-height:0;display:flex}
+  /* sidebar */
+  .git-side{flex:0 0 228px;border-right:1px solid var(--border);padding:11px 9px;overflow:auto}
+  .side-title{display:flex;align-items:center;gap:6px;padding:0 7px 6px;font-size:10px;letter-spacing:.09em;color:var(--faint);text-transform:uppercase}
+  .side-title .ic{width:11px;height:11px}
+  .side-title .add{margin-left:auto;color:var(--faint);width:18px;height:18px;display:grid;place-items:center;border-radius:4px}
+  .side-title .add:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .side-group{margin-bottom:13px}
+  .side-item{height:28px;display:flex;align-items:center;gap:7px;padding:0 7px;border-radius:6px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .side-item .ic{width:13px;height:13px;color:var(--faint)}
+  .side-item:hover{background:rgba(255,255,255,.045);color:var(--text)}
+  .side-item.active{background:rgba(255,255,255,.06);color:#fff}
+  .side-item.active .ic{color:var(--accent)}
+  .side-item .name{overflow:hidden;text-overflow:ellipsis}
+  .cnt{margin-left:auto;font-size:9.5px;color:var(--faint);background:rgba(255,255,255,.05);padding:1px 5px;border-radius:4px}
+  .ab{margin-left:auto;display:flex;gap:5px;font-size:9.5px;color:var(--faint)}
+  .ab .up{color:var(--accent)} .ab .down{color:var(--blue)}
+  .side-item .curr{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:2px}
+  .stash-meta{font-size:9.5px;color:var(--faint);padding-left:27px;margin-top:-2px}
+
+  /* graph */
+  .git-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .graph-head{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--border);color:var(--faint);font-size:10px}
+  .graph-head .legend{display:flex;align-items:center;gap:5px}
+  .lane-dot{width:6px;height:6px;border-radius:50%}
+  .graph-scroll{flex:1;overflow:auto;min-height:0}
+  .graph-inner{position:relative;min-height:100%}
+  .graph-svg{position:absolute;left:0;top:0;width:120px;height:528px;pointer-events:none}
+  .commit{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px 0 120px;position:relative;
+    border-bottom:1px solid rgba(255,255,255,.028);cursor:default;z-index:1}
+  .commit:hover{background:rgba(255,255,255,.028)}
+  .commit.selected{background:var(--accent-dim);box-shadow:inset 2px 0 0 var(--accent)}
+  .commit .msg{font-size:12px;color:#dde5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .commit.dim .msg{color:#8f9994}
+  .ref{height:18px;display:inline-flex;align-items:center;gap:4px;padding:0 6px;border-radius:4px;font-size:9.5px;white-space:nowrap;flex:0 0 auto}
+  .ref.head{background:var(--accent);color:#0b1512;font-weight:700}
+  .ref.branch{border:1px solid rgba(123,211,172,.3);color:var(--accent);background:rgba(123,211,172,.07)}
+  .ref.remote{border:1px solid var(--border);color:var(--muted);background:rgba(255,255,255,.03)}
+  .ref.tag{border:1px solid rgba(227,179,65,.3);color:var(--amber);background:rgba(227,179,65,.08)}
+  .ref.blue{border:1px solid rgba(127,178,240,.3);color:var(--blue);background:var(--blue-dim)}
+  .commit .who{margin-left:auto;display:flex;align-items:center;gap:7px;flex:0 0 auto;color:var(--faint);font-size:10.5px}
+  .commit .who .av{width:18px;height:18px;border-radius:50%;background:#2a3137;color:#aeb9b3;display:grid;place-items:center;font-size:8.5px}
+  .commit .time{width:74px;text-align:right;flex:0 0 auto;color:var(--faint);font-size:10px}
+
+  /* detail */
+  .detail{flex:0 0 442px;border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:rgba(0,0,0,.10)}
+  .detail-head{padding:14px 15px 11px;border-bottom:1px solid var(--border)}
+  .detail-title{font-size:14px;line-height:1.45;color:#f0f5f2;font-weight:600;letter-spacing:-.1px}
+  .hash-row{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:10.5px;color:var(--faint)}
+  .hash{font-family:var(--mono);font-size:10.5px;color:var(--muted);background:rgba(255,255,255,.045);
+    border:1px solid var(--border);border-radius:4px;padding:1px 6px}
+  .hash-row .icon-btn{width:20px;height:20px}
+  .author-row{display:flex;align-items:center;gap:9px;margin-top:11px;font-size:11px;color:var(--muted)}
+  .author-row .av{width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#3a4741,#232a27);
+    border:1px solid var(--border-strong);display:grid;place-items:center;font-size:9px;color:#c8d2cd}
+  .author-row b{font-weight:500;color:#dbe3df}
+  .stats{display:flex;gap:13px;margin-top:10px;font-size:10.5px;color:var(--faint)}
+  .stats .plus{color:var(--green)} .stats .minus{color:var(--red)}
+  .files{border-bottom:1px solid var(--border);max-height:170px;overflow:auto;padding:5px 0}
+  .file{height:29px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:11px;color:#c3ccc8;font-family:var(--mono)}
+  .file:hover{background:rgba(255,255,255,.03)}
+  .file .st{width:14px;text-align:center;font-size:9.5px;font-weight:700;flex:0 0 auto}
+  .file .st.m{color:var(--amber)} .file .st.a{color:var(--green)} .file .st.d{color:var(--red)}
+  .file .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .c{ margin-left:auto;font-size:9.5px;flex:0 0 auto;color:var(--faint)}
+  .file .c .plus{color:var(--green)} .file .c .minus{color:var(--red);margin-left:4px}
+  .diff{flex:1;overflow:auto;min-height:0;font-family:var(--mono);font-size:10.5px;line-height:1.75}
+  .hunk{padding:6px 13px;color:#6f7d77;background:rgba(127,178,240,.06);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .dline{display:flex;white-space:pre;padding:0 10px}
+  .dline .ln{width:34px;flex:0 0 auto;text-align:right;padding-right:10px;color:#49524e;user-select:none}
+  .dline .code{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .dline.add{background:rgba(123,211,172,.075)}
+  .dline.add .code{color:#b9e6d2}
+  .dline.del{background:rgba(224,106,106,.075)}
+  .dline.del .code{color:#e3b1b1}
+  .detail-foot{flex:0 0 44px;display:flex;align-items:center;gap:6px;padding:0 12px;border-top:1px solid var(--border)}
+  .detail-foot .tool-btn:last-child{margin-left:auto}
+
+  /* statusbar */
+  .statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:16px;padding:0 13px;
+    border-top:1px solid var(--border);background:rgba(11,13,15,.85);color:var(--faint);font-size:10.5px;user-select:none}
+  .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .status-item .ic{width:12px;height:12px}
+  .status-item b{font-weight:500;color:var(--muted)}
+  .status-spacer{flex:1}
+  .status-chip{display:flex;align-items:center;gap:6px;height:19px;padding:0 7px;border-radius:5px;color:var(--muted)}
+  .status-chip:hover{background:rgba(255,255,255,.04)}
+  .status-chip.link{color:var(--accent);background:var(--accent-dim);border:1px solid rgba(123,211,172,.16)}
+  .live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(123,211,172,.5);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,211,172,.45)}70%{box-shadow:0 0 0 5px rgba(123,211,172,0)}100%{box-shadow:0 0 0 0 rgba(123,211,172,0)}}
+
+  .toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,10px);z-index:70;background:#1b2023;
+    border:1px solid var(--border-strong);color:#dfe7e3;font-size:11.5px;padding:8px 14px;border-radius:8px;
+    box-shadow:0 14px 40px rgba(0,0,0,.45);opacity:0;transition:.18s;pointer-events:none;display:flex;align-items:center;gap:8px}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ic{width:13px;height:13px;color:var(--accent)}
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><circle cx="6" cy="20" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 6v12"/><path d="M18 8c0 4-3 4-6 5"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-ssh" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l2 2-2 2M12 13h4"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V7"/><circle cx="12" cy="5" r="2"/><path d="M8 11l4-2 4 2"/><path d="M6 13v3a2 2 0 0 0 2 2h1"/><circle cx="6" cy="12" r="1"/><path d="M17 13v4"/><rect x="15.5" y="16" width="3" height="3" rx=".6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4L12 22l-9-9V3h10z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-split-h" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17 18a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.2 10 4 4 0 0 0 7 18z"/></symbol>
+  <symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M2 12h6.5M15.5 12H22"/></symbol>
+  <symbol id="i-fold" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="titlebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32">
+        <rect x="2.5" y="9" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 9v19M2.5 18.5h19" stroke="currentColor" stroke-width="2"/>
+        <rect x="20" y="2" width="10.5" height="10.5" rx="2" transform="rotate(45 25.25 7.25)" fill="#0b0d0f" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span class="brand-name">MyTool</span>
+      <span class="brand-sub">工作区</span>
+    </div>
+    <div class="workspaces">
+      <button class="ws-pill active">开发</button>
+      <button class="ws-pill">运维</button>
+      <button class="ws-pill">串口调试</button>
+    </div>
+    <div class="titlebar-right">
+      <button class="cmd-hint"><span>搜索或运行命令</span><kbd>Ctrl K</kbd></button>
+      <div class="win-controls">
+        <button class="win-btn"><svg class="ic"><use href="#i-min"/></svg></button>
+        <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+        <button class="win-btn close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="activity">
+      <button class="act" title="工作区"><svg class="ic"><use href="#i-grid"/></svg></button>
+      <div class="act-sep"></div>
+      <button class="act" title="文件"><svg class="ic"><use href="#i-folder"/></svg></button>
+      <button class="act active" title="版本控制"><svg class="ic"><use href="#i-branch"/></svg></button>
+      <button class="act" title="终端"><svg class="ic"><use href="#i-terminal"/></svg></button>
+      <button class="act" title="SSH"><svg class="ic"><use href="#i-ssh"/></svg></button>
+      <button class="act" title="串口"><svg class="ic"><use href="#i-usb"/></svg></button>
+      <button class="act" title="浏览器"><svg class="ic"><use href="#i-globe"/></svg></button>
+      <div class="act-spacer"></div>
+      <button class="act" title="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      <div class="avatar">M</div>
+    </nav>
+
+    <main class="workspace">
+      <section class="pane">
+        <div class="pane-head">
+          <div class="tabs">
+            <button class="tab active"><svg class="ic"><use href="#i-branch"/></svg><span>版本控制</span></button>
+            <button class="tab"><svg class="ic"><use href="#i-commit"/></svg><span>文件历史</span></button>
+            <button class="tab-add"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn" title="刷新"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            <button class="icon-btn" title="拆分"><svg class="ic"><use href="#i-split-h"/></svg></button>
+            <button class="icon-btn" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+
+        <div class="pane-body">
+          <div class="git-toolbar">
+            <div class="repo-chip">
+              <svg class="ic"><use href="#i-folder-open"/></svg>
+              <span>mytool</span>
+              <span class="sep"></span>
+              <span class="branch"><svg class="ic"><use href="#i-branch"/></svg>main<svg class="ic" style="width:11px;height:11px"><use href="#i-chev-d"/></svg></span>
+              <span class="ab" style="margin-left:2px"><span class="up">↑2</span><span class="down">↓0</span></span>
+            </div>
+            <button class="tool-btn" id="followBtn" title="跟随活动窗格（默认关闭）">跟随窗格<span class="switch"></span></button>
+            <button class="tool-btn" data-act="获取"><svg class="ic"><use href="#i-download"/></svg>获取</button>
+            <button class="tool-btn" data-act="拉取"><svg class="ic"><use href="#i-download"/></svg>拉取</button>
+            <button class="tool-btn" data-act="推送"><svg class="ic"><use href="#i-upload"/></svg>推送<span class="badge">2</span></button>
+            <div class="search">
+              <svg class="ic"><use href="#i-search"/></svg>
+              <input id="commitSearch" placeholder="搜索提交信息、作者或哈希…">
+            </div>
+            <button class="tool-btn" data-act="刷新"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            <button class="tool-btn" data-act="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+          </div>
+
+          <div class="git-body">
+            <!-- branches -->
+            <aside class="git-side">
+              <div class="side-group">
+                <div class="side-title"><svg class="ic"><use href="#i-branch"/></svg>本地分支<span class="add"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+                <div class="side-item active"><svg class="ic"><use href="#i-branch"/></svg><span class="name">main</span><span class="ab"><span class="up">↑2</span></span><span class="curr"></span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-branch"/></svg><span class="name">feature/webview</span><span class="curr"></span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-branch"/></svg><span class="name">fix/terminal-dpi</span><span class="curr"></span></div>
+              </div>
+              <div class="side-group">
+                <div class="side-title"><svg class="ic"><use href="#i-cloud"/></svg>远程分支</div>
+                <div class="side-item"><svg class="ic"><use href="#i-cloud"/></svg><span class="name">origin/main</span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-cloud"/></svg><span class="name">origin/feature-webview</span><span class="curr"></span></div>
+              </div>
+              <div class="side-group">
+                <div class="side-title"><svg class="ic"><use href="#i-tag"/></svg>标签<span class="add"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-tag"/></svg><span class="name">v0.1.0</span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-tag"/></svg><span class="name">v0.0.9</span></div>
+              </div>
+              <div class="side-group">
+                <div class="side-title"><svg class="ic"><use href="#i-archive"/></svg>贮藏<span class="cnt">2</span></div>
+                <div class="side-item"><svg class="ic"><use href="#i-archive"/></svg><span class="name">wip: webview host</span></div>
+                <div class="stash-meta">3 小时前 · 2 个文件</div>
+                <div class="side-item" style="margin-top:4px"><svg class="ic"><use href="#i-archive"/></svg><span class="name">wip: serial parser</span></div>
+                <div class="stash-meta">昨天 · 1 个文件</div>
+              </div>
+            </aside>
+
+            <!-- graph -->
+            <div class="git-main">
+              <div class="graph-head">
+                <span>提交图</span>
+                <span class="legend"><span class="lane-dot" style="background:#7bd3ac"></span>main</span>
+                <span class="legend"><span class="lane-dot" style="background:#7fb2f0"></span>feature</span>
+                <span class="legend"><span class="lane-dot" style="background:#e3b341"></span>hotfix</span>
+                <span style="margin-left:auto">12 个提交 · 已加载全部</span>
+              </div>
+              <div class="graph-scroll">
+                <div class="graph-inner" id="graphInner">
+                  <svg class="graph-svg" viewBox="0 0 120 528" preserveAspectRatio="none">
+                    <line x1="22" y1="22" x2="22" y2="506" stroke="#7bd3ac" stroke-opacity=".42" stroke-width="2"/>
+                    <line x1="52" y1="110" x2="52" y2="128" stroke="#7fb2f0" stroke-opacity=".55" stroke-width="2"/>
+                    <path d="M52 128 Q52 154 22 154" fill="none" stroke="#7fb2f0" stroke-opacity=".55" stroke-width="2"/>
+                    <line x1="82" y1="198" x2="82" y2="216" stroke="#e3b341" stroke-opacity=".55" stroke-width="2"/>
+                    <path d="M82 216 Q82 242 22 242" fill="none" stroke="#e3b341" stroke-opacity=".55" stroke-width="2"/>
+                    <circle cx="22" cy="22" r="4.5" fill="#0f1214" stroke="#7bd3ac" stroke-width="2"/>
+                    <circle cx="22" cy="66" r="4" fill="#7bd3ac"/>
+                    <circle cx="52" cy="110" r="4" fill="#7fb2f0"/>
+                    <circle cx="22" cy="154" r="5" fill="#0f1214" stroke="#7bd3ac" stroke-width="2"/>
+                    <circle cx="82" cy="198" r="4" fill="#e3b341"/>
+                    <circle cx="22" cy="242" r="5" fill="#0f1214" stroke="#7bd3ac" stroke-width="2"/>
+                    <circle cx="22" cy="286" r="4" fill="#7bd3ac"/>
+                    <circle cx="22" cy="330" r="4" fill="#7bd3ac"/>
+                    <circle cx="22" cy="374" r="4" fill="#7bd3ac"/>
+                    <circle cx="22" cy="418" r="4" fill="#7bd3ac"/>
+                    <circle cx="22" cy="462" r="4" fill="#7bd3ac"/>
+                    <circle cx="22" cy="506" r="4" fill="#7bd3ac"/>
+                  </svg>
+
+                  <div class="commit selected" data-commit="0" data-msg="feat 工作区分割与工具注册表 workspace split"><div class="msg">feat: 工作区分割与工具注册表</div>
+                    <span class="ref head">HEAD</span><span class="ref branch">main</span><span class="ref remote">origin/main</span>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">2 分钟前</span></div>
+                  <div class="commit" data-commit="1" data-msg="fix 终端 DPI 缩放 terminal resize"><div class="msg">fix: 终端在 DPI 切换后的行列计算</div>
+                    <span class="who"><span class="av">陈</span>陈默</span><span class="time">1 小时前</span></div>
+                  <div class="commit" data-commit="2" data-msg="feat WebView2 host integration browser"><div class="msg">feat: WebView2 宿主与标签页联动</div>
+                    <span class="ref blue">feature/webview</span>
+                    <span class="who"><span class="av">李</span>李明</span><span class="time">3 小时前</span></div>
+                  <div class="commit dim" data-commit="3" data-msg="merge feature webview"><div class="msg">Merge branch 'feature/webview'</div>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">3 小时前</span></div>
+                  <div class="commit" data-commit="4" data-msg="fix serial timeout 串口 超时"><div class="msg">fix: 串口读取超时后自动重连</div>
+                    <span class="ref" style="border:1px solid rgba(227,179,65,.3);color:#e3b341;background:rgba(227,179,65,.08)">hotfix/serial-timeout</span>
+                    <span class="who"><span class="av">王</span>王岩</span><span class="time">5 小时前</span></div>
+                  <div class="commit dim" data-commit="5" data-msg="merge hotfix serial"><div class="msg">Merge branch 'hotfix/serial-timeout'</div>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">5 小时前</span></div>
+                  <div class="commit" data-commit="6" data-msg="chore init skeleton 初始化"><div class="msg">chore: 初始化工程骨架与构建脚本</div>
+                    <span class="ref tag">v0.1.0</span>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">昨天</span></div>
+                  <div class="commit" data-commit="7" data-msg="docs readme 说明"><div class="msg">docs: 补充构建说明与工具链路径</div>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">2 天前</span></div>
+                  <div class="commit" data-commit="8" data-msg="perf 终端 重绘 批量"><div class="msg">perf: 终端重绘批量合并与帧率上限</div>
+                    <span class="who"><span class="av">王</span>王岩</span><span class="time">2 天前</span></div>
+                  <div class="commit" data-commit="9" data-msg="feat 工具卡片 启动器 命令面板"><div class="msg">feat: 工具卡片、启动器与命令面板</div>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">3 天前</span></div>
+                  <div class="commit" data-commit="10" data-msg="fix 状态栏 联动 闪烁"><div class="msg">fix: 状态栏联动提示重复闪烁</div>
+                    <span class="who"><span class="av">陈</span>陈默</span><span class="time">3 天前</span></div>
+                  <div class="commit" data-commit="11" data-msg="chore 图标 资源 打包"><div class="msg">chore: 应用图标与资源打包</div>
+                    <span class="who"><span class="av">明</span>李明</span><span class="time">4 天前</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- detail -->
+            <aside class="detail">
+              <div class="detail-head">
+                <div class="detail-title" id="detailTitle">feat: 工作区分割与工具注册表</div>
+                <div class="hash-row">
+                  <span class="hash" id="detailHash">a3f9c21</span>
+                  <button class="icon-btn" data-act="复制哈希" title="复制哈希"><svg class="ic"><use href="#i-copy"/></svg></button>
+                  <span style="margin-left:auto" id="detailTime">2026-12-04 21:38</span>
+                </div>
+                <div class="author-row">
+                  <span class="av" id="detailAvatar">明</span>
+                  <span><b id="detailAuthor">李明</b> &lt;ming@mytool.dev&gt;</span>
+                </div>
+                <div class="stats" id="detailStats">
+                  <span>3 个文件</span><span class="plus">+84</span><span class="minus">−21</span>
+                </div>
+              </div>
+
+              <div class="files" id="detailFiles">
+                <div class="file"><span class="st m">M</span><span class="n">src/ui/WorkspaceShell.cpp</span><span class="c"><span class="plus">+62</span><span class="minus">−18</span></span></div>
+                <div class="file"><span class="st a">A</span><span class="n">src/core/ToolRegistry.cpp</span><span class="c"><span class="plus">+18</span><span class="minus">−0</span></span></div>
+                <div class="file"><span class="st m">M</span><span class="n">CMakeLists.txt</span><span class="c"><span class="plus">+4</span><span class="minus">−3</span></span></div>
+              </div>
+
+              <div class="diff" id="detailDiff">
+                <div class="hunk">@@ -112,6 +112,18 @@ void Workspace::splitPane(ToolView *tool)</div>
+                <div class="dline"><span class="ln">112</span><span class="code">    auto *pane = new Pane(this);</span></div>
+                <div class="dline del"><span class="ln">113</span><span class="code">-   pane-&gt;addTool(tool);</span></div>
+                <div class="dline add"><span class="ln">114</span><span class="code">+   pane-&gt;tabs()-&gt;addTab(tool);</span></div>
+                <div class="dline add"><span class="ln">115</span><span class="code">+   connect(pane, &amp;Pane::dropOnEdge,</span></div>
+                <div class="dline add"><span class="ln">116</span><span class="code">+           this, &amp;Workspace::splitWith);</span></div>
+                <div class="dline"><span class="ln">117</span><span class="code">    return pane;</span></div>
+                <div class="dline"><span class="ln">118</span><span class="code">}</span></div>
+                <div class="hunk">@@ -8,7 +20,11 @@ ToolRegistry::ToolRegistry()</div>
+                <div class="dline"><span class="ln">20</span><span class="code">    add(makeJsonTool());</span></div>
+                <div class="dline"><span class="ln">21</span><span class="code">    add(makeBase64Tool());</span></div>
+                <div class="dline add"><span class="ln">22</span><span class="code">+   add(makeTimestampTool());</span></div>
+                <div class="dline add"><span class="ln">23</span><span class="code">+   add(makeUuidTool());</span></div>
+                <div class="dline"><span class="ln">24</span><span class="code">}</span></div>
+              </div>
+
+              <div class="detail-foot">
+                <button class="tool-btn" data-act="检出此提交">检出</button>
+                <button class="tool-btn" data-act="复制哈希">复制哈希</button>
+                <button class="tool-btn" data-act="在 GitHub 打开"><svg class="ic"><use href="#i-external"/></svg>在 GitHub 打开</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-item"><svg class="ic"><use href="#i-branch"/></svg><b>main</b><span class="up" style="color:var(--accent)">↑2</span><span style="color:var(--blue)">↓0</span></span>
+    <span class="status-item"><svg class="ic"><use href="#i-check"/></svg>已暂存 0</span>
+    <span class="status-item"><svg class="ic"><use href="#i-commit"/></svg>未暂存 3</span>
+    <span class="status-spacer"></span>
+    <span class="status-chip link"><svg class="ic"><use href="#i-branch"/></svg>Git 已连接 · D:\work\mytool</span>
+    <span class="status-chip"><span class="live-dot"></span>SSH prod-01</span>
+    <span class="status-chip"><span class="live-dot"></span>COM3</span>
+    <span class="status-chip"><svg class="ic"><use href="#i-bell"/></svg>2</span>
+    <span class="status-item" id="clock">21:42:08</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg class="ic"><use href="#i-check"/></svg><span id="toastText"></span></div>
+
+<script>
+(() => {
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  let toastTimer;
+  const toastEl = $('#toast');
+  function toast(text) {
+    $('#toastText').textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  const commits = [
+    {
+      title: 'feat: 工作区分割与工具注册表', hash: 'a3f9c21', author: '李明', email: 'ming@mytool.dev',
+      avatar: '明', time: '2026-12-04 21:38', stats: ['3 个文件', '+84', '−21'],
+      files: [
+        ['m', 'M', 'src/ui/WorkspaceShell.cpp', '+62', '−18'],
+        ['a', 'A', 'src/core/ToolRegistry.cpp', '+18', '−0'],
+        ['m', 'M', 'CMakeLists.txt', '+4', '−3']
+      ],
+      diff: [
+        ['hunk', '@@ -112,6 +112,18 @@ void Workspace::splitPane(ToolView *tool)'],
+        ['', '112', '    auto *pane = new Pane(this);'],
+        ['del', '113', '-   pane->addTool(tool);'],
+        ['add', '114', '+   pane->tabs()->addTab(tool);'],
+        ['add', '115', '+   connect(pane, &Pane::dropOnEdge,'],
+        ['add', '116', '+           this, &Workspace::splitWith);'],
+        ['', '117', '    return pane;'],
+        ['', '118', '}'],
+        ['hunk', '@@ -8,7 +20,11 @@ ToolRegistry::ToolRegistry()'],
+        ['', '20', '    add(makeJsonTool());'],
+        ['', '21', '    add(makeBase64Tool());'],
+        ['add', '22', '+   add(makeTimestampTool());'],
+        ['add', '23', '+   add(makeUuidTool());'],
+        ['', '24', '}']
+      ]
+    },
+    {
+      title: 'fix: 终端在 DPI 切换后的行列计算', hash: '7c1b08e', author: '陈默', email: 'chen@mytool.dev',
+      avatar: '陈', time: '2026-12-04 20:41', stats: ['2 个文件', '+26', '−9'],
+      files: [
+        ['m', 'M', 'src/terminal/TerminalView.cpp', '+21', '−7'],
+        ['m', 'M', 'src/terminal/ConPtyTransport.cpp', '+5', '−2']
+      ],
+      diff: [
+        ['hunk', '@@ -88,7 +88,10 @@ void TerminalView::resizeTo(int cols, int rows)'],
+        ['', '88', '    m_grid.resize(cols, rows);'],
+        ['del', '89', '-   updateGeometry();'],
+        ['add', '90', '+   const qreal dpr = devicePixelRatioF();'],
+        ['add', '91', '+   m_cell = QSizeF(8.2 * dpr, 17.4 * dpr);'],
+        ['add', '92', '+   updateGeometry();']
+      ]
+    },
+    {
+      title: 'feat: WebView2 宿主与标签页联动', hash: 'e84d9f2', author: '李明', email: 'ming@mytool.dev',
+      avatar: '明', time: '2026-12-04 18:20', stats: ['4 个文件', '+312', '−47'],
+      files: [
+        ['a', 'A', 'src/browser/WebViewHost.cpp', '+184', '−0'],
+        ['a', 'A', 'src/browser/WebViewHost.h', '+42', '−0'],
+        ['m', 'M', 'src/ui/Pane.cpp', '+63', '−31'],
+        ['m', 'M', 'CMakeLists.txt', '+23', '−16']
+      ],
+      diff: [
+        ['hunk', '@@ -1,0 +1,18 @@ WebViewHost::WebViewHost(QWidget *parent)'],
+        ['add', '1', '+CreateCoreWebView2EnvironmentWithOptions('],
+        ['add', '2', '+    nullptr, userDataDir.utf16(), nullptr,'],
+        ['add', '3', '+    Callback&lt;ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler&gt;('],
+        ['add', '4', '+        [this](HRESULT hr, ICoreWebView2Environment *env) {'],
+        ['add', '5', '+            env-&gt;CreateCoreWebView2Controller(winId(), ...);'],
+        ['add', '6', '+        }).Get());']
+      ]
+    },
+    {
+      title: 'perf: 终端重绘批量合并与帧率上限', hash: '9b2c401', author: '王岩', email: 'wang@mytool.dev',
+      avatar: '王', time: '2026-12-03 22:10', stats: ['2 个文件', '+37', '−20'],
+      files: [
+        ['m', 'M', 'src/terminal/TerminalGrid.cpp', '+28', '−14'],
+        ['m', 'M', 'src/terminal/TerminalView.cpp', '+9', '−6']
+      ],
+      diff: [
+        ['hunk', '@@ -204,9 +204,14 @@ void TerminalGrid::flushDirty()'],
+        ['', '204', '    const QRect r = dirtyRect();'],
+        ['del', '205', '-   repaint(r);'],
+        ['add', '206', '+   if (m_frameTimer.isActive()) {'],
+        ['add', '207', '+       m_pending = m_pending.united(r);'],
+        ['add', '208', '+       return;'],
+        ['add', '209', '+   }'],
+        ['add', '210', '+   m_frameTimer.start(16);']
+      ]
+    },
+    {
+      title: 'feat: 工具卡片、启动器与命令面板', hash: '5d8e7a3', author: '李明', email: 'ming@mytool.dev',
+      avatar: '明', time: '2026-12-02 19:02', stats: ['2 个文件', '+201', '−9'],
+      files: [
+        ['a', 'A', 'src/ui/ToolCard.cpp', '+81', '−0'],
+        ['m', 'M', 'src/ui/HomePage.cpp', '+120', '−9']
+      ],
+      diff: [
+        ['hunk', '@@ -18,6 +18,16 @@ HomePage::HomePage(QWidget *parent)'],
+        ['', '18', '    for (const auto &info : ToolRegistry::instance().tools()) {'],
+        ['add', '19', '+       auto *card = new ToolCard(info, m_container);'],
+        ['add', '20', '+       card->setFixedSize(258, 112);'],
+        ['add', '21', '+       connect(card, &ToolCard::activated,'],
+        ['add', '22', '+               this, &HomePage::openTool);'],
+        ['', '23', '        m_cards.push_back(card);'],
+        ['', '24', '    }']
+      ]
+    },
+    {
+      title: 'fix: 状态栏联动提示重复闪烁', hash: 'c1a0b7d', author: '陈默', email: 'chen@mytool.dev',
+      avatar: '陈', time: '2026-12-02 14:36', stats: ['1 个文件', '+8', '−4'],
+      files: [
+        ['m', 'M', 'src/ui/StatusBar.cpp', '+8', '−4']
+      ],
+      diff: [
+        ['hunk', '@@ -61,8 +61,12 @@ void StatusBar::flashLink(const QString &text)'],
+        ['del', '61', '-   m_linkLabel->setText(text);'],
+        ['add', '62', '+   m_flashTimer.stop();'],
+        ['add', '63', '+   m_linkLabel->setText(text);'],
+        ['add', '64', '+   m_linkChip->setProperty("flash", true);'],
+        ['add', '65', '+   m_flashTimer.start(600);']
+      ]
+    },
+    {
+      title: 'chore: 应用图标与资源打包', hash: '44f2e10', author: '李明', email: 'ming@mytool.dev',
+      avatar: '明', time: '2026-12-01 11:20', stats: ['2 个文件', '+3', '−0'],
+      files: [
+        ['a', 'A', 'resources/app.ico', '—', '—'],
+        ['m', 'M', 'resources/resources.qrc', '+3', '−0']
+      ],
+      diff: [
+        ['hunk', '@@ -1,3 +1,6 @@'],
+        ['', '1', '    <qresource prefix="/">'],
+        ['add', '2', '+       <file>icon.png</file>'],
+        ['add', '3', '+       <file>style.qss</file>'],
+        ['', '4', '    </qresource>']
+      ]
+    }
+  ];
+
+  function renderDetail(i) {
+    const c = commits[Math.min(i, commits.length - 1)];
+    $('#detailTitle').textContent = c.title;
+    $('#detailHash').textContent = c.hash;
+    $('#detailTime').textContent = c.time;
+    $('#detailAuthor').textContent = c.author;
+    $('#detailAuthor').nextSibling.textContent = '';
+    const authorRow = $('.author-row');
+    authorRow.lastElementChild.innerHTML = '<b>' + c.author + '</b> &lt;' + c.email + '&gt;';
+    $('#detailAvatar').textContent = c.avatar;
+    $('#detailStats').innerHTML = '<span>' + c.stats[0] + '</span><span class="plus">' + c.stats[1] + '</span><span class="minus">' + c.stats[2] + '</span>';
+    $('#detailFiles').innerHTML = c.files.map(f =>
+      '<div class="file"><span class="st ' + f[0] + '">' + f[1] + '</span><span class="n">' + f[2] +
+      '</span><span class="c"><span class="plus">' + f[3] + '</span><span class="minus">' + f[4] + '</span></span></div>'
+    ).join('');
+    $('#detailDiff').innerHTML = c.diff.map(d => {
+      if (d[0] === 'hunk') return '<div class="hunk">' + d[1] + '</div>';
+      return '<div class="dline ' + d[0] + '"><span class="ln">' + d[1] + '</span><span class="code">' + d[2] + '</span></div>';
+    }).join('');
+  }
+
+  $$('.commit').forEach(row => {
+    row.addEventListener('click', () => {
+      $$('.commit').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      renderDetail(Number(row.dataset.commit));
+    });
+  });
+
+  $('#commitSearch').addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    $$('.commit').forEach(r => {
+      r.style.display = !q || r.dataset.msg.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+
+  $$('[data-act]').forEach(btn => btn.addEventListener('click', () => toast('Git：' + btn.dataset.act)));
+  const followBtn = $('#followBtn');
+  followBtn.addEventListener('click', () => {
+    const on = followBtn.classList.toggle('on');
+    toast('跟随活动窗格：' + (on ? '已开启' : '已关闭'));
+  });
+  $$('.side-item').forEach(item => item.addEventListener('click', () => {
+    $$('.side-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    toast('切换到分支：' + item.querySelector('.name').textContent);
+  }));
+
+  function tick() { $('#clock').textContent = new Date().toTimeString().slice(0, 8); }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

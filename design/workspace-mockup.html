@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyTool 工作区 · 设计原型</title>
+<style>
+  :root{
+    --bg:#0b0d0f;
+    --panel:#14171a;
+    --panel-2:#171b1e;
+    --raised:#1d2225;
+    --raised-2:#23282c;
+    --border:rgba(255,255,255,.065);
+    --border-strong:rgba(255,255,255,.12);
+    --text:#e7ecea;
+    --muted:#8b948f;
+    --faint:#5c6561;
+    --accent:#7bd3ac;
+    --accent-dim:rgba(123,211,172,.10);
+    --blue:#7fb2f0;
+    --purple:#c3a6ff;
+    --amber:#e3b341;
+    --red:#e06a6a;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+    --ui:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--ui);color:var(--text);font-size:13px;
+    background:
+      radial-gradient(1100px 560px at 8% -12%,rgba(123,211,172,.055),transparent 60%),
+      radial-gradient(900px 500px at 100% -10%,rgba(127,178,240,.05),transparent 55%),
+      var(--bg);
+    overflow:hidden;-webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none!important}
+  button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  ::selection{background:rgba(123,211,172,.25)}
+  .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+  .app{display:flex;flex-direction:column;height:100vh}
+
+  /* ---------- titlebar ---------- */
+  .titlebar{
+    height:42px;flex:0 0 42px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;
+    border-bottom:1px solid var(--border);background:rgba(11,13,15,.72);
+    backdrop-filter:blur(14px);user-select:none;
+  }
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .logo{width:22px;height:22px;color:#dfe6e3}
+  .brand-name{font-size:13.5px;font-weight:600;letter-spacing:.2px}
+  .brand-sub{font-size:11px;color:var(--faint);padding-left:9px;border-left:1px solid var(--border);white-space:nowrap}
+  .workspaces{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid var(--border)}
+  .ws-pill{height:24px;padding:0 11px;border-radius:6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;transition:.15s}
+  .ws-pill:hover{color:var(--text)}
+  .ws-pill.active{background:rgba(255,255,255,.075);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .ws-pill.active::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(123,211,172,.6)}
+  .titlebar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .cmd-hint{height:26px;display:flex;align-items:center;gap:10px;padding:0 7px 0 10px;border-radius:7px;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--faint);font-size:11.5px;transition:.15s}
+  .cmd-hint:hover{border-color:var(--border-strong);color:var(--muted)}
+  kbd{font-family:var(--ui);font-size:10px;color:var(--muted);background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:1px 4px;line-height:1.5;white-space:nowrap}
+  .win-controls{display:flex;align-items:stretch;height:42px}
+  .win-btn{width:44px;display:grid;place-items:center;color:var(--muted);transition:.12s}
+  .win-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .win-btn.close:hover{background:#c42b1c;color:#fff}
+  .win-btn .ic{width:13px;height:13px;stroke-width:1.4}
+
+  /* ---------- body ---------- */
+  .body{flex:1;min-height:0;display:flex}
+  .activity{
+    width:52px;flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:8px 0;border-right:1px solid var(--border);background:rgba(255,255,255,.012);
+  }
+  .act{position:relative;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--faint);transition:.15s}
+  .act .ic{width:18px;height:18px}
+  .act:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .act.active{color:var(--accent);background:var(--accent-dim)}
+  .act.active::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+  .act-sep{width:24px;height:1px;background:var(--border);margin:6px 0}
+  .act-spacer{flex:1}
+  .avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#39413d,#202623);
+    border:1px solid var(--border-strong);display:grid;place-items:center;font-size:10px;color:var(--muted)}
+
+  .workspace{flex:1;min-width:0;display:flex;padding:8px;gap:0}
+  .pane{
+    display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+    background:linear-gradient(180deg,#15181b 0%,#121517 100%);
+    border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.025);
+  }
+  .splitter{flex:0 0 7px;position:relative;z-index:3}
+  .splitter::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:2px;height:30px;border-radius:2px;background:transparent;transition:.15s}
+  .splitter:hover::after{background:var(--border-strong)}
+  .col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .row{display:flex;min-height:0;min-width:0}
+  #paneExplorer{flex:0 0 356px}
+  #rowTop{flex:1.22}
+  #rowBottom{flex:1}
+  #paneTerminal{flex:1}
+  #paneBrowser{flex:0 0 43%}
+  #paneSerial{flex:1}
+  #paneCalc{flex:0 0 296px}
+  .splitter.vert{cursor:col-resize}
+  .splitter.horz{cursor:row-resize}
+  .splitter.horz::after{width:30px;height:2px}
+  body.resizing-v,body.resizing-v *{cursor:col-resize!important;user-select:none!important}
+  body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none!important}
+
+  /* ---------- pane chrome ---------- */
+  .pane-head{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:6px;padding:0 7px;
+    border-bottom:1px solid var(--border);background:rgba(255,255,255,.014);user-select:none}
+  .tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+  .tab{height:27px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:6px;
+    color:var(--muted);font-size:11.5px;white-space:nowrap;transition:.14s;max-width:190px}
+  .tab .ic{width:13px;height:13px}
+  .tab span{overflow:hidden;text-overflow:ellipsis}
+  .tab:hover{background:rgba(255,255,255,.045);color:var(--text)}
+  .tab.active{background:var(--raised);color:#f1f6f3;box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
+  .tab.active .ic{color:var(--accent)}
+  .tab-add{width:23px;height:23px;border-radius:5px;display:grid;place-items:center;color:var(--faint)}
+  .tab-add:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .tab-add .ic{width:13px;height:13px}
+  .head-actions{margin-left:auto;display:flex;align-items:center;gap:1px;flex:0 0 auto}
+  .icon-btn{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--faint);transition:.13s}
+  .icon-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .icon-btn .ic{width:14px;height:14px}
+  .pane-body{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+  .tab-panel{display:none;flex:1;min-height:0;flex-direction:column}
+  .tab-panel.active{display:flex}
+
+  /* ---------- explorer ---------- */
+  .toolbar{height:37px;flex:0 0 37px;display:flex;align-items:center;gap:2px;padding:0 7px;border-bottom:1px solid var(--border)}
+  .crumbs{display:flex;align-items:center;gap:1px;margin-left:5px;min-width:0;overflow:hidden;font-size:11.5px;color:var(--muted)}
+  .crumb{padding:3px 5px;border-radius:4px;white-space:nowrap;cursor:default}
+  .crumb:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .crumb-sep{color:var(--faint);font-size:10px;padding:0 1px}
+  .toolbar .icon-btn{margin-left:auto}
+  .tree{flex:1;overflow:auto;padding:6px}
+  .file-row{height:27px;display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:5px;
+    color:#cdd4d1;font-size:12px;cursor:default;white-space:nowrap;position:relative}
+  .file-row .ic{width:14px;height:14px;color:#8f9a95}
+  .file-row:hover{background:rgba(255,255,255,.045)}
+  .file-row.selected{background:var(--accent-dim);color:#fff;box-shadow:inset 0 0 0 1px rgba(123,211,172,.16)}
+  .file-row.selected .ic{color:var(--accent)}
+  .file-row.dragging{opacity:.45}
+  .file-row[draggable="true"]{cursor:grab}
+  .file-row[draggable="true"]:active{cursor:grabbing}
+  .row-chevron{width:12px;height:12px;color:var(--faint);flex:0 0 auto}
+  .row-indent{width:14px;flex:0 0 auto}
+  .file-size{margin-left:auto;color:var(--faint);font-size:10.5px;padding-left:12px}
+  .tree-label{font-size:10px;letter-spacing:.08em;color:var(--faint);padding:10px 8px 5px;text-transform:uppercase}
+  .f-code{color:var(--blue)!important}
+  .f-head{color:var(--purple)!important}
+  .f-archive{color:var(--amber)!important}
+  .f-md{color:#9aa4a0!important}
+  .f-folder{color:#c9b47e!important}
+  .pane-foot{height:26px;flex:0 0 26px;display:flex;align-items:center;gap:10px;padding:0 10px;
+    border-top:1px solid var(--border);color:var(--faint);font-size:10.5px}
+
+  /* ---------- terminal ---------- */
+  .term{position:relative;flex:1;min-height:0;overflow:auto;padding:12px 14px 18px;font-family:var(--mono);
+    font-size:12.5px;line-height:1.75;user-select:text}
+  .term-line{white-space:pre-wrap;word-break:break-all}
+  .dim{color:var(--faint)}
+  .term-cmd{color:#dfe7e3}
+  .term-out{color:#9ba6a1}
+  .ps{color:var(--accent);font-weight:600}
+  .tpath{color:var(--blue)}
+  .tflag{color:var(--amber)}
+  .terr{color:var(--red)}
+  .term-in{display:flex;align-items:baseline;gap:0;white-space:pre-wrap}
+  .cursor{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+    margin-left:2px;animation:blink 1.1s steps(1) infinite;border-radius:1px}
+  @keyframes blink{50%{opacity:0}}
+  .term-drop{position:absolute;inset:8px;border:1.5px dashed rgba(123,211,172,.55);border-radius:8px;
+    background:rgba(123,211,172,.07);display:none;align-items:center;justify-content:center;gap:8px;
+    color:var(--accent);font-family:var(--ui);font-size:12px;backdrop-filter:blur(2px);z-index:4;pointer-events:none}
+  .term.drop-active .term-drop{display:flex}
+  .term::-webkit-scrollbar,.tree::-webkit-scrollbar,.web-body::-webkit-scrollbar,.calc-history::-webkit-scrollbar{width:9px;height:9px}
+  .term::-webkit-scrollbar-thumb,.tree::-webkit-scrollbar-thumb,.web-body::-webkit-scrollbar-thumb,.calc-history::-webkit-scrollbar-thumb{
+    background:rgba(255,255,255,.10);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- browser ---------- */
+  .urlbar{height:37px;flex:0 0 37px;display:flex;align-items:center;gap:4px;padding:0 7px;border-bottom:1px solid var(--border)}
+  .url{border-radius:6px;background:rgba(255,255,255,.035);border:1px solid var(--border);padding:5px 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;margin:0 4px;flex:1}
+  .url .ic{width:12px;height:12px;color:var(--faint)}
+  .url b{font-weight:500;color:#c6cfcb;overflow:hidden;text-overflow:ellipsis}
+  .web-body{flex:1;overflow:auto;padding:26px 28px 34px;background:
+    radial-gradient(560px 260px at 82% -8%,rgba(127,178,240,.06),transparent 70%),#101315}
+  .web-kicker{font-size:10px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase}
+  .web-body h1{font-size:25px;line-height:1.3;margin:9px 0 10px;font-weight:600;letter-spacing:-.3px;color:#f2f6f4}
+  .web-body p{color:#98a29e;font-size:12.5px;line-height:1.8;margin:0 0 14px;max-width:62ch}
+  .web-body code{font-family:var(--mono);font-size:11.5px;color:var(--accent);background:rgba(123,211,172,.08);padding:1px 5px;border-radius:4px}
+  .code{background:#0a0c0d;border:1px solid var(--border);border-radius:9px;padding:13px 15px;margin:16px 0;
+    font-family:var(--mono);font-size:11.5px;line-height:1.75;color:#9ba6a1;overflow:auto;white-space:pre;position:relative}
+  .code::before{content:"main.cpp";position:absolute;top:0;right:0;font-family:var(--ui);font-size:9.5px;
+    color:var(--faint);padding:4px 9px;border-left:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0 8px 0 7px}
+  .code .kw{color:var(--purple)} .code .str{color:var(--accent)} .code .fn{color:var(--blue)} .code .cmt{color:#5d6663}
+  .web-list{display:flex;flex-direction:column;gap:9px;margin:16px 0 0}
+  .web-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.02)}
+  .web-item .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(123,211,172,.7)}
+  .web-item b{font-size:12px;font-weight:500;color:#dde5e1}
+  .web-item span{font-size:10.5px;color:var(--faint);margin-left:auto}
+
+  /* ---------- serial ---------- */
+  .serial-bar{height:33px;flex:0 0 33px;display:flex;align-items:center;gap:6px;padding:0 9px;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted)}
+  .chip{display:flex;align-items:center;gap:5px;height:21px;padding:0 7px;border-radius:5px;background:rgba(255,255,255,.035);border:1px solid var(--border);white-space:nowrap}
+  .chip.accent{color:var(--accent);border-color:rgba(123,211,172,.22);background:var(--accent-dim)}
+  .live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(123,211,172,.5);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,211,172,.45)}70%{box-shadow:0 0 0 5px rgba(123,211,172,0)}100%{box-shadow:0 0 0 0 rgba(123,211,172,0)}}
+  .serial-log{flex:1;min-height:0;overflow:auto;padding:8px 10px;font-family:var(--mono);font-size:11.5px;line-height:1.85;user-select:text}
+  .sline{display:flex;gap:9px;white-space:pre}
+  .stime{color:#4f5854;flex:0 0 auto}
+  .sdir{flex:0 0 12px;color:var(--faint)}
+  .stx .sdir{color:var(--blue)} .stx .sdata{color:#a8b3ae}
+  .srx .sdir{color:var(--accent)} .srx .sdata{color:#d6dfdb}
+  .serial-input{flex:0 0 40px;display:flex;align-items:center;gap:7px;padding:0 8px;border-top:1px solid var(--border)}
+  .serial-input input{flex:1;height:27px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.035);
+    color:var(--text);font-family:var(--mono);font-size:11.5px;padding:0 9px;outline:none}
+  .serial-input input:focus{border-color:rgba(123,211,172,.4);box-shadow:0 0 0 3px rgba(123,211,172,.06)}
+  .btn-accent{height:27px;padding:0 12px;border-radius:6px;background:var(--accent);color:#0b1512;font-size:11.5px;font-weight:600}
+  .btn-accent:hover{background:#8adcb7}
+
+  /* ---------- calculator ---------- */
+  .calc{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 11px 11px;gap:9px}
+  .calc-display{text-align:right;padding:2px 4px 8px;border-bottom:1px solid var(--border)}
+  .calc-expr{font-size:10.5px;color:var(--faint);font-family:var(--mono);min-height:15px}
+  .calc-value{font-size:27px;font-weight:300;letter-spacing:-.5px;color:#f0f5f2;font-family:var(--mono);line-height:1.35}
+  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1;min-height:0}
+  .key{border-radius:7px;background:rgba(255,255,255,.045);border:1px solid transparent;font-size:12.5px;color:#cfd7d3;display:grid;place-items:center;transition:.12s;min-height:0}
+  .key:hover{background:rgba(255,255,255,.085);border-color:var(--border)}
+  .key.fn{color:var(--muted);background:rgba(255,255,255,.025)}
+  .key.op{color:var(--accent);background:rgba(123,211,172,.08)}
+  .key.eq{background:var(--accent);color:#0b1512;font-weight:600}
+  .key.eq:hover{background:#8adcb7}
+
+  /* ---------- statusbar ---------- */
+  .statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:16px;padding:0 13px;
+    border-top:1px solid var(--border);background:rgba(11,13,15,.85);color:var(--faint);font-size:10.5px;user-select:none}
+  .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .status-item .ic{width:12px;height:12px}
+  .status-item b{font-weight:500;color:var(--muted)}
+  .status-spacer{flex:1}
+  .status-chip{display:flex;align-items:center;gap:6px;height:19px;padding:0 7px;border-radius:5px;
+    border:1px solid transparent;color:var(--muted);white-space:nowrap}
+  .status-chip:hover{background:rgba(255,255,255,.04);border-color:var(--border)}
+  .status-chip.link{color:var(--accent);background:var(--accent-dim);border-color:rgba(123,211,172,.16)}
+  .status-chip.link.flash{box-shadow:0 0 0 3px rgba(123,211,172,.18)}
+  .conn{color:var(--muted)}
+  .conn .live-dot{animation:none}
+
+  /* ---------- palette ---------- */
+  .palette-backdrop{position:fixed;inset:0;background:rgba(4,6,7,.52);backdrop-filter:blur(5px);
+    z-index:50;display:flex;justify-content:center;align-items:flex-start;padding-top:11vh;opacity:0;transition:opacity .13s ease}
+  .palette-backdrop.show{opacity:1}
+  .palette{width:min(620px,calc(100vw - 48px));background:#15191c;border:1px solid var(--border-strong);
+    border-radius:13px;overflow:hidden;box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);
+    transform:translateY(-7px) scale(.99);transition:transform .16s cubic-bezier(.2,.9,.3,1)}
+  .palette-backdrop.show .palette{transform:none}
+  .palette-input{display:flex;align-items:center;gap:10px;height:52px;padding:0 15px;border-bottom:1px solid var(--border)}
+  .palette-input .ic{color:var(--faint);width:17px;height:17px}
+  .palette-input input{flex:1;background:none;border:0;outline:none;color:var(--text);font-size:13.5px;font-family:var(--ui)}
+  .palette-input input::placeholder{color:var(--faint)}
+  .palette-list{max-height:min(54vh,450px);overflow:auto;padding:6px}
+  .cmd{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;text-align:left;transition:.1s}
+  .cmd:hover,.cmd.sel{background:rgba(255,255,255,.055)}
+  .cmd .cicon{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.045);display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+  .cmd.sel .cicon{background:var(--accent-dim);color:var(--accent)}
+  .cmd .ctext{min-width:0;flex:1}
+  .cmd .ctitle{display:block;font-size:12.5px;color:#e3eae7}
+  .cmd .csub{display:block;font-size:10.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmd kbd{flex:0 0 auto}
+  .palette-foot{display:flex;align-items:center;gap:16px;height:34px;padding:0 13px;border-top:1px solid var(--border);color:var(--faint);font-size:10px}
+  .palette-foot span{display:flex;align-items:center;gap:5px}
+  .palette-brand{margin-left:auto;letter-spacing:.06em;color:#4e5753}
+
+  /* ---------- launcher ---------- */
+  .launcher{position:fixed;z-index:60;width:330px;background:#171b1e;border:1px solid var(--border-strong);
+    border-radius:11px;padding:11px;box-shadow:0 22px 60px rgba(0,0,0,.55)}
+  .launcher-title{font-size:10px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;padding:2px 4px 9px}
+  .launcher-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .tool-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;border:1px solid transparent;
+    color:#cdd5d1;font-size:12px;text-align:left;transition:.12s}
+  .tool-item:hover{background:rgba(255,255,255,.05);border-color:var(--border);color:#fff}
+  .tool-item .ic{color:var(--accent);width:15px;height:15px}
+  .launcher-foot{margin-top:9px;padding:7px 4px 1px;border-top:1px solid var(--border);font-size:10px;color:var(--faint)}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,10px);z-index:70;
+    background:#1b2023;border:1px solid var(--border-strong);color:#dfe7e3;font-size:11.5px;
+    padding:8px 14px;border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.45);opacity:0;transition:.18s;pointer-events:none;
+    display:flex;align-items:center;gap:8px}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ic{width:13px;height:13px;color:var(--accent)}
+
+  /* ---------- layouts ---------- */
+  body[data-layout="ops"] #paneExplorer,
+  body[data-layout="ops"] #splitMain,
+  body[data-layout="ops"] #paneBrowser,
+  body[data-layout="ops"] #splitTop,
+  body[data-layout="ops"] #paneCalc,
+  body[data-layout="ops"] #splitBottom{display:none}
+  body[data-layout="ops"] #rowTop{flex:.95}
+  body[data-layout="ops"] #rowBottom{flex:1.05}
+  body[data-layout="serial"] #paneExplorer,
+  body[data-layout="serial"] #splitMain,
+  body[data-layout="serial"] #paneBrowser,
+  body[data-layout="serial"] #splitTop,
+  body[data-layout="serial"] #paneCalc,
+  body[data-layout="serial"] #splitBottom{display:none}
+  body[data-layout="serial"] #rowTop{flex:.42}
+  body[data-layout="serial"] #rowBottom{flex:1.58}
+</style>
+</head>
+<body data-layout="dev">
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M10 12l-2 2 2 2M14 12l2 2-2 2"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-split-h" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-split-v" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V7"/><circle cx="12" cy="5" r="2"/><path d="M8 11l4-2 4 2"/><path d="M6 13v3a2 2 0 0 0 2 2h1"/><circle cx="6" cy="12" r="1"/><path d="M17 13v4"/><rect x="15.5" y="16" width="3" height="3" rx=".6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><circle cx="6" cy="20" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 6v12"/><path d="M18 8c0 4-3 4-6 5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+  <symbol id="i-ssh" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l2 2-2 2M12 13h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 4 4H6l4-4z"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- titlebar -->
+  <header class="titlebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32">
+        <rect x="2.5" y="9" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 9v19M2.5 18.5h19" stroke="currentColor" stroke-width="2"/>
+        <rect x="20" y="2" width="10.5" height="10.5" rx="2" transform="rotate(45 25.25 7.25)" fill="#0b0d0f" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span class="brand-name">MyTool</span>
+      <span class="brand-sub">工作区</span>
+    </div>
+    <div class="workspaces">
+      <button class="ws-pill active" data-layout="dev">开发</button>
+      <button class="ws-pill" data-layout="ops">运维</button>
+      <button class="ws-pill" data-layout="serial">串口调试</button>
+    </div>
+    <div class="titlebar-right">
+      <button class="cmd-hint" id="paletteBtn">
+        <span>搜索或运行命令</span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="win-controls">
+        <button class="win-btn" title="最小化"><svg class="ic"><use href="#i-min"/></svg></button>
+        <button class="win-btn" title="最大化"><svg class="ic"><use href="#i-max"/></svg></button>
+        <button class="win-btn close" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- activity bar -->
+    <nav class="activity">
+      <button class="act active" title="工作区"><svg class="ic"><use href="#i-grid"/></svg></button>
+      <div class="act-sep"></div>
+      <button class="act" title="文件资源管理器"><svg class="ic"><use href="#i-folder"/></svg></button>
+      <button class="act" title="终端"><svg class="ic"><use href="#i-terminal"/></svg></button>
+      <button class="act" title="SSH 会话"><svg class="ic"><use href="#i-ssh"/></svg></button>
+      <button class="act" title="串口工具"><svg class="ic"><use href="#i-usb"/></svg></button>
+      <button class="act" title="浏览器"><svg class="ic"><use href="#i-globe"/></svg></button>
+      <button class="act" title="计算器"><svg class="ic"><use href="#i-calc"/></svg></button>
+      <div class="act-spacer"></div>
+      <button class="act" title="命令面板" id="actPalette"><svg class="ic"><use href="#i-command"/></svg></button>
+      <button class="act" title="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      <div class="avatar">M</div>
+    </nav>
+
+    <!-- workspace -->
+    <main class="workspace" id="workspace">
+      <!-- explorer -->
+      <section class="pane" id="paneExplorer">
+        <div class="pane-head">
+          <div class="tabs">
+            <button class="tab active" data-tab="files"><svg class="ic"><use href="#i-folder"/></svg><span>资源管理器</span></button>
+            <button class="tab-add" title="打开工具"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn" title="向右分屏"><svg class="ic"><use href="#i-split-v"/></svg></button>
+            <button class="icon-btn" title="关闭窗格"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <div class="tab-panel active" data-panel="files">
+            <div class="toolbar">
+              <button class="icon-btn" title="后退"><svg class="ic"><use href="#i-arrow-l"/></svg></button>
+              <button class="icon-btn" title="前进"><svg class="ic"><use href="#i-arrow-r"/></svg></button>
+              <button class="icon-btn" title="上一级"><svg class="ic"><use href="#i-arrow-up"/></svg></button>
+              <button class="icon-btn" title="刷新"><svg class="ic"><use href="#i-refresh"/></svg></button>
+              <button class="icon-btn" title="压缩为 7z…"><svg class="ic"><use href="#i-archive"/></svg></button>
+              <div class="crumbs">
+                <span class="crumb">此电脑</span><span class="crumb-sep">/</span>
+                <span class="crumb">D:</span><span class="crumb-sep">/</span>
+                <span class="crumb">work</span><span class="crumb-sep">/</span>
+                <span class="crumb" style="color:#dbe3df">mytool</span>
+              </div>
+              <button class="icon-btn" title="搜索"><svg class="ic"><use href="#i-search"/></svg></button>
+            </div>
+            <div class="tree">
+              <div class="tree-label">项目</div>
+              <div class="file-row lvl0" data-path="D:\work\mytool\src" style="padding-left:8px">
+                <svg class="row-chevron"><use href="#i-chev-d"/></svg>
+                <svg class="ic f-folder"><use href="#i-folder"/></svg><span>src</span>
+              </div>
+              <div class="file-row" data-path="D:\work\mytool\src\ui" style="padding-left:34px">
+                <svg class="row-chevron"><use href="#i-chev-d"/></svg>
+                <svg class="ic f-folder"><use href="#i-folder"/></svg><span>ui</span>
+              </div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\src\ui\MainWindow.cpp" style="padding-left:60px">
+                <span class="row-indent"></span>
+                <svg class="ic f-code"><use href="#i-file-code"/></svg><span>MainWindow.cpp</span>
+              </div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\src\ui\HomePage.cpp" style="padding-left:60px">
+                <span class="row-indent"></span>
+                <svg class="ic f-code"><use href="#i-file-code"/></svg><span>HomePage.cpp</span>
+              </div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\src\ui\MainWindow.h" style="padding-left:60px">
+                <span class="row-indent"></span>
+                <svg class="ic f-head"><use href="#i-file-code"/></svg><span>MainWindow.h</span>
+              </div>
+              <div class="file-row" data-path="D:\work\mytool\src\tools" style="padding-left:34px">
+                <svg class="row-chevron"><use href="#i-chev-r"/></svg>
+                <svg class="ic f-folder"><use href="#i-folder"/></svg><span>tools</span>
+              </div>
+              <div class="file-row selected" draggable="true" data-path="D:\work\mytool\src\main.cpp" style="padding-left:34px">
+                <span class="row-indent"></span>
+                <svg class="ic f-code"><use href="#i-file-code"/></svg><span>main.cpp</span>
+                <span class="file-size">1.2 KB</span>
+              </div>
+              <div class="file-row" data-path="D:\work\mytool\resources" style="padding-left:8px">
+                <svg class="row-chevron"><use href="#i-chev-r"/></svg>
+                <svg class="ic f-folder"><use href="#i-folder"/></svg><span>resources</span>
+              </div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\CMakeLists.txt" style="padding-left:8px">
+                <span class="row-indent"></span>
+                <svg class="ic f-md"><use href="#i-file"/></svg><span>CMakeLists.txt</span>
+                <span class="file-size">2.4 KB</span>
+              </div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\readme.md" style="padding-left:8px">
+                <span class="row-indent"></span>
+                <svg class="ic f-md"><use href="#i-file"/></svg><span>readme.md</span>
+              </div>
+              <div class="tree-label">归档</div>
+              <div class="file-row" draggable="true" data-path="D:\work\mytool\release.7z" style="padding-left:8px">
+                <span class="row-indent"></span>
+                <svg class="ic f-archive"><use href="#i-archive"/></svg><span>release.7z</span>
+                <span class="file-size">18.7 MB</span>
+              </div>
+            </div>
+            <div class="pane-foot"><span>7 项</span><span>24.8 KB</span><span style="margin-left:auto">右键：压缩 / 解压</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="splitter vert" id="splitMain"></div>
+
+      <div class="col" id="colRight">
+        <div class="row" id="rowTop">
+          <!-- terminal -->
+          <section class="pane" id="paneTerminal">
+            <div class="pane-head">
+              <div class="tabs">
+                <button class="tab active" data-tab="ps"><svg class="ic"><use href="#i-terminal"/></svg><span>PowerShell</span></button>
+                <button class="tab" data-tab="ssh"><span class="live-dot" style="margin-right:1px"></span><svg class="ic"><use href="#i-ssh"/></svg><span>SSH · prod-01</span></button>
+                <button class="tab-add" title="打开工具"><svg class="ic"><use href="#i-plus"/></svg></button>
+              </div>
+              <div class="head-actions">
+                <button class="icon-btn" title="拆分"><svg class="ic"><use href="#i-split-h"/></svg></button>
+                <button class="icon-btn" title="清屏"><svg class="ic"><use href="#i-trash"/></svg></button>
+                <button class="icon-btn" title="关闭窗格"><svg class="ic"><use href="#i-x"/></svg></button>
+              </div>
+            </div>
+            <div class="pane-body">
+              <div class="tab-panel active" data-panel="ps">
+                <div class="term" id="terminal">
+                  <div class="term-line dim">Windows PowerShell 7.5.2</div>
+                  <div class="term-line dim">Copyright (c) Microsoft Corporation. All rights reserved.</div>
+                  <div class="term-line">&nbsp;</div>
+                  <div class="term-line"><span class="ps">PS</span> <span class="tpath">D:\work\mytool&gt;</span> <span class="term-cmd">cmake --build build</span></div>
+                  <div class="term-line term-out">[10/12] Building CXX object src/ui/MainWindow.cpp.obj</div>
+                  <div class="term-line term-out">[12/12] Linking CXX executable MyTool.exe</div>
+                  <div class="term-line"><span class="ps">PS</span> <span class="tpath">D:\work\mytool&gt;</span> <span class="term-cmd">git status</span></div>
+                  <div class="term-line term-out">On branch <span class="tflag">main</span></div>
+                  <div class="term-line term-out">nothing to commit, working tree clean</div>
+                  <div class="term-line"><span class="ps">PS</span> <span class="tpath">D:\work\mytool&gt;</span> <span class="term-cmd">./MyTool.exe</span></div>
+                  <div class="term-line term-out">[webview2] runtime 143.0.3650.80 · controller ready</div>
+                  <div class="term-line term-in"><span class="ps">PS</span> <span class="tpath">D:\work\mytool&gt;</span> <span class="cursor"></span></div>
+                  <div class="term-drop">
+                    <svg class="ic" style="width:15px;height:15px"><use href="#i-link"/></svg>
+                    松开以插入路径
+                  </div>
+                </div>
+              </div>
+              <div class="tab-panel" data-panel="ssh">
+                <div class="term" style="user-select:text">
+                  <div class="term-line dim">ssh prod-01 · 已连接 · ed25519 · 24ms</div>
+                  <div class="term-line"><span class="ps">ubuntu@prod-01</span><span class="tpath">:~$</span> <span class="term-cmd">systemctl status nginx</span></div>
+                  <div class="term-line term-out">● nginx.service - A high performance web server</div>
+                  <div class="term-line term-out">   Active: <span style="color:#7bd3ac">active (running)</span> since Fri 2026-12-04 09:12:44 CST</div>
+                  <div class="term-line term-out">   Memory: 18.4M  CPU: 312ms</div>
+                  <div class="term-line"><span class="ps">ubuntu@prod-01</span><span class="tpath">:~$</span> <span class="cursor"></span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="splitter vert" id="splitTop"></div>
+
+          <!-- browser -->
+          <section class="pane" id="paneBrowser">
+            <div class="pane-head">
+              <div class="tabs">
+                <button class="tab active" data-tab="web"><svg class="ic"><use href="#i-globe"/></svg><span>Qt 文档</span></button>
+                <button class="tab" data-tab="newtab"><svg class="ic"><use href="#i-plus"/></svg><span>新标签页</span></button>
+                <button class="tab-add" title="打开工具"><svg class="ic"><use href="#i-plus"/></svg></button>
+              </div>
+              <div class="head-actions">
+                <button class="icon-btn" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+              </div>
+            </div>
+            <div class="pane-body">
+              <div class="tab-panel active" data-panel="web">
+                <div class="urlbar">
+                  <button class="icon-btn"><svg class="ic"><use href="#i-arrow-l"/></svg></button>
+                  <button class="icon-btn"><svg class="ic"><use href="#i-arrow-r"/></svg></button>
+                  <button class="icon-btn"><svg class="ic"><use href="#i-refresh"/></svg></button>
+                  <div class="url"><svg class="ic"><use href="#i-lock"/></svg><b>doc.qt.io/qt-6/qwidget.html</b></div>
+                  <button class="icon-btn"><svg class="ic"><use href="#i-star"/></svg></button>
+                  <button class="icon-btn"><svg class="ic"><use href="#i-more"/></svg></button>
+                </div>
+                <div class="web-body">
+                  <div class="web-kicker">Qt 6 · Widgets</div>
+                  <h1>QWidget Class</h1>
+                  <p>QWidget 是用户界面的原子构件。它接收鼠标、键盘和窗口事件，并在屏幕上绘制自身。通过 <code>QMainWindow</code> 与 <code>QSplitter</code>，可以把多个工具组合成可拖拽的工作区。</p>
+                  <div class="code"><span class="cmt">// workspace split tree</span>
+<span class="kw">auto</span> *split = <span class="kw">new</span> <span class="fn">QSplitter</span>(Qt::Horizontal, parent);
+split-&gt;<span class="fn">addWidget</span>(explorer);
+split-&gt;<span class="fn">addWidget</span>(terminal);
+split-&gt;<span class="fn">setSizes</span>({ <span class="str">356</span>, <span class="str">980</span> });
+<span class="fn">connect</span>(tab, &amp;TabBar::dropOnEdge, ws, &amp;Workspace::<span class="fn">splitWith</span>);</div>
+                  <div class="web-list">
+                    <div class="web-item"><span class="dot"></span><b>Workspace 布局持久化</b><span>JSON</span></div>
+                    <div class="web-item"><span class="dot"></span><b>拖拽路径插入终端</b><span>MIME</span></div>
+                    <div class="web-item"><span class="dot"></span><b>WebView2 嵌入窗格</b><span>airspace</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="tab-panel" data-panel="newtab">
+                <div class="web-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+                  <svg class="ic" style="width:34px;height:34px;color:var(--faint);margin-bottom:14px"><use href="#i-globe"/></svg>
+                  <div style="font-size:15px;color:#dfe7e3;margin-bottom:6px">新标签页</div>
+                  <div style="font-size:11.5px;color:var(--faint)">地址栏输入网址，或把文件拖到这里打开</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="splitter horz" id="splitMiddle"></div>
+
+        <div class="row" id="rowBottom">
+          <!-- serial -->
+          <section class="pane" id="paneSerial">
+            <div class="pane-head">
+              <div class="tabs">
+                <button class="tab active" data-tab="serial"><svg class="ic"><use href="#i-usb"/></svg><span>串口</span></button>
+                <button class="tab" data-tab="log"><svg class="ic"><use href="#i-file"/></svg><span>日志</span></button>
+                <button class="tab-add" title="打开工具"><svg class="ic"><use href="#i-plus"/></svg></button>
+              </div>
+              <div class="head-actions">
+                <button class="icon-btn" title="暂停"><svg class="ic"><use href="#i-pin"/></svg></button>
+                <button class="icon-btn" title="清空"><svg class="ic"><use href="#i-trash"/></svg></button>
+              </div>
+            </div>
+            <div class="pane-body">
+              <div class="tab-panel active" data-panel="serial">
+                <div class="serial-bar">
+                  <span class="chip accent"><span class="live-dot"></span>COM3</span>
+                  <span class="chip">115200</span>
+                  <span class="chip">8-N-1</span>
+                  <span class="chip" style="margin-left:auto">UTF-8</span>
+                  <span class="chip">HEX</span>
+                </div>
+                <div class="serial-log">
+                  <div class="sline stx"><span class="stime">21:42:01.023</span><span class="sdir">→</span><span class="sdata">AT+RST</span></div>
+                  <div class="sline srx"><span class="stime">21:42:01.310</span><span class="sdir">←</span><span class="sdata">OK</span></div>
+                  <div class="sline srx"><span class="stime">21:42:01.312</span><span class="sdir">←</span><span class="sdata">ready</span></div>
+                  <div class="sline stx"><span class="stime">21:42:04.860</span><span class="sdir">→</span><span class="sdata">AT+CWMODE?</span></div>
+                  <div class="sline srx"><span class="stime">21:42:04.941</span><span class="sdir">←</span><span class="sdata">+CWMODE:1</span></div>
+                  <div class="sline srx"><span class="stime">21:42:04.942</span><span class="sdir">←</span><span class="sdata">OK</span></div>
+                  <div class="sline srx"><span class="stime">21:42:06.004</span><span class="sdir">←</span><span class="sdata">{"t":23.4,"h":41.2}</span></div>
+                  <div class="sline stx"><span class="stime">21:42:08.110</span><span class="sdir">→</span><span class="sdata">AT+PING="8.8.8.8"</span></div>
+                  <div class="sline srx"><span class="stime">21:42:08.233</span><span class="sdir">←</span><span class="sdata">+PING: 34ms</span></div>
+                </div>
+                <div class="serial-input">
+                  <input placeholder="发送数据…">
+                  <button class="btn-accent">发送</button>
+                </div>
+              </div>
+              <div class="tab-panel" data-panel="log">
+                <div class="serial-log">
+                  <div class="sline srx"><span class="stime">2026-12-04</span><span class="sdir">·</span><span class="sdata">日志已记录 2,481 行 · D:\logs\com3-1204.log</span></div>
+                  <div class="sline srx"><span class="stime">21:42:01.023</span><span class="sdir">→</span><span class="sdata">AT+RST</span></div>
+                  <div class="sline srx"><span class="stime">21:42:01.310</span><span class="sdir">←</span><span class="sdata">OK</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="splitter vert" id="splitBottom"></div>
+
+          <!-- calculator -->
+          <section class="pane" id="paneCalc">
+            <div class="pane-head">
+              <div class="tabs">
+                <button class="tab active" data-tab="calc"><svg class="ic"><use href="#i-calc"/></svg><span>计算器</span></button>
+                <button class="tab-add" title="打开工具"><svg class="ic"><use href="#i-plus"/></svg></button>
+              </div>
+              <div class="head-actions">
+                <button class="icon-btn" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+              </div>
+            </div>
+            <div class="pane-body">
+              <div class="tab-panel active" data-panel="calc">
+                <div class="calc">
+                  <div class="calc-display">
+                    <div class="calc-expr">128 × 9.64</div>
+                    <div class="calc-value">1,233.92</div>
+                  </div>
+                  <div class="keys">
+                    <button class="key fn">AC</button>
+                    <button class="key fn">±</button>
+                    <button class="key fn">%</button>
+                    <button class="key op">÷</button>
+                    <button class="key">7</button>
+                    <button class="key">8</button>
+                    <button class="key">9</button>
+                    <button class="key op">×</button>
+                    <button class="key">4</button>
+                    <button class="key">5</button>
+                    <button class="key">6</button>
+                    <button class="key op">−</button>
+                    <button class="key">1</button>
+                    <button class="key">2</button>
+                    <button class="key">3</button>
+                    <button class="key op">+</button>
+                    <button class="key">0</button>
+                    <button class="key">.</button>
+                    <button class="key fn">⌫</button>
+                    <button class="key eq">=</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-item"><svg class="ic"><use href="#i-branch"/></svg><b>main</b></span>
+    <span class="status-item"><svg class="ic"><use href="#i-folder"/></svg>D:\work\mytool</span>
+    <span class="status-item">UTF-8</span>
+    <span class="status-spacer"></span>
+    <span class="status-chip link" id="linkChip"><svg class="ic"><use href="#i-link"/></svg>联动：资源管理器 ⇄ 终端</span>
+    <span class="status-chip conn"><span class="live-dot"></span>SSH prod-01</span>
+    <span class="status-chip conn"><span class="live-dot"></span>COM3 115200</span>
+    <span class="status-chip"><svg class="ic"><use href="#i-bell"/></svg>2</span>
+    <span class="status-item" id="clock">21:42:08</span>
+  </footer>
+</div>
+
+<!-- command palette -->
+<div class="palette-backdrop" id="paletteBackdrop" hidden>
+  <div class="palette" role="dialog" aria-label="命令面板">
+    <div class="palette-input">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="paletteInput" placeholder="搜索工具、文件或运行命令…" autocomplete="off">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="palette-list" id="paletteList">
+      <button class="cmd sel" data-keywords="新建终端 terminal powershell">
+        <span class="cicon"><svg class="ic"><use href="#i-terminal"/></svg></span>
+        <span class="ctext"><span class="ctitle">新建终端</span><span class="csub">在当前窗格打开 PowerShell</span></span>
+        <kbd>Ctrl T</kbd>
+      </button>
+      <button class="cmd" data-keywords="分屏 split 向右">
+        <span class="cicon"><svg class="ic"><use href="#i-split-v"/></svg></span>
+        <span class="ctext"><span class="ctitle">向右分屏</span><span class="csub">把当前标签拆分到新窗格</span></span>
+        <kbd>Ctrl \</kbd>
+      </button>
+      <button class="cmd" data-keywords="分屏 split 向下">
+        <span class="cicon"><svg class="ic"><use href="#i-split-h"/></svg></span>
+        <span class="ctext"><span class="ctitle">向下分屏</span><span class="csub">沿水平方向拆分当前窗格</span></span>
+        <kbd>Ctrl ⇧ \</kbd>
+      </button>
+      <button class="cmd" data-keywords="路径 终端 打开 cd">
+        <span class="cicon"><svg class="ic"><use href="#i-folder"/></svg></span>
+        <span class="ctext"><span class="ctitle">在终端中打开当前目录</span><span class="csub">D:\work\mytool</span></span>
+        <kbd>Alt T</kbd>
+      </button>
+      <button class="cmd" data-keywords="压缩 7z archive 压缩包">
+        <span class="cicon"><svg class="ic"><use href="#i-archive"/></svg></span>
+        <span class="ctext"><span class="ctitle">压缩为 7z…</span><span class="csub">对选中文件压缩，使用内置 7-Zip 引擎</span></span>
+      </button>
+      <button class="cmd" data-keywords="ssh 连接 远程 服务器">
+        <span class="cicon"><svg class="ic"><use href="#i-ssh"/></svg></span>
+        <span class="ctext"><span class="ctitle">连接 SSH…</span><span class="csub">prod-01 · ubuntu@10.0.0.21</span></span>
+      </button>
+      <button class="cmd" data-keywords="串口 serial com 打开">
+        <span class="cicon"><svg class="ic"><use href="#i-usb"/></svg></span>
+        <span class="ctext"><span class="ctitle">打开串口…</span><span class="csub">COM3 · 115200 · 8-N-1</span></span>
+      </button>
+      <button class="cmd" data-keywords="工作区 运维 切换 layout">
+        <span class="cicon"><svg class="ic"><use href="#i-grid"/></svg></span>
+        <span class="ctext"><span class="ctitle">切换工作区：运维</span><span class="csub">SSH 终端 + 串口监控</span></span>
+      </button>
+    </div>
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>Enter</kbd> 执行</span>
+      <span><kbd>Esc</kbd> 关闭</span>
+      <span class="palette-brand">MYTOOL COMMAND PALETTE</span>
+    </div>
+  </div>
+</div>
+
+<!-- tool launcher -->
+<div class="launcher" id="launcher" hidden>
+  <div class="launcher-title">打开工具</div>
+  <div class="launcher-grid">
+    <button class="tool-item" data-tool="终端"><svg class="ic"><use href="#i-terminal"/></svg>终端</button>
+    <button class="tool-item" data-tool="资源管理器"><svg class="ic"><use href="#i-folder"/></svg>资源管理器</button>
+    <button class="tool-item" data-tool="SSH"><svg class="ic"><use href="#i-ssh"/></svg>SSH 会话</button>
+    <button class="tool-item" data-tool="串口"><svg class="ic"><use href="#i-usb"/></svg>串口工具</button>
+    <button class="tool-item" data-tool="浏览器"><svg class="ic"><use href="#i-globe"/></svg>浏览器</button>
+    <button class="tool-item" data-tool="计算器"><svg class="ic"><use href="#i-calc"/></svg>计算器</button>
+  </div>
+  <div class="launcher-foot">拖到窗格边缘可分屏，拖到标签栏可合并</div>
+</div>
+
+<div class="toast" id="toast"><svg class="ic"><use href="#i-check"/></svg><span id="toastText"></span></div>
+
+<script>
+(() => {
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------- toast ---------- */
+  let toastTimer;
+  const toastEl = $('#toast');
+  function toast(text) {
+    $('#toastText').textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  /* ---------- tabs ---------- */
+  $$('.pane').forEach(pane => {
+    pane.addEventListener('click', e => {
+      const tab = e.target.closest('.tab');
+      if (!tab) return;
+      const name = tab.dataset.tab;
+      $$('.tab', pane).forEach(t => t.classList.toggle('active', t === tab));
+      $$('.tab-panel', pane).forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+    });
+  });
+
+  /* ---------- splitters ---------- */
+  $$('.splitter').forEach(sp => {
+    sp.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const prev = sp.previousElementSibling;
+      const next = sp.nextElementSibling;
+      if (!prev || !next) return;
+      const parent = sp.parentElement;
+      const column = getComputedStyle(parent).flexDirection === 'column';
+      const start = column ? e.clientY : e.clientX;
+      const rect = prev.getBoundingClientRect();
+      const startSize = column ? rect.height : rect.width;
+      const total = (column ? parent.clientHeight : parent.clientWidth) - 7;
+      document.body.classList.add(column ? 'resizing-h' : 'resizing-v');
+
+      const move = ev => {
+        const delta = (column ? ev.clientY : ev.clientX) - start;
+        const size = clamp(startSize + delta, 170, total - 150);
+        prev.style.flex = `0 0 ${size}px`;
+        prev.style.width = column ? '' : size + 'px';
+        prev.style.height = column ? size + 'px' : '';
+        next.style.flex = '1 1 0';
+      };
+      const up = () => {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+        document.body.classList.remove('resizing-h', 'resizing-v');
+      };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+  });
+
+  /* ---------- drag file -> terminal ---------- */
+  $$('.file-row[draggable="true"]').forEach(row => {
+    row.addEventListener('dragstart', e => {
+      const path = row.dataset.path || '';
+      e.dataTransfer.setData('text/plain', path);
+      e.dataTransfer.setData('application/x-mytool-path', path);
+      e.dataTransfer.effectAllowed = 'copy';
+      row.classList.add('dragging');
+    });
+    row.addEventListener('dragend', () => row.classList.remove('dragging'));
+  });
+
+  const term = $('#terminal');
+  if (term) {
+    const isPath = e => Array.from(e.dataTransfer.types || []).includes('application/x-mytool-path');
+    term.addEventListener('dragover', e => {
+      if (!isPath(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      term.classList.add('drop-active');
+    });
+    term.addEventListener('dragleave', e => {
+      if (!term.contains(e.relatedTarget)) term.classList.remove('drop-active');
+    });
+    term.addEventListener('drop', e => {
+      e.preventDefault();
+      term.classList.remove('drop-active');
+      const path = e.dataTransfer.getData('application/x-mytool-path') || e.dataTransfer.getData('text/plain');
+      if (!path) return;
+      const cursorLine = $('.term-in', term);
+      const line = document.createElement('div');
+      line.className = 'term-line';
+      line.innerHTML = '<span class="ps">PS</span> <span class="tpath">D:\\work\\mytool&gt;</span> <span class="term-cmd"></span>';
+      line.querySelector('.term-cmd').textContent = ' "' + path + '"';
+      term.insertBefore(line, cursorLine);
+      const chip = $('#linkChip');
+      chip.classList.add('flash');
+      setTimeout(() => chip.classList.remove('flash'), 500);
+      toast('已插入路径：' + path);
+      term.scrollTop = term.scrollHeight;
+    });
+  }
+
+  /* ---------- command palette ---------- */
+  const backdrop = $('#paletteBackdrop');
+  const input = $('#paletteInput');
+  const items = $$('.cmd', backdrop);
+  let filtered = items.slice();
+  let sel = 0;
+
+  function openPalette() {
+    backdrop.hidden = false;
+    requestAnimationFrame(() => backdrop.classList.add('show'));
+    input.value = '';
+    filter('');
+    setTimeout(() => input.focus(), 30);
+  }
+  function closePalette() {
+    backdrop.classList.remove('show');
+    setTimeout(() => { backdrop.hidden = true; }, 140);
+  }
+  function filter(q) {
+    const key = q.trim().toLowerCase();
+    filtered = items.filter(it => !key || (it.dataset.keywords + ' ' + it.textContent).toLowerCase().includes(key));
+    items.forEach(it => it.style.display = filtered.includes(it) ? '' : 'none');
+    sel = 0;
+    items.forEach(it => it.classList.remove('sel'));
+    if (filtered[0]) filtered[0].classList.add('sel');
+  }
+  function move(delta) {
+    if (!filtered.length) return;
+    filtered[sel]?.classList.remove('sel');
+    sel = (sel + delta + filtered.length) % filtered.length;
+    filtered[sel].classList.add('sel');
+    filtered[sel].scrollIntoView({ block: 'nearest' });
+  }
+  function run(cmd) {
+    closePalette();
+    const title = $('.ctitle', cmd).textContent;
+    toast('已执行：' + title);
+  }
+
+  $('#paletteBtn').addEventListener('click', openPalette);
+  $('#actPalette').addEventListener('click', openPalette);
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) closePalette(); });
+  input.addEventListener('input', () => filter(input.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Enter' && filtered[sel]) { run(filtered[sel]); }
+    else if (e.key === 'Escape') { closePalette(); }
+  });
+  items.forEach(it => it.addEventListener('click', () => run(it)));
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      backdrop.hidden ? openPalette() : closePalette();
+    } else if (e.key === 'Escape' && !backdrop.hidden) {
+      closePalette();
+    }
+  });
+
+  /* ---------- launcher ---------- */
+  const launcher = $('#launcher');
+  let launcherBtn = null;
+  function closeLauncher() { launcher.hidden = true; launcherBtn = null; }
+  $$('.tab-add').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (launcherBtn === btn) { closeLauncher(); return; }
+      launcherBtn = btn;
+      launcher.hidden = false;
+      const r = btn.getBoundingClientRect();
+      const w = 330;
+      launcher.style.left = clamp(r.left - 12, 8, window.innerWidth - w - 8) + 'px';
+      launcher.style.top = (r.bottom + 7) + 'px';
+    });
+  });
+  document.addEventListener('click', e => {
+    if (!launcher.hidden && !launcher.contains(e.target) && !e.target.closest('.tab-add')) closeLauncher();
+  });
+  $$('.tool-item', launcher).forEach(it => it.addEventListener('click', () => {
+    toast('已在新标签打开：' + it.dataset.tool);
+    closeLauncher();
+  }));
+
+  /* ---------- workspace pills ---------- */
+  $$('.ws-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      $$('.ws-pill').forEach(p => p.classList.toggle('active', p === pill));
+      const layout = pill.dataset.layout;
+      document.body.dataset.layout = layout;
+      if (layout === 'dev') toast('已切换到「开发」工作区');
+      if (layout === 'ops') toast('已切换到「运维」工作区：SSH + 串口');
+      if (layout === 'serial') toast('已切换到「串口调试」工作区');
+    });
+  });
+
+  /* ---------- activity bar ---------- */
+  $$('.activity .act[title]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.id === 'actPalette') return;
+      $$('.activity .act').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (btn.title && btn.title !== '设置') toast('定位到：' + btn.title);
+    });
+  });
+
+  /* ---------- clock ---------- */
+  function tick() {
+    const d = new Date();
+    $('#clock').textContent = d.toTimeString().slice(0, 8);
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* ---------- demo: calculator keys ---------- */
+  $$('.key').forEach(k => k.addEventListener('click', () => {
+    const v = k.textContent.trim();
+    if (v === 'AC') { $('.calc-expr').textContent = ''; $('.calc-value').textContent = '0'; }
+    else if (v === '=') toast('计算完成');
+    else if (v === '⌫') { const el = $('.calc-value'); el.textContent = el.textContent.slice(0, -1) || '0'; }
+    else toast('按键：' + v);
+  }));
+
+  /* ---------- demo: serial send ---------- */
+  const serialInput = $('.serial-input input');
+  const sendBtn = $('.serial-input .btn-accent');
+  function sendSerial() {
+    const text = serialInput.value.trim();
+    if (!text) return;
+    const log = $('.serial-log');
+    const row = document.createElement('div');
+    row.className = 'sline stx';
+    row.innerHTML = '<span class="stime"></span><span class="sdir">→</span><span class="sdata"></span>';
+    row.querySelector('.stime').textContent = new Date().toTimeString().slice(0, 12);
+    row.querySelector('.sdata').textContent = text;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    serialInput.value = '';
+    toast('已发送：' + text);
+  }
+  if (sendBtn) {
+    sendBtn.addEventListener('click', sendSerial);
+    serialInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendSerial(); });
+  }
+
+  /* ---------- preview helpers ---------- */
+  if (new URLSearchParams(location.search).has('palette')) {
+    setTimeout(openPalette, 350);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,964 @@
+#include "ui/WorkspaceView.h"
+
+#include "core/ToolRegistry.h"
+
+#include <QApplication>
+#include <QDataStream>
+#include <QIODevice>
+#include <QMimeData>
+#include <QPainter>
+#include <QShortcut>
+#include <QSplitter>
+#include <QVBoxLayout>
+#include <QVariantAnimation>
+
+#include <functional>
+
+namespace {
+
+QRect interpolate(const QRect &from, const QRect &to, qreal t)
+{
+    QRect rect;
+    rect.setLeft(qRound(from.left() + (to.left() - from.left()) * t));
+    rect.setTop(qRound(from.top() + (to.top() - from.top()) * t));
+    rect.setRight(qRound(from.right() + (to.right() - from.right()) * t));
+    rect.setBottom(qRound(from.bottom() + (to.bottom() - from.bottom()) * t));
+    return rect;
+}
+
+void animateSizes(QSplitter *splitter, const QList<int> &start, const QList<int> &end,
+                  int duration, std::function<void()> finished = {})
+{
+    if (!splitter || start.size() != end.size())
+        return;
+
+    auto *animation = new QVariantAnimation(splitter);
+    animation->setStartValue(0.0);
+    animation->setEndValue(1.0);
+    animation->setDuration(duration);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+
+    QObject::connect(animation, &QVariantAnimation::valueChanged, splitter,
+                     [splitter, start, end](const QVariant &value) {
+                         const qreal t = value.toDouble();
+                         QList<int> sizes;
+                         sizes.reserve(start.size());
+                         for (int i = 0; i < start.size(); ++i)
+                             sizes.append(qRound(start[i] + (end[i] - start[i]) * t));
+                         splitter->setSizes(sizes);
+                     });
+
+    if (finished) {
+        QObject::connect(animation, &QVariantAnimation::finished, splitter, finished);
+    }
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+} // namespace
+
+class DropOverlay : public QWidget {
+public:
+    DropOverlay()
+        : QWidget(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
+                              | Qt::WindowTransparentForInput | Qt::NoDropShadowWindowHint)
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+    }
+
+    void showAt(const QRect &rect, const QString &label, bool center)
+    {
+        m_label = label;
+        m_center = center;
+        ++m_token;
+
+        if (!isVisible()) {
+            setGeometry(rect);
+            m_opacity = 0.0;
+            show();
+            raise();
+            update();
+            animateOpacity(1.0, 120);
+        } else {
+            animateGeometry(rect);
+            animateOpacity(1.0, 80);
+        }
+    }
+
+    void fadeOut()
+    {
+        if (!isVisible())
+            return;
+        const int token = ++m_token;
+        animateOpacity(0.0, 90, [this, token] {
+            if (token == m_token)
+                hide();
+        });
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+
+        const QRectF rect = QRectF(this->rect()).adjusted(1, 1, -1, -1);
+        const int fillAlpha = int((m_center ? 30 : 54) * m_opacity);
+        const int borderAlpha = int(215 * m_opacity);
+        const int textAlpha = int(250 * m_opacity);
+
+        painter.setPen(QPen(QColor(123, 211, 172, borderAlpha), 1.5, Qt::DashLine));
+        painter.setBrush(QColor(123, 211, 172, fillAlpha));
+        painter.drawRoundedRect(rect, 9, 9);
+
+        if (m_opacity > 0.15) {
+            QFont font = this->font();
+            font.setPixelSize(12);
+            font.setBold(true);
+            painter.setFont(font);
+            painter.setPen(QColor(206, 247, 231, textAlpha));
+            painter.drawText(this->rect(), Qt::AlignCenter, m_label);
+        }
+    }
+
+private:
+    void animateGeometry(const QRect &target)
+    {
+        if (m_geomAnimation) {
+            m_geomAnimation->stop();
+            m_geomAnimation->deleteLater();
+            m_geomAnimation = nullptr;
+        }
+
+        const QRect from = geometry();
+        if (from == target)
+            return;
+
+        auto *animation = new QVariantAnimation(this);
+        animation->setStartValue(0.0);
+        animation->setEndValue(1.0);
+        animation->setDuration(120);
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+        connect(animation, &QVariantAnimation::valueChanged, this,
+                [this, from, target](const QVariant &value) {
+                    setGeometry(interpolate(from, target, value.toDouble()));
+                });
+        connect(animation, &QVariantAnimation::finished, this, [this, animation] {
+            if (m_geomAnimation == animation)
+                m_geomAnimation = nullptr;
+            animation->deleteLater();
+        });
+        m_geomAnimation = animation;
+        animation->start();
+    }
+
+    void animateOpacity(qreal to, int duration, std::function<void()> finished = {})
+    {
+        if (m_opacityAnimation) {
+            m_opacityAnimation->stop();
+            m_opacityAnimation->deleteLater();
+            m_opacityAnimation = nullptr;
+        }
+
+        auto *animation = new QVariantAnimation(this);
+        animation->setStartValue(m_opacity);
+        animation->setEndValue(to);
+        animation->setDuration(duration);
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+        connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
+            m_opacity = value.toDouble();
+            update();
+        });
+        connect(animation, &QVariantAnimation::finished, this,
+                [this, animation, finished] {
+                    if (m_opacityAnimation == animation)
+                        m_opacityAnimation = nullptr;
+                    animation->deleteLater();
+                    if (finished)
+                        finished();
+                });
+        m_opacityAnimation = animation;
+        animation->start();
+    }
+
+    QString m_label;
+    bool m_center = false;
+    qreal m_opacity = 0.0;
+    int m_token = 0;
+    QVariantAnimation *m_geomAnimation = nullptr;
+    QVariantAnimation *m_opacityAnimation = nullptr;
+};
+
+WorkspaceView::WorkspaceView(QWidget *parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("Workspace"));
+    setAcceptDrops(true);
+
+    m_layout = new QVBoxLayout(this);
+    m_layout->setContentsMargins(0, 0, 0, 0);
+    m_layout->setSpacing(0);
+
+    m_overlay = new DropOverlay;
+
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        for (QWidget *widget = now; widget; widget = widget->parentWidget()) {
+            if (auto *pane = qobject_cast<Pane *>(widget)) {
+                setActivePane(pane);
+                break;
+            }
+        }
+    });
+
+    auto addShortcut = [this](const QKeySequence &sequence, auto handler) {
+        auto *shortcut = new QShortcut(sequence, this);
+        connect(shortcut, &QShortcut::activated, this, [this, handler] {
+            if (!isVisible())
+                return;
+            handler();
+        });
+    };
+
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+\\")), [this] {
+        splitActive(Qt::Horizontal);
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+\\")), [this] {
+        splitActive(Qt::Vertical);
+    });
+    addShortcut(QKeySequence::Close, [this] {
+        closeTabInActivePane();
+    });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+W")), [this] {
+        closeActivePane();
+    });
+}
+
+WorkspaceView::~WorkspaceView()
+{
+    delete m_overlay;
+}
+
+void WorkspaceView::paintEvent(QPaintEvent *event)
+{
+    QWidget::paintEvent(event);
+
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    const QList<Pane *> panes = findChildren<Pane *>();
+    for (Pane *pane : panes) {
+        if (!pane || !pane->isVisible())
+            continue;
+
+        const QPoint topLeft = pane->mapTo(this, QPoint(0, 0));
+        const QRectF card(topLeft, pane->size());
+        if (!card.intersects(QRectF(rect())))
+            continue;
+
+        for (int i = 7; i >= 1; --i) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(0, 0, 0, 8 + (7 - i) * 3));
+            painter.drawRoundedRect(card.adjusted(-i, -i, i, i),
+                                   11.0 + i, 11.0 + i);
+        }
+    }
+}
+
+Pane *WorkspaceView::createPane()
+{
+    auto *pane = new Pane(this, m_nextPaneId++);
+    connect(pane, &Pane::requestClose, this, &WorkspaceView::closePane);
+    connect(pane, &Pane::requestSplit, this,
+            [this](Pane *target, Qt::Orientation orientation, const QString &toolId) {
+                if (toolId == QStringLiteral("home"))
+                    splitPaneWithHomeTab(target, orientation, false);
+                else
+                    splitPaneWithTool(target, orientation, false, toolId);
+            });
+    connect(pane, &Pane::becameEmpty, this, &WorkspaceView::closePane);
+    connect(pane, &Pane::activated, this, &WorkspaceView::setActivePane);
+    connect(pane, &Pane::activeTabChanged, this, &WorkspaceView::activeToolChanged);
+    return pane;
+}
+
+WorkspaceView::Node *WorkspaceView::makePaneNode(Pane *pane)
+{
+    auto *node = new Node;
+    node->type = Node::PaneType;
+    node->pane = pane;
+    return node;
+}
+
+void WorkspaceView::openHome(QWidget *homeView)
+{
+    if (!homeView)
+        return;
+
+    const QList<Pane *> panes = findChildren<Pane *>();
+    for (Pane *pane : panes) {
+        if (pane->hasTool(QStringLiteral("home"))) {
+            setActivePane(pane);
+            pane->activateTool(QStringLiteral("home"));
+            return;
+        }
+    }
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane)
+        return;
+
+    Pane::Tab tab;
+    tab.toolId = QStringLiteral("home");
+    tab.title = QStringLiteral("全部工具");
+    tab.iconName = QStringLiteral("grid");
+    tab.view = homeView;
+    tab.wrapped = true;
+    tab.keepAlive = true;
+
+    pane->addExistingTab(tab);
+    setActivePane(pane);
+}
+
+bool WorkspaceView::isHomeActive() const
+{
+    return m_activePane && m_activePane->currentToolId() == QStringLiteral("home");
+}
+
+QString WorkspaceView::activeToolId() const
+{
+    return m_activePane ? m_activePane->currentToolId() : QString();
+}
+
+void WorkspaceView::openTool(const QString &toolId)
+{
+    if (!ToolRegistry::instance().find(toolId))
+        return;
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane)
+        return;
+
+    if (pane->hasTool(toolId)) {
+        pane->activateTool(toolId);
+        setActivePane(pane);
+        return;
+    }
+
+    addToolToPane(pane, toolId);
+}
+
+void WorkspaceView::addToolToPane(Pane *pane, const QString &toolId)
+{
+    if (!pane)
+        return;
+
+    const ToolInfo *info = ToolRegistry::instance().find(toolId);
+    if (!info)
+        return;
+
+    if (pane->hasTool(toolId)) {
+        pane->activateTool(toolId);
+        setActivePane(pane);
+        return;
+    }
+
+    QWidget *view = info->create(nullptr);
+    if (!view)
+        return;
+
+    pane->addTab(info->id, info->name, info->icon, view);
+    setActivePane(pane);
+    pane->focusCurrentView();
+}
+
+void WorkspaceView::splitActive(Qt::Orientation orientation, bool newFirst)
+{
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane)
+        return;
+
+    const QString toolId = pane->currentToolId();
+    if (toolId.isEmpty())
+        return;
+
+    if (toolId == QStringLiteral("home")) {
+        splitPaneWithHomeTab(pane, orientation, newFirst);
+        return;
+    }
+
+    splitPaneWithTool(pane, orientation, newFirst, toolId);
+}
+
+void WorkspaceView::splitPaneWithHomeTab(Pane *pane, Qt::Orientation orientation,
+                                         bool newFirst)
+{
+    if (!pane || !canSplit(pane, orientation))
+        return;
+    if (pane->currentToolId() != QStringLiteral("home") || pane->count() <= 1)
+        return;
+
+    Pane::Tab tab = pane->takeTab(pane->currentIndex());
+    if (!tab.view)
+        return;
+
+    Pane *newPane = createPane();
+    newPane->addExistingTab(tab);
+    if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
+        Pane::Tab restore = newPane->takeTab(0);
+        pane->addExistingTab(restore);
+        newPane->deleteLater();
+        return;
+    }
+
+    setActivePane(newPane);
+    newPane->focusCurrentView();
+}
+
+void WorkspaceView::splitPaneWithTool(Pane *pane, Qt::Orientation orientation, bool newFirst,
+                                      const QString &toolId)
+{
+    if (!pane || !canSplit(pane, orientation))
+        return;
+
+    const ToolInfo *info = ToolRegistry::instance().find(toolId);
+    if (!info)
+        return;
+
+    Pane *newPane = createPane();
+    QWidget *view = info->create(nullptr);
+    if (!view) {
+        newPane->deleteLater();
+        return;
+    }
+
+    newPane->addTab(info->id, info->name, info->icon, view);
+    if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
+        newPane->deleteLater();
+        return;
+    }
+
+    setActivePane(newPane);
+    newPane->focusCurrentView();
+}
+
+void WorkspaceView::splitPaneWithTab(Pane *pane, Qt::Orientation orientation, bool newFirst,
+                                     Pane::Tab tab)
+{
+    if (!pane || !canSplit(pane, orientation) || !tab.view)
+        return;
+
+    Pane *newPane = createPane();
+    newPane->addExistingTab(tab);
+    if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
+        newPane->deleteLater();
+        return;
+    }
+
+    setActivePane(newPane);
+    newPane->focusCurrentView();
+}
+
+bool WorkspaceView::canSplit(Pane *pane, Qt::Orientation orientation) const
+{
+    if (!pane)
+        return false;
+
+    int width = pane->width();
+    int height = pane->height();
+    if (width <= 0)
+        width = this->width();
+    if (height <= 0)
+        height = this->height();
+
+    if (orientation == Qt::Horizontal)
+        return width >= 220 * 2 + 7;
+    return height >= 140 * 2 + 7;
+}
+
+bool WorkspaceView::splitPaneWidget(Pane *target, Qt::Orientation orientation, bool newFirst,
+                                    Pane *newPane)
+{
+    Node *node = findNode(target);
+    if (!node || !newPane)
+        return false;
+
+    Node *newNode = makePaneNode(newPane);
+    auto *splitNode = new Node;
+    splitNode->type = Node::SplitType;
+    splitNode->orientation = orientation;
+    splitNode->first = newFirst ? newNode : node;
+    splitNode->second = newFirst ? node : newNode;
+    newNode->parent = splitNode;
+
+    Node *oldParent = node->parent;
+    splitNode->parent = oldParent;
+    node->parent = splitNode;
+
+    auto *splitter = new QSplitter(orientation);
+    splitter->setObjectName(QStringLiteral("WorkspaceSplit"));
+    splitter->setChildrenCollapsible(false);
+    splitter->setHandleWidth(7);
+    splitter->setOpaqueResize(true);
+    splitNode->splitter = splitter;
+    connect(splitter, &QSplitter::splitterMoved, this, [this] { update(); });
+
+    QWidget *oldWidget = target;
+    QWidget *newWidget = newPane;
+
+    if (oldParent) {
+        QSplitter *parentSplitter = oldParent->splitter;
+        const int index = parentSplitter->indexOf(oldWidget);
+        if (index < 0) {
+            delete splitNode;
+            delete newNode;
+            delete splitter;
+            return false;
+        }
+        parentSplitter->replaceWidget(index, splitter);
+        replaceChild(oldParent, node, splitNode);
+        parentSplitter->setStretchFactor(0, 1);
+        parentSplitter->setStretchFactor(1, 1);
+    } else {
+        m_layout->removeWidget(oldWidget);
+        m_root = splitNode;
+    }
+
+    if (newFirst) {
+        splitter->addWidget(newWidget);
+        splitter->addWidget(oldWidget);
+    } else {
+        splitter->addWidget(oldWidget);
+        splitter->addWidget(newWidget);
+    }
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 1);
+
+    if (!oldParent)
+        m_layout->addWidget(splitter);
+
+    animateSplit(splitter, newFirst);
+    return true;
+}
+
+void WorkspaceView::animateSplit(QSplitter *splitter, bool newFirst)
+{
+    if (!splitter)
+        return;
+
+    const Qt::Orientation orientation = splitter->orientation();
+    int total = orientation == Qt::Horizontal ? splitter->width() : splitter->height();
+    if (total <= 0)
+        total = orientation == Qt::Horizontal ? width() : height();
+    if (total <= 0)
+        return;
+
+    const int content = qMax(0, total - splitter->handleWidth());
+    if (content <= 0)
+        return;
+
+    const int firstSize = content / 2;
+    QList<int> start{newFirst ? 0 : content, newFirst ? content : 0};
+    QList<int> end{firstSize, content - firstSize};
+
+    QWidget *newWidget = splitter->widget(newFirst ? 0 : 1);
+    if (newWidget)
+        newWidget->setMinimumSize(0, 0);
+    splitter->setChildrenCollapsible(true);
+    splitter->setSizes(start);
+
+    animateSizes(splitter, start, end, 190, [splitter, newWidget] {
+        splitter->setChildrenCollapsible(false);
+        splitter->setStretchFactor(0, 1);
+        splitter->setStretchFactor(1, 1);
+        if (newWidget)
+            newWidget->setMinimumSize(220, 140);
+    });
+}
+
+void WorkspaceView::setActivePane(Pane *pane)
+{
+    if (!pane || pane == m_activePane)
+        return;
+
+    if (m_activePane)
+        m_activePane->setPaneActive(false);
+
+    m_activePane = pane;
+    m_activePane->setPaneActive(true);
+    emit activeToolChanged(m_activePane->currentToolId());
+}
+
+void WorkspaceView::closeTabInActivePane()
+{
+    if (!m_activePane)
+        return;
+    m_activePane->closeTab(m_activePane->currentIndex());
+}
+
+void WorkspaceView::closeActivePane()
+{
+    if (m_activePane)
+        closePane(m_activePane);
+}
+
+void WorkspaceView::closePane(Pane *pane)
+{
+    if (!pane || m_closingPanes.contains(pane))
+        return;
+
+    Node *node = findNode(pane);
+    if (!node)
+        return;
+
+    Node *parent = node->parent;
+    if (!parent || !parent->splitter) {
+        closePaneNow(pane);
+        return;
+    }
+
+    QSplitter *splitter = parent->splitter;
+    const QList<int> sizes = splitter->sizes();
+    if (sizes.size() != 2 || sizes[0] + sizes[1] <= 0) {
+        closePaneNow(pane);
+        return;
+    }
+
+    m_closingPanes.insert(pane);
+    pane->setEnabled(false);
+    animateCollapse(parent, node, pane);
+}
+
+void WorkspaceView::animateCollapse(Node *parent, Node *node, Pane *pane)
+{
+    QSplitter *splitter = parent->splitter;
+    if (!splitter) {
+        m_closingPanes.remove(pane);
+        closePaneNow(pane);
+        return;
+    }
+
+    const QList<int> sizes = splitter->sizes();
+    if (sizes.size() != 2) {
+        m_closingPanes.remove(pane);
+        closePaneNow(pane);
+        return;
+    }
+
+    const int index = parent->first == node ? 0 : 1;
+    QList<int> end = sizes;
+    end[index] = 0;
+    end[1 - index] = sizes[0] + sizes[1];
+
+    pane->setMinimumSize(0, 0);
+    splitter->setChildrenCollapsible(true);
+
+    animateSizes(splitter, sizes, end, 180, [this, pane] {
+        m_closingPanes.remove(pane);
+        closePaneNow(pane);
+    });
+}
+
+void WorkspaceView::closePaneNow(Pane *pane)
+{
+    Node *node = findNode(pane);
+    if (!node)
+        return;
+
+    pane->detachKeepAliveTabs();
+
+    Node *parent = node->parent;
+    if (!parent) {
+        const bool wasActive = m_activePane == pane;
+        if (wasActive)
+            m_activePane = nullptr;
+
+        m_layout->removeWidget(pane);
+        pane->hide();
+        pane->deleteLater();
+        delete node;
+        m_root = nullptr;
+        m_previewPane = nullptr;
+        if (wasActive)
+            emit activeToolChanged(QString());
+        emit empty();
+        return;
+    }
+
+    Node *sibling = parent->first == node ? parent->second : parent->first;
+    Node *grand = parent->parent;
+    QWidget *siblingWidget = sibling->type == Node::PaneType
+        ? static_cast<QWidget *>(sibling->pane)
+        : static_cast<QWidget *>(sibling->splitter);
+    QSplitter *parentSplitter = parent->splitter;
+
+    siblingWidget->setParent(nullptr);
+
+    if (grand && grand->splitter) {
+        const int index = grand->splitter->indexOf(parentSplitter);
+        if (index >= 0)
+            grand->splitter->replaceWidget(index, siblingWidget);
+        grand->splitter->setStretchFactor(0, 1);
+        grand->splitter->setStretchFactor(1, 1);
+        replaceChild(grand, parent, sibling);
+        sibling->parent = grand;
+    } else {
+        m_layout->removeWidget(parentSplitter);
+        m_root = sibling;
+        sibling->parent = nullptr;
+        m_layout->addWidget(siblingWidget);
+    }
+
+    if (m_activePane == pane) {
+        m_activePane = findFirstPane(sibling);
+        if (m_activePane) {
+            m_activePane->setPaneActive(true);
+            emit activeToolChanged(m_activePane->currentToolId());
+        }
+    }
+
+    pane->setParent(nullptr);
+    pane->hide();
+    pane->deleteLater();
+
+    parentSplitter->hide();
+    parentSplitter->deleteLater();
+
+    delete parent;
+    delete node;
+}
+
+WorkspaceView::Node *WorkspaceView::findNode(Pane *pane) const
+{
+    return findNodeRec(m_root, pane);
+}
+
+WorkspaceView::Node *WorkspaceView::findNodeRec(Node *node, Pane *pane) const
+{
+    if (!node)
+        return nullptr;
+    if (node->type == Node::PaneType)
+        return node->pane == pane ? node : nullptr;
+
+    if (Node *found = findNodeRec(node->first, pane))
+        return found;
+    return findNodeRec(node->second, pane);
+}
+
+Pane *WorkspaceView::findFirstPane(Node *node) const
+{
+    if (!node)
+        return nullptr;
+    if (node->type == Node::PaneType)
+        return node->pane;
+    if (Pane *pane = findFirstPane(node->first))
+        return pane;
+    return findFirstPane(node->second);
+}
+
+Pane *WorkspaceView::findPaneById(quint64 id) const
+{
+    return findPaneByIdRec(m_root, id);
+}
+
+Pane *WorkspaceView::findPaneByIdRec(Node *node, quint64 id) const
+{
+    if (!node)
+        return nullptr;
+    if (node->type == Node::PaneType)
+        return node->pane && node->pane->id() == id ? node->pane : nullptr;
+
+    if (Pane *pane = findPaneByIdRec(node->first, id))
+        return pane;
+    return findPaneByIdRec(node->second, id);
+}
+
+void WorkspaceView::replaceChild(Node *parent, Node *oldChild, Node *newChild)
+{
+    if (!parent)
+        return;
+    if (parent->first == oldChild)
+        parent->first = newChild;
+    else if (parent->second == oldChild)
+        parent->second = newChild;
+    newChild->parent = parent;
+}
+
+QWidget *WorkspaceView::rootWidget() const
+{
+    if (!m_root)
+        return nullptr;
+    return m_root->type == Node::PaneType ? static_cast<QWidget *>(m_root->pane)
+                                         : static_cast<QWidget *>(m_root->splitter);
+}
+
+WorkspaceView::Zone WorkspaceView::zoneAt(const QPoint &pos, const QSize &size)
+{
+    const int width = size.width();
+    const int height = size.height();
+    if (width <= 0 || height <= 0)
+        return Zone::Center;
+
+    const int marginX = qMax(24, width / 4);
+    const int marginY = qMax(24, height / 4);
+    if (pos.x() >= marginX && pos.x() <= width - marginX && pos.y() >= marginY
+        && pos.y() <= height - marginY) {
+        return Zone::Center;
+    }
+
+    const int left = pos.x();
+    const int right = width - pos.x();
+    const int top = pos.y();
+    const int bottom = height - pos.y();
+    const int minDistance = qMin(qMin(left, right), qMin(top, bottom));
+
+    if (minDistance == left)
+        return Zone::Left;
+    if (minDistance == right)
+        return Zone::Right;
+    if (minDistance == top)
+        return Zone::Top;
+    return Zone::Bottom;
+}
+
+void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos)
+{
+    if (!target)
+        return;
+
+    const Zone zone = zoneAt(pos, target->size());
+    if (zone == Zone::None)
+        return;
+
+    if (m_previewPane == target && m_previewZone == zone && m_overlay->isVisible())
+        return;
+
+    const int width = target->width();
+    const int height = target->height();
+    QRect local;
+    QString label;
+
+    switch (zone) {
+    case Zone::Left:
+        local = QRect(0, 0, width / 2, height);
+        label = QStringLiteral("左侧分屏");
+        break;
+    case Zone::Right:
+        local = QRect(width / 2, 0, width - width / 2, height);
+        label = QStringLiteral("右侧分屏");
+        break;
+    case Zone::Top:
+        local = QRect(0, 0, width, height / 2);
+        label = QStringLiteral("上方分屏");
+        break;
+    case Zone::Bottom:
+        local = QRect(0, height / 2, width, height - height / 2);
+        label = QStringLiteral("下方分屏");
+        break;
+    default:
+        local = QRect(0, 0, width, height);
+        label = QStringLiteral("合并为标签");
+        break;
+    }
+
+    m_previewPane = target;
+    m_previewZone = zone;
+
+    const QPoint globalTopLeft = target->mapToGlobal(local.topLeft());
+    const QRect globalRect(globalTopLeft, local.size());
+    m_overlay->showAt(globalRect.adjusted(-1, -1, 1, 1), label, zone == Zone::Center);
+}
+
+void WorkspaceView::hideDropPreview(Pane *target)
+{
+    if (target && m_previewPane && target != m_previewPane)
+        return;
+    if (m_overlay)
+        m_overlay->fadeOut();
+    m_previewPane = nullptr;
+    m_previewZone = Zone::None;
+}
+
+void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData *mime)
+{
+    if (!target || !mime || !mime->hasFormat(QString::fromLatin1(kTabMimeType)))
+        return;
+
+    QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
+    QDataStream stream(&payload, QIODevice::ReadOnly);
+    quint64 sourceId = 0;
+    qint32 index = -1;
+    QString toolId;
+    stream >> sourceId >> index >> toolId;
+
+    Pane *source = findPaneById(sourceId);
+    if (!source || !target)
+        return;
+
+    const Zone zone = zoneAt(pos, target->size());
+    if (zone == Zone::None)
+        return;
+
+    const bool samePane = source == target;
+    if (samePane) {
+        // Dropping onto the center of the same pane is a no-op.
+        if (zone == Zone::Center)
+            return;
+    }
+
+    const Qt::Orientation orientation =
+        (zone == Zone::Left || zone == Zone::Right) ? Qt::Horizontal : Qt::Vertical;
+    if (zone != Zone::Center && !canSplit(target, orientation))
+        return;
+
+    if (samePane && source->count() <= 1) {
+        // Keep the sourced tab in place and open a second view of the same tool.
+        // The home tab is unique, so it cannot be duplicated this way.
+        if (toolId.isEmpty() || toolId == QStringLiteral("home"))
+            return;
+        splitPaneWithTool(target, orientation, zone == Zone::Left || zone == Zone::Top, toolId);
+        return;
+    }
+
+    Pane::Tab tab = source->takeTab(index);
+    if (!tab.view)
+        return;
+
+    if (zone == Zone::Center) {
+        target->addExistingTab(tab);
+        setActivePane(target);
+        target->focusCurrentView();
+    } else {
+        Pane *newPane = createPane();
+        newPane->addExistingTab(tab);
+        if (!splitPaneWidget(target, orientation, zone == Zone::Left || zone == Zone::Top, newPane)) {
+            Pane::Tab restore = newPane->takeTab(0);
+            source->addExistingTab(restore);
+            newPane->deleteLater();
+        } else {
+            setActivePane(newPane);
+            newPane->focusCurrentView();
+        }
+    }
+
+    if (!samePane && source->isEmpty())
+        closePane(source);
+}
+
+void WorkspaceView::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+}

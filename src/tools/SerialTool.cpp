@@ -1,0 +1,524 @@
+#include "tools/SerialTool.h"
+
+#include "core/ToolRegistry.h"
+#include "ui/SvgButton.h"
+#include "ui/TerminalWidget.h"
+#include "ui/ToolScaffold.h"
+#include "ui/UiKit.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateTime>
+#include <QFile>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QSerialPort>
+#include <QSerialPortInfo>
+#include <QSettings>
+#include <QStackedWidget>
+#include <QTextCodec>
+#include <QTextDecoder>
+#include <QTimer>
+#include <QVBoxLayout>
+
+namespace {
+
+QString bytesText(qint64 bytes)
+{
+    if (bytes < 1024)
+        return QStringLiteral("%1 B").arg(bytes);
+    return QStringLiteral("%1 KB").arg(QString::number(bytes / 1024.0, 'f', 1));
+}
+
+QTextCodec *serialCodec(const QString &name)
+{
+    QTextCodec *codec = QTextCodec::codecForName(name.toLatin1());
+    if (!codec && name.compare(QStringLiteral("GBK"), Qt::CaseInsensitive) == 0)
+        codec = QTextCodec::codecForName("GB18030");
+    if (!codec)
+        codec = QTextCodec::codecForName("UTF-8");
+    return codec;
+}
+
+} // namespace
+
+SerialTool::SerialTool(QWidget *parent)
+    : QWidget(parent)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_scaffold = new ToolScaffold(this);
+    layout->addWidget(m_scaffold);
+
+    auto *toolbar = m_scaffold->toolbar();
+
+    m_modeCombo = new QComboBox(this);
+    m_modeCombo->setObjectName(QStringLiteral("ToolCombo"));
+    m_modeCombo->addItem(QStringLiteral("日志"), QStringLiteral("log"));
+    m_modeCombo->addItem(QStringLiteral("终端"), QStringLiteral("term"));
+    m_modeCombo->setFixedWidth(74);
+    toolbar->addWidget(m_modeCombo);
+
+    m_portCombo = new QComboBox(this);
+    m_portCombo->setObjectName(QStringLiteral("ToolCombo"));
+    m_portCombo->setMinimumWidth(150);
+    toolbar->addWidget(m_portCombo);
+
+    auto *refresh = UiKit::iconButton(QStringLiteral("refresh"), QStringLiteral("刷新串口"), this);
+    toolbar->addWidget(refresh);
+
+    m_baudCombo = new QComboBox(this);
+    m_baudCombo->setObjectName(QStringLiteral("ToolCombo"));
+    m_baudCombo->setEditable(true);
+    m_baudCombo->setFixedWidth(94);
+    for (const QString &baud : {QStringLiteral("9600"), QStringLiteral("19200"),
+                                QStringLiteral("38400"), QStringLiteral("57600"),
+                                QStringLiteral("115200"), QStringLiteral("230400"),
+                                QStringLiteral("460800"), QStringLiteral("921600"),
+                                QStringLiteral("1500000")}) {
+        m_baudCombo->addItem(baud);
+    }
+    m_baudCombo->setCurrentText(QStringLiteral("115200"));
+    toolbar->addWidget(m_baudCombo);
+
+    m_encodingCombo = new QComboBox(this);
+    m_encodingCombo->setObjectName(QStringLiteral("ToolCombo"));
+    m_encodingCombo->addItem(QStringLiteral("UTF-8"), QStringLiteral("UTF-8"));
+    m_encodingCombo->addItem(QStringLiteral("GBK"), QStringLiteral("GBK"));
+    m_encodingCombo->setFixedWidth(78);
+    toolbar->addWidget(m_encodingCombo);
+
+    m_connectButton = new QPushButton(QStringLiteral("连接"), this);
+    m_connectButton->setObjectName(QStringLiteral("ToolButton"));
+    m_connectButton->setCursor(Qt::PointingHandCursor);
+    m_connectButton->setFixedHeight(26);
+    toolbar->addWidget(m_connectButton);
+
+    auto *resetButton = UiKit::iconButton(QStringLiteral("zap"),
+                                          QStringLiteral("DTR/RTS 复位"), this);
+    toolbar->addWidget(resetButton);
+
+    m_timestamp = new QCheckBox(QStringLiteral("时间"), this);
+    m_timestamp->setChecked(true);
+    toolbar->addWidget(m_timestamp);
+
+    m_hex = new QCheckBox(QStringLiteral("HEX"), this);
+    toolbar->addWidget(m_hex);
+
+    toolbar->addStretch(1);
+
+    m_pauseButton = UiKit::iconButton(QStringLiteral("pause"),
+                                      QStringLiteral("暂停显示（后台继续接收）"), this);
+    m_pauseButton->setCheckable(true);
+    auto *clear = UiKit::iconButton(QStringLiteral("trash"), QStringLiteral("清空"), this);
+    auto *save = UiKit::iconButton(QStringLiteral("save"), QStringLiteral("保存日志"), this);
+    toolbar->addWidget(m_pauseButton);
+    toolbar->addWidget(clear);
+    toolbar->addWidget(save);
+
+    m_views = new QStackedWidget(this);
+    m_logPage = new QWidget(this);
+    auto *logLayout = new QVBoxLayout(m_logPage);
+    logLayout->setContentsMargins(0, 0, 0, 0);
+    logLayout->setSpacing(6);
+
+    m_log = new QPlainTextEdit(m_logPage);
+    m_log->setObjectName(QStringLiteral("SerialLog"));
+    m_log->setReadOnly(true);
+    m_log->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    m_log->setMaximumBlockCount(8000);
+    m_log->setPlaceholderText(QStringLiteral("串口日志会显示在这里"));
+    logLayout->addWidget(m_log, 1);
+
+    m_sendRow = new QWidget(m_logPage);
+    auto *sendRow = new QHBoxLayout(m_sendRow);
+    sendRow->setContentsMargins(0, 0, 0, 0);
+    sendRow->setSpacing(6);
+
+    m_sendEdit = new QLineEdit(m_sendRow);
+    m_sendEdit->setObjectName(QStringLiteral("SerialSend"));
+    m_sendEdit->setPlaceholderText(QStringLiteral("发送数据…"));
+    sendRow->addWidget(m_sendEdit, 1);
+
+    m_lineEndingCombo = new QComboBox(m_sendRow);
+    m_lineEndingCombo->setObjectName(QStringLiteral("ToolCombo"));
+    m_lineEndingCombo->addItem(QStringLiteral("CRLF"), QStringLiteral("\r\n"));
+    m_lineEndingCombo->addItem(QStringLiteral("LF"), QStringLiteral("\n"));
+    m_lineEndingCombo->addItem(QStringLiteral("CR"), QStringLiteral("\r"));
+    m_lineEndingCombo->addItem(QStringLiteral("无"), QString());
+    m_lineEndingCombo->setFixedWidth(74);
+    sendRow->addWidget(m_lineEndingCombo);
+
+    auto *sendButton = new QPushButton(QStringLiteral("发送"), m_sendRow);
+    sendButton->setObjectName(QStringLiteral("Primary"));
+    sendButton->setCursor(Qt::PointingHandCursor);
+    sendButton->setFixedHeight(26);
+    sendRow->addWidget(sendButton);
+
+    logLayout->addWidget(m_sendRow);
+    m_views->addWidget(m_logPage);
+
+    m_terminal = new TerminalWidget(m_views);
+    m_terminal->setFixedGrid(80, 24);
+    m_terminal->setQuoteStyle(TerminalWidget::QuoteStyle::Posix);
+    m_terminal->setPathDropsEnabled(false);
+    m_views->addWidget(m_terminal);
+
+    m_scaffold->content()->addWidget(m_views, 1);
+
+    m_port = new QSerialPort(this);
+    connect(m_port, &QSerialPort::readyRead, this, &SerialTool::readData);
+    connect(m_port, &QSerialPort::errorOccurred, this, [this](QSerialPort::SerialPortError error) {
+        if (error == QSerialPort::NoError)
+            return;
+        m_scaffold->setFooterText(QStringLiteral("串口错误：%1").arg(m_port->errorString()));
+        if (error == QSerialPort::ResourceError || error == QSerialPort::DeviceNotFoundError)
+            closePort();
+    });
+
+    connect(refresh, &SvgButton::clicked, this, &SerialTool::refreshPorts);
+    connect(m_connectButton, &QPushButton::clicked, this, &SerialTool::toggleConnection);
+    connect(resetButton, &SvgButton::clicked, this, &SerialTool::resetDevice);
+    connect(m_pauseButton, &SvgButton::clicked, this, &SerialTool::togglePause);
+    connect(clear, &SvgButton::clicked, this, &SerialTool::clearLog);
+    connect(save, &SvgButton::clicked, this, &SerialTool::saveLog);
+    connect(sendButton, &QPushButton::clicked, this, &SerialTool::sendData);
+    connect(m_sendEdit, &QLineEdit::returnPressed, this, &SerialTool::sendData);
+    connect(m_hex, &QCheckBox::toggled, this, [this] {
+        m_log->clear();
+        resetDecoders();
+    });
+    connect(m_timestamp, &QCheckBox::toggled, this, [this] { m_log->clear(); });
+    connect(m_encodingCombo, &QComboBox::currentIndexChanged, this, [this] {
+        QSettings settings;
+        settings.setValue(QStringLiteral("serial/encoding"),
+                          m_encodingCombo->currentData().toString());
+        resetDecoders();
+        updateStatus();
+    });
+    connect(m_modeCombo, &QComboBox::currentIndexChanged, this, [this] {
+        const bool terminal = m_modeCombo->currentData().toString() == QStringLiteral("term");
+        m_views->setCurrentWidget(terminal ? static_cast<QWidget *>(m_terminal) : m_logPage);
+        m_sendRow->setVisible(!terminal);
+        m_timestamp->setEnabled(!terminal);
+        m_hex->setEnabled(!terminal);
+        if (terminal)
+            m_terminal->setFocus();
+        updateStatus();
+    });
+    connect(m_terminal, &TerminalWidget::input, this, [this](const QByteArray &data) {
+        if (!m_port->isOpen())
+            return;
+        const qint64 written = m_port->write(data);
+        if (written > 0) {
+            m_txBytes += written;
+            updateStatus();
+        }
+    });
+
+    if (qEnvironmentVariable("MYTOOL_SERIAL_MODE") == QStringLiteral("term"))
+        m_modeCombo->setCurrentIndex(1);
+
+    QSettings settings;
+    const int encodingIndex = m_encodingCombo->findData(
+        settings.value(QStringLiteral("serial/encoding"), QStringLiteral("UTF-8")).toString());
+    if (encodingIndex >= 0)
+        m_encodingCombo->setCurrentIndex(encodingIndex);
+    resetDecoders();
+
+    refreshPorts();
+    updateStatus();
+
+    const QString testFeed = qEnvironmentVariable("MYTOOL_SERIAL_FEED_HEX");
+    if (!testFeed.isEmpty()) {
+        const QByteArray feed = QByteArray::fromHex(testFeed.toLatin1());
+        QTimer::singleShot(350, this, [this, feed] { processIncoming(feed); });
+    }
+}
+
+SerialTool::~SerialTool()
+{
+    if (m_port && m_port->isOpen())
+        m_port->close();
+    delete m_terminalDecoder;
+    delete m_logDecoder;
+}
+
+void SerialTool::refreshPorts()
+{
+    const QString current = m_portCombo->currentData().toString();
+    m_portCombo->clear();
+
+    for (const QSerialPortInfo &info : QSerialPortInfo::availablePorts()) {
+        QString label = info.portName();
+        if (!info.description().isEmpty())
+            label += QStringLiteral(" · ") + info.description();
+        m_portCombo->addItem(label, info.portName());
+    }
+
+    if (m_portCombo->count() == 0)
+        m_portCombo->addItem(QStringLiteral("无可用串口"), QString());
+    else if (!current.isEmpty()) {
+        const int index = m_portCombo->findData(current);
+        if (index >= 0)
+            m_portCombo->setCurrentIndex(index);
+    }
+
+    m_connectButton->setEnabled(m_portCombo->count() > 0
+                                && !m_portCombo->currentData().toString().isEmpty());
+}
+
+void SerialTool::toggleConnection()
+{
+    if (m_port->isOpen()) {
+        closePort();
+        return;
+    }
+
+    const QString portName = m_portCombo->currentData().toString();
+    if (portName.isEmpty()) {
+        m_scaffold->setFooterText(QStringLiteral("没有选择串口"));
+        return;
+    }
+
+    bool ok = false;
+    const int baud = m_baudCombo->currentText().toInt(&ok);
+    if (!ok || baud <= 0) {
+        m_scaffold->setFooterText(QStringLiteral("波特率无效"));
+        return;
+    }
+
+    m_port->setPortName(portName);
+    m_port->setBaudRate(baud);
+    m_port->setDataBits(QSerialPort::Data8);
+    m_port->setParity(QSerialPort::NoParity);
+    m_port->setStopBits(QSerialPort::OneStop);
+    m_port->setFlowControl(QSerialPort::NoFlowControl);
+
+    if (!m_port->open(QIODevice::ReadWrite)) {
+        QMessageBox::warning(this, QStringLiteral("打开串口失败"), m_port->errorString());
+        updateStatus();
+        return;
+    }
+
+    m_connectButton->setText(QStringLiteral("断开"));
+    m_portCombo->setEnabled(false);
+    m_baudCombo->setEnabled(false);
+    m_scaffold->setFooterText(QStringLiteral("已连接 %1 · %2 8-N-1")
+                                  .arg(m_port->portName())
+                                  .arg(m_port->baudRate()));
+    updateStatus();
+}
+
+void SerialTool::closePort()
+{
+    if (!m_port->isOpen())
+        return;
+    m_port->close();
+    m_connectButton->setText(QStringLiteral("连接"));
+    m_portCombo->setEnabled(true);
+    m_baudCombo->setEnabled(true);
+    updateStatus();
+}
+
+void SerialTool::readData()
+{
+    processIncoming(m_port->readAll());
+}
+
+void SerialTool::processIncoming(const QByteArray &data)
+{
+    if (data.isEmpty())
+        return;
+
+    m_rxBytes += data.size();
+
+    const QString encoding = m_encodingCombo
+        ? m_encodingCombo->currentData().toString()
+        : QStringLiteral("UTF-8");
+    if (encoding == QStringLiteral("UTF-8")) {
+        m_terminal->feed(data);
+    } else if (m_terminalDecoder) {
+        m_terminal->feed(m_terminalDecoder->toUnicode(data).toUtf8());
+    } else {
+        m_terminal->feed(data);
+    }
+
+    if (m_paused) {
+        if (m_pending.size() < 1024 * 1024)
+            m_pending.append(data);
+    } else {
+        appendIncoming(data);
+    }
+    updateStatus();
+}
+
+void SerialTool::appendIncoming(const QByteArray &data)
+{
+    if (data.isEmpty())
+        return;
+
+    QString text;
+    if (m_hex->isChecked()) {
+        text = QString::fromLatin1(data.toHex(' ')).toUpper();
+    } else {
+        text = m_logDecoder ? m_logDecoder->toUnicode(data) : QString::fromUtf8(data);
+        text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+        text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+        if (text.endsWith(QLatin1Char('\n')))
+            text.chop(1);
+    }
+
+    QString prefix;
+    if (m_timestamp->isChecked())
+        prefix = QStringLiteral("[%1] ").arg(QDateTime::currentDateTime().toString(
+            QStringLiteral("HH:mm:ss.zzz")));
+
+    appendLine(prefix + QStringLiteral("← ") + text);
+}
+
+void SerialTool::appendLine(const QString &text)
+{
+    QScrollBar *scroll = m_log->verticalScrollBar();
+    const bool atBottom = scroll->value() >= scroll->maximum() - 4;
+    m_log->appendPlainText(text);
+    if (atBottom)
+        scroll->setValue(scroll->maximum());
+}
+
+void SerialTool::sendData()
+{
+    if (!m_port->isOpen()) {
+        m_scaffold->setFooterText(QStringLiteral("串口未连接"));
+        return;
+    }
+
+    const QString text = m_sendEdit->text();
+    if (text.isEmpty())
+        return;
+
+    QString lineEnding = m_lineEndingCombo->currentData().toString();
+    const QString encoding = m_encodingCombo
+        ? m_encodingCombo->currentData().toString()
+        : QStringLiteral("UTF-8");
+    QTextCodec *codec = serialCodec(encoding);
+    QByteArray payload = codec ? codec->fromUnicode(text) : text.toUtf8();
+    payload += lineEnding.toUtf8();
+    const qint64 written = m_port->write(payload);
+    if (written < 0) {
+        m_scaffold->setFooterText(QStringLiteral("发送失败：%1").arg(m_port->errorString()));
+        return;
+    }
+
+    m_txBytes += written;
+    appendLine(QStringLiteral("→ ") + text);
+    updateStatus();
+}
+
+void SerialTool::clearLog()
+{
+    m_log->clear();
+}
+
+void SerialTool::saveLog()
+{
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("保存串口日志"),
+        QStringLiteral("serial-%1.log").arg(QDateTime::currentDateTime().toString(
+            QStringLiteral("yyyyMMdd-HHmmss"))),
+        QStringLiteral("日志文件 (*.log *.txt);;所有文件 (*.*)"));
+    if (path.isEmpty())
+        return;
+
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QMessageBox::warning(this, QStringLiteral("保存失败"), file.errorString());
+        return;
+    }
+    file.write(m_log->toPlainText().toUtf8());
+    m_scaffold->setFooterText(QStringLiteral("日志已保存到 %1").arg(path));
+}
+
+void SerialTool::resetDevice()
+{
+    if (!m_port->isOpen())
+        return;
+    m_port->setDataTerminalReady(false);
+    m_port->setRequestToSend(false);
+    QTimer::singleShot(80, this, [this] {
+        if (!m_port->isOpen())
+            return;
+        m_port->setDataTerminalReady(true);
+        m_port->setRequestToSend(true);
+    });
+    appendLine(QStringLiteral("— DTR/RTS 复位脉冲 —"));
+}
+
+void SerialTool::togglePause()
+{
+    m_paused = !m_paused;
+    m_pauseButton->setChecked(m_paused);
+    if (!m_paused) {
+        if (!m_pending.isEmpty()) {
+            appendIncoming(m_pending);
+            m_pending.clear();
+        }
+        appendLine(QStringLiteral("— 已恢复接收 —"));
+    } else {
+        appendLine(QStringLiteral("— 已暂停显示，后台继续接收 —"));
+    }
+}
+
+void SerialTool::resetDecoders()
+{
+    delete m_terminalDecoder;
+    m_terminalDecoder = nullptr;
+    delete m_logDecoder;
+    m_logDecoder = nullptr;
+
+    const QString encoding = m_encodingCombo
+        ? m_encodingCombo->currentData().toString()
+        : QStringLiteral("UTF-8");
+    QTextCodec *codec = serialCodec(encoding);
+    if (codec) {
+        m_terminalDecoder = codec->makeDecoder();
+        m_logDecoder = codec->makeDecoder();
+    }
+}
+
+void SerialTool::updateStatus()
+{
+    if (!m_scaffold)
+        return;
+
+    const QString state = m_port->isOpen()
+        ? QStringLiteral("已连接 %1 · %2 8-N-1").arg(m_port->portName()).arg(m_port->baudRate())
+        : QStringLiteral("未连接");
+    const QString mode = m_modeCombo && m_modeCombo->currentData().toString() == QStringLiteral("term")
+        ? QStringLiteral("终端")
+        : QStringLiteral("日志");
+    m_scaffold->setFooterText(QStringLiteral("%1 · %2 · RX %3 · TX %4")
+                                  .arg(state, mode, bytesText(m_rxBytes), bytesText(m_txBytes)));
+}
+
+ToolInfo makeSerialTool()
+{
+    ToolInfo info;
+    info.id = QStringLiteral("serial");
+    info.name = QStringLiteral("串口工具");
+    info.description = QStringLiteral("串口日志、HEX、时间戳、UTF-8/GBK 与发送");
+    info.category = QStringLiteral("硬件");
+    info.badge = QStringLiteral("COM");
+    info.icon = QStringLiteral("usb");
+    info.scrollable = false;
+    info.create = [](QWidget *parent) -> QWidget * { return new SerialTool(parent); };
+    return info;
+}

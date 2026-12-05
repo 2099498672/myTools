@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyTool · 串口工具双模式</title>
+<style>
+  :root{
+    --bg:#0b0d0f;
+    --panel:#14171a;
+    --raised:#1d2225;
+    --border:rgba(255,255,255,.065);
+    --border-strong:rgba(255,255,255,.12);
+    --text:#e7ecea;
+    --muted:#8b948f;
+    --faint:#5c6561;
+    --accent:#7bd3ac;
+    --accent-dim:rgba(123,211,172,.10);
+    --blue:#7fb2f0;
+    --purple:#c3a6ff;
+    --amber:#e3b341;
+    --red:#e06a6a;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+    --ui:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:var(--ui);color:var(--text);font-size:13px;overflow:hidden;
+    background:radial-gradient(1100px 560px at 8% -12%,rgba(123,211,172,.055),transparent 60%),
+      radial-gradient(900px 500px at 100% -10%,rgba(127,178,240,.05),transparent 55%),var(--bg);
+    -webkit-font-smoothing:antialiased}
+  button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  ::selection{background:rgba(123,211,172,.25)}
+  .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-track{background:transparent}
+  kbd{font-family:var(--ui);font-size:10px;color:var(--muted);background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:1px 4px}
+
+  .app{display:flex;flex-direction:column;height:100vh}
+  .titlebar{height:42px;flex:0 0 42px;display:flex;align-items:center;gap:16px;padding:0 8px 0 14px;
+    border-bottom:1px solid var(--border);background:rgba(11,13,15,.72);backdrop-filter:blur(14px);user-select:none}
+  .brand{display:flex;align-items:center;gap:9px}
+  .logo{width:22px;height:22px;color:#dfe6e3}
+  .brand-name{font-size:13.5px;font-weight:600}
+  .brand-sub{font-size:11px;color:var(--faint);padding-left:9px;border-left:1px solid var(--border)}
+  .workspaces{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid var(--border)}
+  .ws-pill{height:24px;padding:0 11px;border-radius:6px;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .ws-pill.active{background:rgba(255,255,255,.075);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .ws-pill.active::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(123,211,172,.6)}
+  .titlebar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .cmd-hint{height:26px;display:flex;align-items:center;gap:10px;padding:0 7px 0 10px;border-radius:7px;
+    border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--faint);font-size:11.5px}
+  .win-controls{display:flex;height:42px}
+  .win-btn{width:44px;display:grid;place-items:center;color:var(--muted)}
+  .win-btn:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .win-btn.close:hover{background:#c42b1c;color:#fff}
+  .win-btn .ic{width:13px;height:13px;stroke-width:1.4}
+
+  .body{flex:1;min-height:0;display:flex}
+  .activity{width:52px;flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:8px 0;border-right:1px solid var(--border);background:rgba(255,255,255,.012)}
+  .act{position:relative;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--faint)}
+  .act .ic{width:18px;height:18px}
+  .act:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .act.active{color:var(--accent);background:var(--accent-dim)}
+  .act.active::before{content:"";position:absolute;left:-8px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+  .act-spacer{flex:1}
+  .act-sep{width:24px;height:1px;background:var(--border);margin:6px 0}
+  .avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#39413d,#202623);
+    border:1px solid var(--border-strong);display:grid;place-items:center;font-size:10px;color:var(--muted)}
+
+  .workspace{flex:1;min-width:0;display:flex;gap:7px;padding:8px}
+  .pane{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,#15181b 0%,#121517 100%);border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.025)}
+  .pane-head{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:6px;padding:0 7px;
+    border-bottom:1px solid var(--border);background:rgba(255,255,255,.014);user-select:none}
+  .tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+  .tab{height:27px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:6px;color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .tab .ic{width:13px;height:13px}
+  .tab:hover{background:rgba(255,255,255,.045);color:var(--text)}
+  .tab.active{background:var(--raised);color:#f1f6f3;box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
+  .tab.active .ic{color:var(--accent)}
+  .tab-add{width:23px;height:23px;border-radius:5px;display:grid;place-items:center;color:var(--faint)}
+  .tab-add:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .tab-add .ic{width:13px;height:13px}
+  .head-actions{margin-left:auto;display:flex;align-items:center;gap:1px}
+  .icon-btn{width:24px;height:24px;border-radius:5px;display:grid;place-items:center;color:var(--faint)}
+  .icon-btn:hover{background:rgba(255,255,255,.05);color:var(--text)}
+  .icon-btn .ic{width:14px;height:14px}
+  .pane-body{flex:1;min-height:0;display:flex;flex-direction:column}
+
+  /* serial toolbar */
+  .serial-bar{height:40px;flex:0 0 40px;display:flex;align-items:center;gap:5px;padding:0 8px;border-bottom:1px solid var(--border)}
+  .chip{display:flex;align-items:center;gap:5px;height:22px;padding:0 7px;border-radius:5px;background:rgba(255,255,255,.035);
+    border:1px solid var(--border);color:var(--muted);font-size:10.5px;white-space:nowrap}
+  .chip.port{color:#dbe3df;border-color:rgba(123,211,172,.22);background:var(--accent-dim)}
+  .chip .ic{width:11px;height:11px;color:var(--faint)}
+  .live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(123,211,172,.5);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,211,172,.45)}70%{box-shadow:0 0 0 5px rgba(123,211,172,0)}100%{box-shadow:0 0 0 0 rgba(123,211,172,0)}}
+  .seg{display:flex;margin-left:4px;padding:2px;border-radius:7px;background:rgba(0,0,0,.28);border:1px solid var(--border)}
+  .seg button{height:20px;padding:0 10px;border-radius:5px;font-size:10.5px;color:var(--faint)}
+  .seg button:hover{color:var(--text)}
+  .seg button.active{background:rgba(255,255,255,.085);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .seg button.active[data-mode="log"]{color:var(--accent)}
+  .spacer{flex:1}
+  .tool-btn{height:24px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:5px;
+    border:1px solid transparent;color:var(--faint);font-size:10.5px;white-space:nowrap}
+  .tool-btn:hover{background:rgba(255,255,255,.05);border-color:var(--border);color:var(--text)}
+  .tool-btn.on{color:var(--accent);background:var(--accent-dim);border-color:rgba(123,211,172,.18)}
+  .tool-btn .ic{width:13px;height:13px}
+  .tool-btn.pause.on{color:var(--amber);background:rgba(227,179,65,.10);border-color:rgba(227,179,65,.22)}
+
+  .pane.mode-term .log-only{display:none!important}
+  .pane.mode-log .term-only{display:none!important}
+
+  /* filter row */
+  .filter{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:6px;padding:0 9px;border-bottom:1px solid var(--border);color:var(--faint);font-size:10.5px}
+  .filter .ic{width:12px;height:12px}
+  .filter input{width:120px;background:none;border:0;outline:none;color:var(--text);font-size:10.5px;font-family:var(--ui)}
+  .filter input::placeholder{color:var(--faint)}
+  .fchip{height:19px;display:flex;align-items:center;padding:0 7px;border-radius:4px;color:var(--faint);font-size:9.5px;border:1px solid transparent;cursor:pointer}
+  .fchip:hover{background:rgba(255,255,255,.05);color:var(--muted)}
+  .fchip.active{background:rgba(255,255,255,.06);color:#e3eae7;border-color:var(--border)}
+  .fchip.err.active{color:var(--red)}
+  .filter .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+
+  /* log view */
+  .log{flex:1;min-height:0;overflow:auto;padding:9px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.85;user-select:text;position:relative}
+  .log .line{display:flex;gap:9px;white-space:pre-wrap;word-break:break-word;border-radius:3px}
+  .log .line.hide{display:none}
+  .log .ts{color:#4f5854;flex:0 0 auto}
+  .log .lvl{flex:0 0 12px;font-weight:700}
+  .log .msg{color:#a9b4af}
+  .line.info .lvl{color:#5d8f7c}   .line.info .msg{color:#a9b4af}
+  .line.warn .lvl{color:var(--amber)} .line.warn .msg{color:#d9c084} .line.warn{background:rgba(227,179,65,.045)}
+  .line.err .lvl{color:var(--red)}  .line.err .msg{color:#e0a8a8} .line.err{background:rgba(224,106,106,.055)}
+  .line.tx .dir{color:var(--blue);flex:0 0 10px} .line.tx .msg{color:#b7c6d8}
+  .line.rx .dir{color:var(--accent);flex:0 0 10px}
+  .line.boot .msg{color:#d6dfdb}
+  .hex{display:none;font-family:var(--mono);font-size:10.5px;line-height:1.8;white-space:pre;color:#9ba6a1;padding:6px 0}
+  .hex .off{color:#4f5854} .hex .b{color:#b7c6d8} .hex .asc{color:#7f8c86}
+  .pane.hex-on .log .line{display:none}
+  .pane.hex-on .log .hex{display:block}
+  .pane.hide-ts .log .ts{display:none}
+  .paused-overlay{display:none;position:absolute;inset:8px;border:1px dashed rgba(227,179,65,.4);border-radius:8px;
+    background:rgba(227,179,65,.05);align-items:center;justify-content:center;gap:8px;color:var(--amber);font-family:var(--ui);font-size:11.5px}
+  .pane.paused .paused-overlay{display:flex}
+  .pane.paused .log{opacity:.55}
+
+  /* send bar */
+  .send{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:7px;padding:0 9px;border-top:1px solid var(--border)}
+  .send input{flex:1;height:26px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.035);
+    color:var(--text);font-family:var(--mono);font-size:11.5px;padding:0 9px;outline:none}
+  .send input:focus{border-color:rgba(123,211,172,.4);box-shadow:0 0 0 3px rgba(123,211,172,.06)}
+  .send select{height:26px;border-radius:6px;border:1px solid var(--border);background:#1a1e21;color:var(--muted);font-size:10.5px;padding:0 4px;outline:none}
+  .btn-accent{height:26px;padding:0 11px;border-radius:6px;background:var(--accent);color:#0b1512;font-size:11px;font-weight:600}
+  .btn-accent:hover{background:#8adcb7}
+
+  /* footer */
+  .pane-foot{height:26px;flex:0 0 26px;display:flex;align-items:center;gap:12px;padding:0 10px;border-top:1px solid var(--border);color:var(--faint);font-size:10px}
+  .pane-foot .dot{width:4px;height:4px;border-radius:50%;background:#3d4541}
+  .pane-foot .g{color:var(--accent)}
+  .pane-foot .right{margin-left:auto;display:flex;gap:12px}
+
+  /* terminal */
+  .term{flex:1;min-height:0;overflow:auto;padding:10px 13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.72;user-select:text;background:#0e1113}
+  .tline{white-space:pre-wrap;word-break:break-word}
+  .tk{color:#4f5854}
+  .tdim{color:#6f7a75}
+  .twhite{color:#dbe4e0}
+  .tg{color:var(--accent)}
+  .tb{color:var(--blue)}
+  .ty{color:var(--amber)}
+  .tr{color:var(--red)}
+  .tprompt{color:var(--accent);font-weight:600}
+  .tp{color:var(--blue)}
+  .tcmd{color:#eef4f1}
+  .cursor{display:inline-block;width:7px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:blink 1.1s steps(1) infinite;border-radius:1px}
+  @keyframes blink{50%{opacity:0}}
+  .htop{border:1px solid #2d3436;border-radius:4px;margin:5px 0;padding:5px 8px;background:#0a0c0d;color:#9aa5a0;font-size:10.5px;line-height:1.55}
+  .htop .h{color:#0b1512;background:var(--accent);padding:0 6px;border-radius:3px;font-weight:700}
+  .htop .bar{color:var(--accent)} .htop .bar2{color:var(--blue)} .htop .bar3{color:var(--amber)}
+  .htop .row{display:flex;justify-content:space-between;gap:16px;white-space:pre}
+  .htop-sep{height:1px;background:#232a2c;margin:5px 0 4px}
+  .cores{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin:4px 0}
+  .core{display:flex;align-items:center;gap:7px}
+  .core b{width:8px;color:#9aa5a0;font-weight:400;font-size:10px}
+  .track{flex:1;height:6px;border-radius:2px;background:#1a2022;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:2px}
+  .core em{width:42px;flex:0 0 auto;text-align:right;font-style:normal;color:#8f9a95;font-size:10px}
+  .core.mem em{width:78px}
+  .core.mem{margin-top:2px}
+
+  .statusbar{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:16px;padding:0 13px;
+    border-top:1px solid var(--border);background:rgba(11,13,15,.85);color:var(--faint);font-size:10.5px;user-select:none}
+  .status-item{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .status-item .ic{width:12px;height:12px}
+  .status-item b{font-weight:500;color:var(--muted)}
+  .status-spacer{flex:1}
+  .status-chip{display:flex;align-items:center;gap:6px;height:19px;padding:0 7px;border-radius:5px;color:var(--muted)}
+  .status-chip.link{color:var(--accent);background:var(--accent-dim);border:1px solid rgba(123,211,172,.16)}
+
+  .toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,10px);z-index:70;background:#1b2023;
+    border:1px solid var(--border-strong);color:#dfe7e3;font-size:11.5px;padding:8px 14px;border-radius:8px;
+    box-shadow:0 14px 40px rgba(0,0,0,.45);opacity:0;transition:.18s;pointer-events:none;display:flex;align-items:center;gap:8px}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ic{width:13px;height:13px;color:var(--accent)}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><circle cx="6" cy="20" r="2"/><circle cx="18" cy="6" r="2"/><path d="M6 6v12"/><path d="M18 8c0 4-3 4-6 5"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-ssh" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9l2 2-2 2M12 13h4"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V7"/><circle cx="12" cy="5" r="2"/><path d="M8 11l4-2 4 2"/><path d="M6 13v3a2 2 0 0 0 2 2h1"/><circle cx="6" cy="12" r="1"/><path d="M17 13v4"/><rect x="15.5" y="16" width="3" height="3" rx=".6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3" height="14" rx="1"/><rect x="14" y="5" width="3" height="14" rx="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-split-h" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="titlebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32">
+        <rect x="2.5" y="9" width="19" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 9v19M2.5 18.5h19" stroke="currentColor" stroke-width="2"/>
+        <rect x="20" y="2" width="10.5" height="10.5" rx="2" transform="rotate(45 25.25 7.25)" fill="#0b0d0f" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span class="brand-name">MyTool</span>
+      <span class="brand-sub">工作区</span>
+    </div>
+    <div class="workspaces">
+      <button class="ws-pill">开发</button>
+      <button class="ws-pill active">串口调试</button>
+      <button class="ws-pill">运维</button>
+    </div>
+    <div class="titlebar-right">
+      <div class="cmd-hint"><span>搜索或运行命令</span><kbd>Ctrl K</kbd></div>
+      <div class="win-controls">
+        <button class="win-btn"><svg class="ic"><use href="#i-min"/></svg></button>
+        <button class="win-btn"><svg class="ic"><use href="#i-max"/></svg></button>
+        <button class="win-btn close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="body">
+    <nav class="activity">
+      <button class="act" title="工作区"><svg class="ic"><use href="#i-grid"/></svg></button>
+      <div class="act-sep"></div>
+      <button class="act" title="文件"><svg class="ic"><use href="#i-folder"/></svg></button>
+      <button class="act" title="终端"><svg class="ic"><use href="#i-terminal"/></svg></button>
+      <button class="act" title="SSH"><svg class="ic"><use href="#i-ssh"/></svg></button>
+      <button class="act active" title="串口"><svg class="ic"><use href="#i-usb"/></svg></button>
+      <button class="act" title="浏览器"><svg class="ic"><use href="#i-globe"/></svg></button>
+      <div class="act-spacer"></div>
+      <button class="act" title="设置"><svg class="ic"><use href="#i-settings"/></svg></button>
+      <div class="avatar">M</div>
+    </nav>
+
+    <main class="workspace">
+      <!-- MCU log -->
+      <section class="pane mode-log" id="paneMcu">
+        <div class="pane-head">
+          <div class="tabs">
+            <button class="tab active"><span class="live-dot" style="margin-right:1px"></span><svg class="ic"><use href="#i-usb"/></svg><span>串口 · MCU</span></button>
+            <button class="tab-add"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn" title="拆分"><svg class="ic"><use href="#i-split-h"/></svg></button>
+            <button class="icon-btn" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <div class="serial-bar">
+            <span class="chip port"><span class="live-dot"></span>COM3</span>
+            <span class="chip">115200</span>
+            <span class="chip">8-N-1</span>
+            <div class="seg">
+              <button class="active" data-mode="log">日志</button>
+              <button data-mode="term">终端</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="tool-btn on log-only" data-toggle="ts" title="显示时间戳"><svg class="ic"><use href="#i-clock"/></svg>时间</button>
+            <button class="tool-btn log-only" data-toggle="hex" title="HEX 视图">HEX</button>
+            <button class="tool-btn pause" data-pause title="暂停接收"><svg class="ic"><use href="#i-pause"/></svg></button>
+            <button class="tool-btn" data-clear title="清空"><svg class="ic"><use href="#i-trash"/></svg></button>
+            <button class="tool-btn" data-save title="保存日志"><svg class="ic"><use href="#i-save"/></svg></button>
+            <button class="tool-btn term-only" data-act="发送 Break">Break</button>
+            <button class="tool-btn" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+          </div>
+
+          <div class="filter log-only">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input class="log-filter" placeholder="过滤日志…">
+            <span class="fchip active" data-level="all">全部</span>
+            <span class="fchip" data-level="info">信息</span>
+            <span class="fchip" data-level="warn">警告</span>
+            <span class="fchip err" data-level="err">错误</span>
+            <span class="right"><span>自动滚动</span><span class="live-dot" style="width:4px;height:4px"></span></span>
+          </div>
+
+          <div class="log log-only" data-log>
+            <div class="paused-overlay"><svg class="ic"><use href="#i-pause"/></svg>已暂停显示，仍在后台接收（缓冲 12.4 KB）</div>
+            <div class="line boot"><span class="ts">[21:42:01.023]</span><span class="msg">ESP-ROM:esp32s3-20210327</span></div>
+            <div class="line boot"><span class="ts">[21:42:01.104]</span><span class="msg">Build:Mar 27 2021</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:01.310]</span><span class="lvl">I</span><span class="msg">boot: ESP-IDF v5.3 2nd stage bootloader</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:01.512]</span><span class="lvl">I</span><span class="msg">cpu_start: Multicore app, 240 MHz</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:01.704]</span><span class="lvl">I</span><span class="msg">wifi: mode : sta (a4:cf:12:8e:3b:20)</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:02.004]</span><span class="lvl">I</span><span class="msg">wifi: connect to SSID: MyTool-5G</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:02.512]</span><span class="lvl">I</span><span class="msg">http: server started on :80</span></div>
+            <div class="line warn" data-level="warn"><span class="ts">[21:42:02.880]</span><span class="lvl">W</span><span class="msg">sensor: I2C read timeout, addr=0x68 retry 1/3</span></div>
+            <div class="line err" data-level="err"><span class="ts">[21:42:03.004]</span><span class="lvl">E</span><span class="msg">sensor: failed to init MPU6050 (err=0x107)</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:03.104]</span><span class="lvl">I</span><span class="msg">app: temperature=23.4 humidity=41.2 heap=182736</span></div>
+            <div class="line tx"><span class="ts">[21:42:03.420]</span><span class="dir">→</span><span class="msg">AT+VERSION?</span></div>
+            <div class="line rx"><span class="ts">[21:42:03.512]</span><span class="dir">←</span><span class="msg">+VERSION:1.4.2</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:04.110]</span><span class="lvl">I</span><span class="msg">app: mqtt connected, topic=mcu/telemetry</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:04.880]</span><span class="lvl">I</span><span class="msg">app: report {"t":23.4,"h":41.2,"v":3.31}</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:05.210]</span><span class="lvl">I</span><span class="msg">wifi: rssi=-52 dBm channel=149</span></div>
+            <div class="line warn" data-level="warn"><span class="ts">[21:42:05.404]</span><span class="lvl">W</span><span class="msg">wifi: beacon timeout, retry 2/3</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:06.001]</span><span class="lvl">I</span><span class="msg">mqtt: ping ok (28ms)</span></div>
+            <div class="line err" data-level="err"><span class="ts">[21:42:06.880]</span><span class="lvl">E</span><span class="msg">http: POST /api/report failed, status=500</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:07.104]</span><span class="lvl">I</span><span class="msg">app: retry in 1000 ms</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:07.990]</span><span class="lvl">I</span><span class="msg">http: POST /api/report 200 (34ms)</span></div>
+            <div class="line tx"><span class="ts">[21:42:08.410]</span><span class="dir">→</span><span class="msg">AT+GMR</span></div>
+            <div class="line rx"><span class="ts">[21:42:08.502]</span><span class="dir">←</span><span class="msg">AT version: 2.2.1.0, SDK 4.4.6</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:09.120]</span><span class="lvl">I</span><span class="msg">app: gpio 12 -&gt; 1</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:09.880]</span><span class="lvl">I</span><span class="msg">app: adc ch3 = 2048 (1.65V)</span></div>
+            <div class="line warn" data-level="warn"><span class="ts">[21:42:10.004]</span><span class="lvl">W</span><span class="msg">pm: light sleep rejected, wifi active</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:10.880]</span><span class="lvl">I</span><span class="msg">app: heap free=181992 min=164512</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:11.512]</span><span class="lvl">I</span><span class="msg">sensor: MPU6050 reinit ok, who_am_i=0x68</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:42:12.004]</span><span class="lvl">I</span><span class="msg">app: telemetry queued (3)</span></div>
+            <div class="hex">
+<span class="off">00000000</span>  <span class="b">1b 5b 30 6d 45 53 50 2d 52 4f 4d 3a 65 73 70 33</span>  <span class="asc">.[0mESP-ROM:esp3</span>
+<span class="off">00000010</span>  <span class="b">32 73 33 2d 32 30 32 31 30 33 32 37 0d 0a 0d 0a</span>  <span class="asc">2s3-20210327....</span>
+<span class="off">00000020</span>  <span class="b">49 20 28 33 31 32 29 20 62 6f 6f 74 3a 20 45 53</span>  <span class="asc">I (312) boot: ES</span>
+<span class="off">00000030</span>  <span class="b">50 2d 49 44 46 20 76 35 2e 33 20 32 6e 64 20 73</span>  <span class="asc">P-IDF v5.3 2nd s</span>
+<span class="off">00000040</span>  <span class="b">74 61 67 65 20 62 6f 6f 74 6c 6f 61 64 65 72 0d</span>  <span class="asc">tage bootloader.</span>
+<span class="off">00000050</span>  <span class="b">0a 49 20 28 34 31 38 29 20 63 70 75 5f 73 74 61</span>  <span class="asc">.I (418) cpu_sta</span>
+<span class="off">00000060</span>  <span class="b">72 74 3a 20 4d 75 6c 74 69 63 6f 72 65 20 61 70</span>  <span class="asc">rt: Multicore ap</span>
+            </div>
+          </div>
+
+          <div class="term term-only" data-term>
+            <div class="tline tdim">ESP-ROM:esp32s3-20210327</div>
+            <div class="tline tdim">Build:Mar 27 2021</div>
+            <div class="tline twhite">I (312) boot: ESP-IDF v5.3 2nd stage bootloader</div>
+            <div class="tline twhite">I (418) cpu_start: Multicore app, 240 MHz</div>
+            <div class="tline"><span class="tprompt">esp32&gt;</span> <span class="tcmd">help</span></div>
+            <div class="tline tdim">Commands: wifi | gpio | mqtt | heap | reboot</div>
+            <div class="tline"><span class="tprompt">esp32&gt;</span> <span class="tcmd">heap</span></div>
+            <div class="tline twhite">free=182736  min=164512  largest=110592</div>
+            <div class="tline"><span class="tprompt">esp32&gt;</span> <span class="cursor"></span></div>
+          </div>
+
+          <div class="send log-only">
+            <input placeholder="发送数据或 AT 指令…">
+            <select><option>CRLF</option><option>LF</option><option>CR</option><option>无</option></select>
+            <button class="btn-accent">发送</button>
+          </div>
+
+          <div class="pane-foot">
+            <span class="g">● 已连接</span><span class="dot"></span>
+            <span>接收 12.4 KB</span><span>发送 218 B</span><span>行 1,204</span>
+            <span class="right"><span>日志落盘 D:\logs\mcu-1204.log</span><span>UTF-8</span><span>缓冲 2%</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RK3588 terminal -->
+      <section class="pane mode-term" id="paneRk">
+        <div class="pane-head">
+          <div class="tabs">
+            <button class="tab active"><span class="live-dot" style="margin-right:1px"></span><svg class="ic"><use href="#i-terminal"/></svg><span>串口 · RK3588</span></button>
+            <button class="tab-add"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="head-actions">
+            <button class="icon-btn" title="拆分"><svg class="ic"><use href="#i-split-h"/></svg></button>
+            <button class="icon-btn" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <div class="serial-bar">
+            <span class="chip port"><span class="live-dot"></span>COM5</span>
+            <span class="chip">1500000</span>
+            <span class="chip">8-N-1</span>
+            <div class="seg">
+              <button data-mode="log">日志</button>
+              <button class="active" data-mode="term">终端</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="tool-btn term-only" data-act="发送 Break">Break</button>
+            <button class="tool-btn" data-clear title="清空"><svg class="ic"><use href="#i-trash"/></svg></button>
+            <button class="tool-btn" data-save title="保存日志"><svg class="ic"><use href="#i-save"/></svg></button>
+            <button class="tool-btn" title="更多"><svg class="ic"><use href="#i-more"/></svg></button>
+          </div>
+
+          <div class="filter log-only">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input class="log-filter" placeholder="过滤日志…">
+            <span class="fchip active" data-level="all">全部</span>
+            <span class="fchip" data-level="warn">警告</span>
+            <span class="fchip err" data-level="err">错误</span>
+            <span class="right"><span>自动滚动</span><span class="live-dot" style="width:4px;height:4px"></span></span>
+          </div>
+
+          <div class="log log-only" data-log>
+            <div class="line boot"><span class="ts">[21:44:02.101]</span><span class="msg">[    0.000000] Booting Linux on physical CPU 0x0</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:44:02.180]</span><span class="lvl">I</span><span class="msg">Linux version 5.10.160-rockchip #1 SMP</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:44:02.512]</span><span class="lvl">I</span><span class="msg">Machine model: Rockchip RK3588 EVB1 LP4 V10 Board</span></div>
+            <div class="line info" data-level="info"><span class="ts">[21:44:03.004]</span><span class="lvl">I</span><span class="msg">rk3588 login: root</span></div>
+          </div>
+
+          <div class="term term-only" data-term>
+            <div class="tline"><span class="tk">[    0.000000]</span> <span class="twhite">Booting Linux on physical CPU 0x0000000000 [0x412fd050]</span></div>
+            <div class="tline"><span class="tk">[    0.000000]</span> <span class="twhite">Linux version 5.10.160-rockchip (runner@build) #1 SMP PREEMPT Fri Dec 4 09:12:44 CST 2026</span></div>
+            <div class="tline"><span class="tk">[    0.000000]</span> <span class="tdim">Machine model: Rockchip RK3588 EVB1 LP4 V10 Board</span></div>
+            <div class="tline"><span class="tk">[    0.000000]</span> <span class="tdim">Memory: 7680MB available</span></div>
+            <div class="tline"><span class="tk">[    0.412000]</span> <span class="tdim">Console: colour dummy device 80x25</span></div>
+            <div class="tline"><span class="tk">[    0.684000]</span> <span class="tdim">printk: console [ttyFIQ0] enabled</span></div>
+            <div class="tline"><span class="tk">[    1.021000]</span> <span class="tdim">dwc3 fe500000.usb: Core Init</span></div>
+            <div class="tline"><span class="tk">[    1.884000]</span> <span class="tdim">mmc0: SDHCI controller on fe2e0000.mmc [fe2e0000.mmc] using ADMA</span></div>
+            <div class="tline"><span class="tk">[    2.104000]</span> <span class="tdim">rk_gmac-dwmac fe1c0000.ethernet: Link is Up - 1Gbps/Full</span></div>
+            <div class="tline"><span class="tk">[    2.870000]</span> <span class="tdim">systemd[1]: Started Journal Service.</span></div>
+            <div class="tline">&nbsp;</div>
+            <div class="tline twhite">Debian GNU/Linux 12 rk3588 ttyFIQ0</div>
+            <div class="tline">&nbsp;</div>
+            <div class="tline rklogin"><span class="tprompt">rk3588 login:</span> root</div>
+            <div class="tline"><span class="tdim">Password:</span></div>
+            <div class="tline tdim">Last login: Fri Dec  4 21:36:12 CST 2026 on ttyFIQ0</div>
+            <div class="tline"><span class="tprompt">[root@rk3588 ~]</span><span class="tp">#</span> <span class="tcmd">uname -a</span></div>
+            <div class="tline twhite">Linux rk3588 5.10.160-rockchip #1 SMP PREEMPT Fri Dec 4 09:12:44 CST 2026 aarch64 GNU/Linux</div>
+            <div class="tline"><span class="tprompt">[root@rk3588 ~]</span><span class="tp">#</span> <span class="tcmd">ls --color=auto</span></div>
+            <div class="tline"><span class="tb">bin</span>  <span class="tb">boot</span>  <span class="tb">dev</span>  <span class="tb">etc</span>  <span class="tb">home</span>  <span class="tb">lib</span>  <span class="tb">media</span>  <span class="tb">mnt</span>  <span class="tb">opt</span>  <span class="tb">proc</span>  <span class="tb">root</span>  <span class="tb">run</span>  <span class="tb">sbin</span>  <span class="tb">srv</span>  <span class="tb">sys</span>  <span class="tb">tmp</span>  <span class="tb">usr</span>  <span class="tb">var</span></div>
+            <div class="tline"><span class="tprompt">[root@rk3588 ~]</span><span class="tp">#</span> <span class="tcmd">htop</span></div>
+            <div class="htop">
+              <div class="row"><span><span class="h"> htop 3.2.2 </span>  <span class="tdim">RK3588 · 8 cores</span></span><span class="tdim">Uptime 6m 12s</span></div>
+              <div class="cores">
+                <div class="core"><b>1</b><span class="track"><i style="width:62%;background:var(--accent)"></i></span><em>62.4%</em></div>
+                <div class="core"><b>5</b><span class="track"><i style="width:18%;background:var(--blue)"></i></span><em>18.1%</em></div>
+                <div class="core"><b>2</b><span class="track"><i style="width:45%;background:var(--accent)"></i></span><em>45.0%</em></div>
+                <div class="core"><b>6</b><span class="track"><i style="width:9%;background:var(--blue)"></i></span><em>9.4%</em></div>
+                <div class="core"><b>3</b><span class="track"><i style="width:33%;background:var(--accent)"></i></span><em>32.7%</em></div>
+                <div class="core"><b>7</b><span class="track"><i style="width:4%;background:var(--blue)"></i></span><em>4.2%</em></div>
+                <div class="core"><b>4</b><span class="track"><i style="width:27%;background:var(--accent)"></i></span><em>27.3%</em></div>
+                <div class="core"><b>8</b><span class="track"><i style="width:22%;background:var(--amber)"></i></span><em>21.8%</em></div>
+              </div>
+              <div class="core mem"><b>M</b><span class="track"><i style="width:48%;background:var(--accent)"></i></span><em>3.72G/7.68G</em></div>
+              <div class="htop-sep"></div>
+              <div class="row"><span class="tdim">  PID USER      PRI  NI  VIRT   RES   CPU%  COMMAND</span></div>
+              <div class="row"><span>    1 root       20   0  172M  12.4M   0.7  systemd</span></div>
+              <div class="row"><span>  412 root       20   0   48M   6.1M   1.2  systemd-journald</span></div>
+              <div class="row"><span>  688 root       20   0   92M   8.4M   0.4  NetworkManager</span></div>
+              <div class="row"><span> 1024 root       20   0  312M  22.7M   2.1  Xorg</span></div>
+              <div class="row"><span> 2048 michael    20   0  486M  64.2M   6.8  chromium</span></div>
+              <div class="row"><span> 4096 root       20   0   18M   2.2M   0.2  sshd</span></div>
+            </div>
+            <div class="tline"><span class="tdim">F1Help  F2Setup  F3Search  F4Filter  F5Tree  F6SortBy  F9Kill  F10Quit</span></div>
+          </div>
+
+          <div class="send log-only">
+            <input placeholder="发送数据…">
+            <select><option>CRLF</option><option>LF</option><option>CR</option><option>无</option></select>
+            <button class="btn-accent">发送</button>
+          </div>
+
+          <div class="pane-foot">
+            <span class="g">● 已连接</span><span class="dot"></span>
+            <span>接收 48.1 KB</span><span>发送 1.2 KB</span>
+            <span class="right"><span>80×24</span><span>VT100 / ANSI</span><span>UTF-8</span><span>1500000 8-N-1</span></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-item"><svg class="ic"><use href="#i-usb"/></svg><b>2 个串口会话</b></span>
+    <span class="status-item"><svg class="ic"><use href="#i-check"/></svg>接收 60.5 KB</span>
+    <span class="status-item"><svg class="ic"><use href="#i-send"/></svg>发送 1.4 KB</span>
+    <span class="status-spacer"></span>
+    <span class="status-chip link"><svg class="ic"><use href="#i-zap"/></svg>日志模式：时间戳 / 过滤 / HEX / 落盘</span>
+    <span class="status-chip link"><svg class="ic"><use href="#i-terminal"/></svg>终端模式：完整 VT / 交互</span>
+    <span class="status-item" id="clock">21:44:08</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg class="ic"><use href="#i-check"/></svg><span id="toastText"></span></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  let tt;
+  const toastEl = $('#toast');
+  function toast(text) {
+    $('#toastText').textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(tt);
+    tt = setTimeout(() => toastEl.classList.remove('show'), 2000);
+  }
+
+  // mode switch per pane
+  $$('.seg').forEach(seg => {
+    $$('button', seg).forEach(btn => btn.addEventListener('click', () => {
+      const pane = seg.closest('.pane');
+      $$('button', seg).forEach(b => b.classList.toggle('active', b === btn));
+      const term = btn.dataset.mode === 'term';
+      pane.classList.toggle('mode-term', term);
+      pane.classList.toggle('mode-log', !term);
+      $$('.log-only', pane).forEach(el => el.style.display = term ? 'none' : '');
+      $$('.term-only', pane).forEach(el => el.style.display = term ? '' : 'none');
+      toast(term ? '终端模式：完整 VT100/ANSI，可直接键盘输入' : '日志模式：时间戳、过滤、HEX 与落盘');
+    }));
+  });
+
+  // timestamp / hex toggles
+  $$('[data-toggle]').forEach(btn => btn.addEventListener('click', () => {
+    const pane = btn.closest('.pane');
+    const on = btn.classList.toggle('on');
+    if (btn.dataset.toggle === 'ts') {
+      pane.classList.toggle('hide-ts', !on);
+      toast('时间戳：' + (on ? '显示' : '隐藏'));
+    } else {
+      pane.classList.toggle('hex-on', on);
+      toast('HEX 视图：' + (on ? '开启' : '关闭'));
+    }
+  }));
+
+  // pause
+  $$('[data-pause]').forEach(btn => btn.addEventListener('click', () => {
+    const pane = btn.closest('.pane');
+    const paused = pane.classList.toggle('paused');
+    btn.classList.toggle('on', paused);
+    toast(paused ? '已暂停显示，后台继续接收' : '已恢复显示');
+  }));
+
+  // clear
+  $$('[data-clear]').forEach(btn => btn.addEventListener('click', () => {
+    const pane = btn.closest('.pane');
+    const log = $('[data-log]', pane);
+    if (log) $$('.line', log).forEach(l => l.remove());
+    toast('已清空当前视图');
+  }));
+
+  $$('[data-save]').forEach(btn => btn.addEventListener('click', () => toast('日志已保存到 D:\\logs\\serial-1204.log')));
+  $$('[data-act]').forEach(btn => btn.addEventListener('click', () => toast(btn.dataset.act + ' 已发送')));
+
+  // filter
+  $$('.pane').forEach(pane => {
+    const input = $('.log-filter', pane);
+    const chips = $$('.fchip', pane);
+    let level = 'all';
+    const apply = () => {
+      const q = (input?.value || '').trim().toLowerCase();
+      $$('.line', pane).forEach(line => {
+        const lv = line.dataset.level || 'info';
+        const okLevel = level === 'all' || lv === level;
+        const okText = !q || line.textContent.toLowerCase().includes(q);
+        line.classList.toggle('hide', !(okLevel && okText));
+      });
+    };
+    input?.addEventListener('input', apply);
+    chips.forEach(chip => chip.addEventListener('click', () => {
+      chips.forEach(c => c.classList.toggle('active', c === chip));
+      level = chip.dataset.level;
+      apply();
+    }));
+  });
+
+  // send
+  $$('.send').forEach(send => {
+    const input = $('input', send);
+    const btn = $('.btn-accent', send);
+    const fire = () => {
+      const text = input.value.trim();
+      if (!text) return;
+      const pane = send.closest('.pane');
+      const log = $('[data-log]', pane);
+      const line = document.createElement('div');
+      line.className = 'line tx';
+      line.innerHTML = '<span class="ts"></span><span class="dir">→</span><span class="msg"></span>';
+      line.querySelector('.ts').textContent = '[' + new Date().toTimeString().slice(0, 12) + ']';
+      line.querySelector('.msg').textContent = text;
+      log.appendChild(line);
+      log.scrollTop = log.scrollHeight;
+      input.value = '';
+      toast('已发送：' + text);
+    };
+    btn.addEventListener('click', fire);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') fire(); });
+  });
+
+  function tick() { $('#clock').textContent = new Date().toTimeString().slice(0, 8); }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
