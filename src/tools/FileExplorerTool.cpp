@@ -103,21 +103,14 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
     m_view->setUniformRowHeights(true);
     m_view->setAlternatingRowColors(false);
     m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_view->setAllColumnsShowFocus(true);
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_view->setSortingEnabled(true);
-    m_view->sortByColumn(0, Qt::AscendingOrder);
     m_view->setDragEnabled(true);
     m_view->setDragDropMode(QAbstractItemView::DragOnly);
     m_view->setDefaultDropAction(Qt::CopyAction);
     m_view->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_view->header()->setStretchLastSection(false);
-    m_view->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_view->header()->setSectionResizeMode(1, QHeaderView::Fixed);
-    m_view->header()->setSectionResizeMode(2, QHeaderView::Fixed);
-    m_view->header()->setSectionResizeMode(3, QHeaderView::Fixed);
-    m_view->setColumnWidth(1, 90);
-    m_view->setColumnWidth(2, 110);
-    m_view->setColumnWidth(3, 160);
     splitter->addWidget(m_view);
     splitter->setStretchFactor(0, 0);
     splitter->setStretchFactor(1, 1);
@@ -129,6 +122,26 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
     m_model->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot);
     m_model->setReadOnly(true);
     m_view->setModel(m_model);
+
+    // Configure sections after installing the model: assigning a model can
+    // recreate the header sections and reset resize modes, which previously
+    // left the Name column narrow with an empty header area on the right.
+    QHeaderView *header = m_view->header();
+    header->setStretchLastSection(false);
+    header->setSectionsMovable(false);
+    header->setHighlightSections(false);
+    // The Name column is the stretched section; Qt would draw the sort arrow
+    // at that section's far-right edge, next to "Size". Keep the header clean
+    // and use the list order / clickable headers for sorting instead.
+    header->setSortIndicatorShown(false);
+    header->setSectionResizeMode(0, QHeaderView::Stretch);
+    header->setSectionResizeMode(1, QHeaderView::Fixed);
+    header->setSectionResizeMode(2, QHeaderView::Fixed);
+    header->setSectionResizeMode(3, QHeaderView::Fixed);
+    m_view->setColumnWidth(1, 90);
+    m_view->setColumnWidth(2, 110);
+    m_view->setColumnWidth(3, 160);
+    m_view->sortByColumn(0, Qt::AscendingOrder);
 
     const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     addPlace(displayNameForPath(home), home, QStringLiteral("folder"));

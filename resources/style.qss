@@ -781,20 +781,36 @@ QTreeView#ExplorerView {
     border: none;
     color: #cdd5d1;
     font-size: 12px;
+    outline: none;
+    selection-background-color: transparent;
 }
 
 QTreeView#ExplorerView::item {
     height: 28px;
-    border-radius: 4px;
+    border: none;
 }
 
 QTreeView#ExplorerView::item:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(255, 255, 255, 0.045);
 }
 
 QTreeView#ExplorerView::item:selected {
-    background: rgba(138, 180, 248, 0.12);
-    color: #ffffff;
+    background: rgba(138, 180, 248, 0.16);
+    color: #f4f8f6;
+}
+
+QTreeView#ExplorerView::item:selected:!active {
+    background: rgba(138, 180, 248, 0.10);
+    color: #dfe8e3;
+}
+
+QTreeView#ExplorerView QHeaderView::section {
+    background: transparent;
+    color: #77837d;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 5px 8px;
+    font-size: 10.5px;
 }
 
 QHeaderView::section {
