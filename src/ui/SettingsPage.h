@@ -1,7 +1,12 @@
 #pragma once
 
+#include <QKeySequence>
 #include <QWidget>
 
+#include <functional>
+
+class QLabel;
+class QKeySequenceEdit;
 class RoundedComboBox;
 
 class SettingsPage : public QWidget {
@@ -9,9 +14,21 @@ class SettingsPage : public QWidget {
 public:
     explicit SettingsPage(QWidget *parent = nullptr);
 
+    void setShortcutApplier(
+        std::function<bool(const QKeySequence &, const QKeySequence &)> applier);
+
 signals:
     void closeActionChanged(bool toTray);
 
 private:
+    void applyShortcuts();
+    void resetShortcuts();
+
     RoundedComboBox *m_closeAction = nullptr;
+    QKeySequenceEdit *m_showShortcut = nullptr;
+    QKeySequenceEdit *m_clipboardShortcut = nullptr;
+    QLabel *m_shortcutError = nullptr;
+    QKeySequence m_savedShow;
+    QKeySequence m_savedClipboard;
+    std::function<bool(const QKeySequence &, const QKeySequence &)> m_shortcutApplier;
 };

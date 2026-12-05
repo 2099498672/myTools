@@ -2,9 +2,11 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/ActivityBar.h"
+#include "ui/ClipboardPopup.h"
 #include "ui/HomePage.h"
 #include "ui/IconFactory.h"
 #include "ui/SettingsPage.h"
+#include "ui/Shortcuts.h"
 #include "ui/StatusBar.h"
 #include "ui/TitleBar.h"
 #include "ui/WorkspaceView.h"
@@ -29,6 +31,7 @@
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QResizeEvent>
+#include <QKeyCombination>
 #include <QRegion>
 #include <QScreen>
 #include <QSettings>
@@ -48,6 +51,82 @@
 #endif
 
 namespace {
+
+#ifdef Q_OS_WIN
+constexpr int kHotkeyShowMain = 0x4D54;
+constexpr int kHotkeyClipboard = 0x4D55;
+
+#ifndef MOD_NOREPEAT
+#  define MOD_NOREPEAT 0x4000
+#endif
+
+bool toNativeHotkey(const QKeySequence &sequence, UINT &modifiers, UINT &virtualKey)
+{
+    if (sequence.isEmpty() || sequence.count() != 1)
+        return false;
+
+    const QKeyCombination combination = sequence[0];
+    const Qt::KeyboardModifiers qtModifiers = combination.keyboardModifiers();
+    if (!(qtModifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)))
+        return false;
+
+    modifiers = 0;
+    if (qtModifiers & Qt::ControlModifier)
+        modifiers |= MOD_CONTROL;
+    if (qtModifiers & Qt::AltModifier)
+        modifiers |= MOD_ALT;
+    if (qtModifiers & Qt::ShiftModifier)
+        modifiers |= MOD_SHIFT;
+    if (qtModifiers & Qt::MetaModifier)
+        modifiers |= MOD_WIN;
+
+    const Qt::Key key = combination.key();
+    virtualKey = 0;
+    if (key >= Qt::Key_A && key <= Qt::Key_Z)
+        virtualKey = UINT('A' + (key - Qt::Key_A));
+    else if (key >= Qt::Key_0 && key <= Qt::Key_9)
+        virtualKey = UINT('0' + (key - Qt::Key_0));
+    else if (key >= Qt::Key_F1 && key <= Qt::Key_F24)
+        virtualKey = UINT(VK_F1 + (key - Qt::Key_F1));
+
+    if (virtualKey == 0) {
+        switch (key) {
+        case Qt::Key_Space: virtualKey = VK_SPACE; break;
+        case Qt::Key_Tab: virtualKey = VK_TAB; break;
+        case Qt::Key_Backspace: virtualKey = VK_BACK; break;
+        case Qt::Key_Return:
+        case Qt::Key_Enter: virtualKey = VK_RETURN; break;
+        case Qt::Key_Escape: virtualKey = VK_ESCAPE; break;
+        case Qt::Key_Insert: virtualKey = VK_INSERT; break;
+        case Qt::Key_Delete: virtualKey = VK_DELETE; break;
+        case Qt::Key_Home: virtualKey = VK_HOME; break;
+        case Qt::Key_End: virtualKey = VK_END; break;
+        case Qt::Key_PageUp: virtualKey = VK_PRIOR; break;
+        case Qt::Key_PageDown: virtualKey = VK_NEXT; break;
+        case Qt::Key_Left: virtualKey = VK_LEFT; break;
+        case Qt::Key_Right: virtualKey = VK_RIGHT; break;
+        case Qt::Key_Up: virtualKey = VK_UP; break;
+        case Qt::Key_Down: virtualKey = VK_DOWN; break;
+        case Qt::Key_Print: virtualKey = VK_SNAPSHOT; break;
+        case Qt::Key_Pause: virtualKey = VK_PAUSE; break;
+        case Qt::Key_Minus: virtualKey = VK_OEM_MINUS; break;
+        case Qt::Key_Equal: virtualKey = VK_OEM_PLUS; break;
+        case Qt::Key_Comma: virtualKey = VK_OEM_COMMA; break;
+        case Qt::Key_Period: virtualKey = VK_OEM_PERIOD; break;
+        case Qt::Key_Slash: virtualKey = VK_OEM_2; break;
+        case Qt::Key_Semicolon: virtualKey = VK_OEM_1; break;
+        case Qt::Key_Apostrophe: virtualKey = VK_OEM_7; break;
+        case Qt::Key_BracketLeft: virtualKey = VK_OEM_4; break;
+        case Qt::Key_Backslash: virtualKey = VK_OEM_5; break;
+        case Qt::Key_BracketRight: virtualKey = VK_OEM_6; break;
+        case Qt::Key_QuoteLeft: virtualKey = VK_OEM_3; break;
+        default: break;
+        }
+    }
+
+    return virtualKey != 0;
+}
+#endif
 
 class RootWidget : public QWidget {
 public:
@@ -199,11 +278,46 @@ MainWindow::MainWindow(QWidget *parent)
     applyWindowStyle();
     applyWindowRegion();
     m_titleBar->setMaximized(false);
+
+    QSettings hotkeySettings;
+    const QKeySequence showMain(
+        hotkeySettings.value(QString::fromLatin1(Shortcuts::kShowMainKey),
+                             QString::fromLatin1(Shortcuts::kShowMainDefault))
+            .toString());
+    const QKeySequence clipboardPopup(
+        hotkeySettings.value(QString::fromLatin1(Shortcuts::kClipboardKey),
+                             QString::fromLatin1(Shortcuts::kClipboardDefault))
+            .toString());
+    if (!applyHotkeys(showMain, clipboardPopup)) {
+        const QKeySequence defaultShow(
+            QString::fromLatin1(Shortcuts::kShowMainDefault));
+        const QKeySequence defaultClipboard(
+            QString::fromLatin1(Shortcuts::kClipboardDefault));
+        if (applyHotkeys(defaultShow, defaultClipboard)) {
+            // Keep the saved state in sync with the shortcuts actually active.
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kShowMainKey),
+                                    defaultShow.toString(QKeySequence::PortableText));
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kClipboardKey),
+                                    defaultClipboard.toString(QKeySequence::PortableText));
+        }
+    }
 }
 
 MainWindow::~MainWindow()
 {
     qApp->removeEventFilter(this);
+    if (m_clipboardPopup) {
+        m_clipboardPopup->hide();
+        delete m_clipboardPopup;
+        m_clipboardPopup = nullptr;
+    }
+#ifdef Q_OS_WIN
+    if (m_hotkeysRegistered) {
+        UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyShowMain);
+        UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyClipboard);
+        m_hotkeysRegistered = false;
+    }
+#endif
 }
 
 HomePage *MainWindow::ensureHomePage()
@@ -340,6 +454,8 @@ void MainWindow::minimizeToTray()
 
 void MainWindow::restoreFromTray()
 {
+    if (m_clipboardPopup)
+        m_clipboardPopup->hide();
     if (m_tray)
         m_tray->hide();
     if (isMinimized())
@@ -350,6 +466,84 @@ void MainWindow::restoreFromTray()
     activateWindow();
 }
 
+void MainWindow::showClipboardPopup()
+{
+    if (!m_clipboardPopup)
+        m_clipboardPopup = new ClipboardPopup;
+    if (m_clipboardPopup->isVisible()) {
+        m_clipboardPopup->hide();
+        return;
+    }
+    m_clipboardPopup->showNearCursor();
+}
+
+bool MainWindow::applyHotkeys(const QKeySequence &showMain,
+                              const QKeySequence &clipboardPopup)
+{
+#ifdef Q_OS_WIN
+    UINT showModifiers = 0;
+    UINT showKey = 0;
+    UINT clipboardModifiers = 0;
+    UINT clipboardKey = 0;
+    if (!toNativeHotkey(showMain, showModifiers, showKey)
+        || !toNativeHotkey(clipboardPopup, clipboardModifiers, clipboardKey)
+        || showMain == clipboardPopup) {
+        return false;
+    }
+
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    const QKeySequence oldShow = m_showHotkey;
+    const QKeySequence oldClipboard = m_clipboardHotkey;
+
+    if (m_hotkeysRegistered) {
+        UnregisterHotKey(hwnd, kHotkeyShowMain);
+        UnregisterHotKey(hwnd, kHotkeyClipboard);
+        m_hotkeysRegistered = false;
+    }
+
+    const bool showOk = RegisterHotKey(hwnd, kHotkeyShowMain,
+                                       showModifiers | MOD_NOREPEAT, showKey);
+    const bool clipboardOk = RegisterHotKey(hwnd, kHotkeyClipboard,
+                                            clipboardModifiers | MOD_NOREPEAT,
+                                            clipboardKey);
+    if (!showOk || !clipboardOk) {
+        if (showOk)
+            UnregisterHotKey(hwnd, kHotkeyShowMain);
+        if (clipboardOk)
+            UnregisterHotKey(hwnd, kHotkeyClipboard);
+
+        UINT oldShowModifiers = 0;
+        UINT oldShowKey = 0;
+        UINT oldClipboardModifiers = 0;
+        UINT oldClipboardKey = 0;
+        if (toNativeHotkey(oldShow, oldShowModifiers, oldShowKey)
+            && toNativeHotkey(oldClipboard, oldClipboardModifiers, oldClipboardKey)) {
+            const bool oldShowOk = RegisterHotKey(
+                hwnd, kHotkeyShowMain, oldShowModifiers | MOD_NOREPEAT, oldShowKey);
+            const bool oldClipboardOk = RegisterHotKey(
+                hwnd, kHotkeyClipboard, oldClipboardModifiers | MOD_NOREPEAT,
+                oldClipboardKey);
+            m_hotkeysRegistered = oldShowOk && oldClipboardOk;
+            if (!oldShowOk)
+                UnregisterHotKey(hwnd, kHotkeyShowMain);
+            if (!oldClipboardOk)
+                UnregisterHotKey(hwnd, kHotkeyClipboard);
+        }
+        return false;
+    }
+
+    m_showHotkey = showMain;
+    m_clipboardHotkey = clipboardPopup;
+    m_hotkeysRegistered = true;
+    return true;
+#else
+    m_showHotkey = showMain;
+    m_clipboardHotkey = clipboardPopup;
+    m_hotkeysRegistered = true;
+    return true;
+#endif
+}
+
 void MainWindow::openSettingsTab()
 {
     if (m_workspace->activateTool(QStringLiteral("settings"))) {
@@ -358,6 +552,10 @@ void MainWindow::openSettingsTab()
     }
 
     auto *page = new SettingsPage;
+    page->setShortcutApplier(
+        [this](const QKeySequence &showMain, const QKeySequence &clipboardPopup) {
+            return applyHotkeys(showMain, clipboardPopup);
+        });
     connect(page, &SettingsPage::closeActionChanged, this, [this](bool toTray) {
         if (m_titleBar)
             m_titleBar->setCloseActionHint(toTray);
@@ -644,6 +842,18 @@ int MainWindow::windowHitTest(const QPoint &global) const
 bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
 {
     MSG *msg = static_cast<MSG *>(message);
+
+    if (msg->message == WM_HOTKEY) {
+        const int id = int(msg->wParam);
+        if (id == kHotkeyShowMain) {
+            restoreFromTray();
+            return true;
+        }
+        if (id == kHotkeyClipboard) {
+            showClipboardPopup();
+            return true;
+        }
+    }
 
     if (msg->message == WM_GETMINMAXINFO) {
         auto *info = reinterpret_cast<MINMAXINFO *>(msg->lParam);

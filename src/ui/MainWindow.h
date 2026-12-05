@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QKeySequence>
 #include <QList>
 #include <QMainWindow>
 #include <QPointer>
@@ -10,6 +11,7 @@ class QLineEdit;
 class QLabel;
 class QMenu;
 class QSystemTrayIcon;
+class ClipboardPopup;
 class HomePage;
 class WorkspaceView;
 class QCloseEvent;
@@ -46,6 +48,8 @@ private:
     bool closeToSystemTray() const;
     void minimizeToTray();
     void restoreFromTray();
+    void showClipboardPopup();
+    bool applyHotkeys(const QKeySequence &showMain, const QKeySequence &clipboardPopup);
 
     bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -69,6 +73,10 @@ private:
     bool m_regionValid = false;
     QSystemTrayIcon *m_tray = nullptr;
     QMenu *m_trayMenu = nullptr;
+    ClipboardPopup *m_clipboardPopup = nullptr;
+    QKeySequence m_showHotkey;
+    QKeySequence m_clipboardHotkey;
+    bool m_hotkeysRegistered = false;
     bool m_forceQuit = false;
     bool m_trayHintShown = false;
 };

@@ -34,7 +34,10 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QSet>
+#include <QShortcut>
+#include <QShowEvent>
 #include <QSlider>
+#include <QStyle>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -741,6 +744,10 @@ ClipboardTool::ClipboardTool(QWidget *parent)
     m_feedback->setObjectName(QStringLiteral("ClipboardFeedback"));
     m_feedback->hide();
     toolbar->addWidget(m_feedback);
+
+    auto *keyHint = new QLabel(QStringLiteral("↑↓ 选择 · Enter 复制"), this);
+    keyHint->setObjectName(QStringLiteral("ClipboardKeyHint"));
+    toolbar->addWidget(keyHint);
     toolbar->addStretch(1);
 
     m_pause = new QPushButton(QStringLiteral("暂停"), this);
@@ -788,8 +795,28 @@ ClipboardTool::ClipboardTool(QWidget *parent)
         }
     });
 
+    setFocusPolicy(Qt::StrongFocus);
+
+    auto addKey = [this](const QKeySequence &key, auto handler) {
+        auto *shortcut = new QShortcut(key, this);
+        shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+        shortcut->setAutoRepeat(true);
+        connect(shortcut, &QShortcut::activated, this, handler);
+    };
+    addKey(QKeySequence(Qt::Key_Up), &ClipboardTool::selectPrevious);
+    addKey(QKeySequence(Qt::Key_Down), &ClipboardTool::selectNext);
+    addKey(QKeySequence(Qt::Key_Return), &ClipboardTool::copySelected);
+    addKey(QKeySequence(Qt::Key_Enter), &ClipboardTool::copySelected);
+
     syncPauseButton();
     refresh();
+}
+
+void ClipboardTool::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if (isVisible())
+        setFocus(Qt::OtherFocusReason);
 }
 
 void ClipboardTool::refresh()
@@ -830,9 +857,22 @@ void ClipboardTool::refresh()
     }
 
     if (!m_listBuilt || signature != m_renderedSignature) {
+        const QString selectedId =
+            (m_keyboardIndex >= 0 && m_keyboardIndex < m_visibleIds.size())
+            ? m_visibleIds[m_keyboardIndex]
+            : QString();
         m_listBuilt = true;
         m_renderedSignature = signature;
         rebuildList(visible);
+
+        if (m_visibleIds.isEmpty()) {
+            m_keyboardIndex = -1;
+        } else {
+            int index = selectedId.isEmpty() ? 0 : m_visibleIds.indexOf(selectedId);
+            if (index < 0)
+                index = 0;
+            setKeyboardIndex(index);
+        }
     }
 
     int unpinned = 0;
@@ -854,6 +894,9 @@ void ClipboardTool::rebuildList(const QVector<const ClipboardEntry *> &entries)
         delete item;
     }
 
+    m_rowWidgets.clear();
+    m_visibleIds.clear();
+
     if (entries.isEmpty()) {
         m_listLayout->addWidget(
             makeEmptyState(m_list, ClipboardStore::instance().entries().isEmpty()));
@@ -862,10 +905,78 @@ void ClipboardTool::rebuildList(const QVector<const ClipboardEntry *> &entries)
     }
 
     for (const ClipboardEntry *entry : entries) {
-        if (entry)
-            m_listLayout->addWidget(createRow(*entry));
+        if (!entry)
+            continue;
+        QWidget *row = createRow(*entry);
+        m_listLayout->addWidget(row);
+        m_rowWidgets.append(row);
+        m_visibleIds.append(entry->id);
     }
     m_listLayout->addStretch(1);
+}
+
+void ClipboardTool::setKeyboardIndex(int index)
+{
+    if (m_rowWidgets.isEmpty()) {
+        m_keyboardIndex = -1;
+        return;
+    }
+
+    m_keyboardIndex = qBound(0, index, int(m_rowWidgets.size()) - 1);
+    updateRowSelection();
+    if (m_scroll && m_rowWidgets[m_keyboardIndex])
+        m_scroll->ensureWidgetVisible(m_rowWidgets[m_keyboardIndex]);
+}
+
+void ClipboardTool::updateRowSelection()
+{
+    for (int i = 0; i < m_rowWidgets.size(); ++i) {
+        QWidget *row = m_rowWidgets[i];
+        if (!row)
+            continue;
+        row->setProperty("keyboardSelected", i == m_keyboardIndex);
+        row->style()->unpolish(row);
+        row->style()->polish(row);
+        row->update();
+    }
+}
+
+void ClipboardTool::selectPrevious()
+{
+    if (m_rowWidgets.isEmpty())
+        return;
+    if (m_keyboardIndex < 0)
+        setKeyboardIndex(0);
+    else
+        setKeyboardIndex(m_keyboardIndex - 1);
+}
+
+void ClipboardTool::selectNext()
+{
+    if (m_rowWidgets.isEmpty())
+        return;
+    if (m_keyboardIndex < 0)
+        setKeyboardIndex(0);
+    else
+        setKeyboardIndex(m_keyboardIndex + 1);
+}
+
+void ClipboardTool::copySelected()
+{
+    if (m_visibleIds.isEmpty())
+        return;
+    if (m_keyboardIndex < 0)
+        setKeyboardIndex(0);
+    if (m_keyboardIndex < 0 || m_keyboardIndex >= m_visibleIds.size())
+        return;
+
+    const QString id = m_visibleIds[m_keyboardIndex];
+    if (ClipboardStore::instance().restore(id)) {
+        showStatus(QStringLiteral("已复制到剪贴板"));
+    } else {
+        showStatus(QStringLiteral("原内容已不可用"));
+        refresh();
+    }
 }
 
 QWidget *ClipboardTool::createRow(const ClipboardEntry &entry)
@@ -986,6 +1097,9 @@ QWidget *ClipboardTool::createRow(const ClipboardEntry &entry)
     const QString id = entry.id;
     const bool wasPinned = entry.pinned;
     row->activated = [this, id] {
+        const int index = m_visibleIds.indexOf(id);
+        if (index >= 0)
+            setKeyboardIndex(index);
         if (ClipboardStore::instance().restore(id)) {
             showStatus(QStringLiteral("已复制到剪贴板"));
         } else {

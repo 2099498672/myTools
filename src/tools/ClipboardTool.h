@@ -8,6 +8,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QScrollArea;
+class QShowEvent;
 class QTimer;
 class QVBoxLayout;
 class SvgButton;
@@ -27,6 +28,9 @@ public:
 
     explicit ClipboardTool(QWidget *parent = nullptr);
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
     void refresh();
     void rebuildList(const QVector<const ClipboardEntry *> &entries);
@@ -35,6 +39,11 @@ private:
     void clearHistory();
     void togglePause();
     void syncPauseButton();
+    void selectPrevious();
+    void selectNext();
+    void copySelected();
+    void setKeyboardIndex(int index);
+    void updateRowSelection();
 
     ToolScaffold *m_scaffold = nullptr;
     QLineEdit *m_search = nullptr;
@@ -46,7 +55,10 @@ private:
     QWidget *m_list = nullptr;
     QVBoxLayout *m_listLayout = nullptr;
     QTimer *m_statusTimer = nullptr;
+    QVector<QWidget *> m_rowWidgets;
+    QVector<QString> m_visibleIds;
     QString m_renderedSignature;
+    int m_keyboardIndex = -1;
     bool m_listBuilt = false;
 };
 
