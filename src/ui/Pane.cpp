@@ -206,8 +206,14 @@ Pane::Tab Pane::takeTab(int index)
     }
 
     refreshStrip();
-    if (!m_tabs.isEmpty())
+    if (!m_tabs.isEmpty()) {
         setActiveTab(qMin(index, int(m_tabs.size()) - 1));
+    } else {
+        m_splitButton->hide();
+        m_splitButton->setEnabled(false);
+        emit activeTitleChanged(QString());
+        emit activeTabChanged(QString());
+    }
 
     return tab;
 }

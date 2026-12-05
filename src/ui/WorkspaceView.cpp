@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QShortcut>
 #include <QSplitter>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 
@@ -611,6 +612,7 @@ bool WorkspaceView::splitPaneWidget(Pane *target, Qt::Orientation orientation, b
         m_layout->addWidget(splitter);
 
     animateSplit(splitter, newFirst);
+    scheduleEmptyPaneCleanup();
     return true;
 }
 
@@ -640,12 +642,16 @@ void WorkspaceView::animateSplit(QSplitter *splitter, bool newFirst)
     splitter->setChildrenCollapsible(true);
     splitter->setSizes(start);
 
-    animateSizes(splitter, start, end, 190, [splitter, newWidget] {
-        splitter->setChildrenCollapsible(false);
-        splitter->setStretchFactor(0, 1);
-        splitter->setStretchFactor(1, 1);
-        if (newWidget)
-            newWidget->setMinimumSize(220, 140);
+    QPointer<QSplitter> splitterGuard(splitter);
+    QPointer<QWidget> newWidgetGuard(newWidget);
+    animateSizes(splitter, start, end, 190, [splitterGuard, newWidgetGuard] {
+        if (!splitterGuard)
+            return;
+        splitterGuard->setChildrenCollapsible(false);
+        splitterGuard->setStretchFactor(0, 1);
+        splitterGuard->setStretchFactor(1, 1);
+        if (newWidgetGuard)
+            newWidgetGuard->setMinimumSize(220, 140);
     });
 }
 
@@ -667,12 +673,14 @@ void WorkspaceView::closeTabInActivePane()
     if (!m_activePane)
         return;
     m_activePane->closeTab(m_activePane->currentIndex());
+    scheduleEmptyPaneCleanup();
 }
 
 void WorkspaceView::closeActivePane()
 {
     if (m_activePane)
         closePane(m_activePane);
+    scheduleEmptyPaneCleanup();
 }
 
 void WorkspaceView::closePane(Pane *pane)
@@ -726,17 +734,31 @@ void WorkspaceView::animateCollapse(Node *parent, Node *node, Pane *pane)
     pane->setMinimumSize(0, 0);
     splitter->setChildrenCollapsible(true);
 
-    animateSizes(splitter, sizes, end, 180, [this, pane] {
-        m_closingPanes.remove(pane);
-        closePaneNow(pane);
+    QPointer<Pane> guard(pane);
+    animateSizes(splitter, sizes, end, 180, [this, guard] {
+        m_closingPanes.remove(guard.data());
+        if (!guard)
+            return;
+        guard->setEnabled(true);
+        closePaneNow(guard);
     });
 }
 
 void WorkspaceView::closePaneNow(Pane *pane)
 {
-    Node *node = findNode(pane);
-    if (!node)
+    if (!pane)
         return;
+    m_closingPanes.remove(pane);
+
+    Node *node = findNode(pane);
+    if (!node) {
+        // A pane left outside the split tree cannot be reached by layout
+        // cleanup; remove it so it cannot become an unusable empty window.
+        pane->setParent(nullptr);
+        pane->hide();
+        pane->deleteLater();
+        return;
+    }
 
     pane->detachKeepAliveTabs();
 
@@ -799,6 +821,22 @@ void WorkspaceView::closePaneNow(Pane *pane)
 
     delete parent;
     delete node;
+}
+
+void WorkspaceView::scheduleEmptyPaneCleanup()
+{
+    QTimer::singleShot(240, this, [this] { cleanupEmptyPanes(); });
+}
+
+void WorkspaceView::cleanupEmptyPanes()
+{
+    const QList<Pane *> panes = findChildren<Pane *>();
+    for (Pane *pane : panes) {
+        if (!pane || !pane->isEmpty())
+            continue;
+        m_closingPanes.remove(pane);
+        closePaneNow(pane);
+    }
 }
 
 WorkspaceView::Node *WorkspaceView::findNode(Pane *pane) const
@@ -1022,7 +1060,9 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
     }
 
     if (!samePane && source->isEmpty())
-        closePane(source);
+        closePaneNow(source);
+    else
+        scheduleEmptyPaneCleanup();
 }
 
 void WorkspaceView::resizeEvent(QResizeEvent *event)
