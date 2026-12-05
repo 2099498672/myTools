@@ -1042,7 +1042,7 @@ QComboBox QAbstractItemView {
     padding: 4px;
     outline: 0;
     color: #d6deda;
-    selection-background-color: rgba(138, 180, 248, 0.16);
+    selection-background-color: #253a57;
     selection-color: #f0fff8;
 }
 
@@ -1050,10 +1050,17 @@ QComboBox QAbstractItemView::item {
     min-height: 26px;
     padding: 3px 8px;
     border-radius: 5px;
+    background-color: #171c1f;
+    color: #d6deda;
 }
 
 QComboBox QAbstractItemView::item:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background-color: #212933;
+}
+
+QComboBox QAbstractItemView::item:selected {
+    background-color: #253a57;
+    color: #f0fff8;
 }
 
 QComboBox QLineEdit {

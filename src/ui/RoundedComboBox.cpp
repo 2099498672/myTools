@@ -3,6 +3,7 @@
 #include <QAbstractItemView>
 #include <QFrame>
 #include <QPainterPath>
+#include <QPalette>
 #include <QRegion>
 #include <QScreen>
 #include <QTimer>
@@ -31,7 +32,15 @@ void RoundedComboBox::polishPopup()
 
     popup->setAttribute(Qt::WA_TranslucentBackground, true);
     itemView->setFrameShape(QFrame::NoFrame);
-    itemView->setAttribute(Qt::WA_TranslucentBackground, true);
+
+    QPalette palette = itemView->palette();
+    palette.setColor(QPalette::Base, QColor(QStringLiteral("#171c1f")));
+    palette.setColor(QPalette::Window, QColor(QStringLiteral("#171c1f")));
+    palette.setColor(QPalette::Text, QColor(QStringLiteral("#d6deda")));
+    itemView->setPalette(palette);
+    itemView->setAutoFillBackground(true);
+    itemView->viewport()->setAutoFillBackground(true);
+    itemView->viewport()->setAttribute(Qt::WA_OpaquePaintEvent, true);
 
     // Keep the list below the field instead of letting the current item cover
     // the combo box itself (the default behavior for non-editable combos).
