@@ -118,7 +118,6 @@ MainWindow::MainWindow(QWidget *parent)
     rootLayout->addWidget(body, 1);
 
     m_status = new StatusBar(root);
-    m_status->setBranch(QStringLiteral("main"));
     m_status->setPath(QStringLiteral("D:\\work\\mytool"));
     rootLayout->addWidget(m_status);
 
@@ -132,10 +131,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_workspace, &WorkspaceView::activeToolChanged, this,
             &MainWindow::handleActiveToolChanged);
     connect(m_workspace, &WorkspaceView::empty, this, [this] {
-        if (!m_workspace)
-            return;
-        m_workspace->openHome(ensureHomePage());
-        m_activity->setActive(QStringLiteral("home"));
+        // Closing the last pane is allowed: leave the workspace empty instead
+        // of immediately reopening the home tab. The activity bar / Ctrl+K can
+        // still open a new home or tool.
+        m_activity->setActive(QString());
         m_status->showMessage(QString());
     });
 
@@ -243,7 +242,14 @@ void MainWindow::handleActiveToolChanged(const QString &toolId)
 void MainWindow::handleActivity(const QString &id)
 {
     if (id == QStringLiteral("home")) {
-        openNewHomeTab();
+        // Reuse the detached home page when the workspace is empty so closing
+        // and reopening the last tab does not accumulate hidden pages.
+        if (m_workspace->isEmpty())
+            m_workspace->openHome(ensureHomePage());
+        else
+            openNewHomeTab();
+        m_activity->setActive(QStringLiteral("home"));
+        m_status->showMessage(QString());
         return;
     }
     if (id == QStringLiteral("command")) {
@@ -424,6 +430,18 @@ void MainWindow::applyWindowStyle()
     const int corner = 2;
     DwmSetWindowAttribute(handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner,
                           sizeof(corner));
+
+    // Qt::FramelessWindowHint creates a WS_POPUP window without sizing or
+    // maximize-box bits. Windows then refuses to show Aero Snap / the Win11
+    // snap bar while the window is dragged to the screen edge. Add the style
+    // bits without WS_CAPTION: the client rect stays full-window (no native
+    // title bar) while Windows treats the window as snap-able.
+    LONG_PTR style = GetWindowLongPtr(handle, GWL_STYLE);
+    style |= WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU;
+    SetWindowLongPtr(handle, GWL_STYLE, style);
+    SetWindowPos(handle, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+                     | SWP_FRAMECHANGED);
 #endif
 }
 

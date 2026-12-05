@@ -1029,6 +1029,18 @@ void HomePage::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     relayoutItems(false);
+
+    // The scroll viewport and tool host may still carry the previous width
+    // inside this resize event. Lay out once more after the layout pass so an
+    // instant split / close always ends with cards fitted to the new pane.
+    if (!m_resizeRelayoutQueued) {
+        m_resizeRelayoutQueued = true;
+        QTimer::singleShot(0, this, [this] {
+            m_resizeRelayoutQueued = false;
+            relayoutItems(false);
+        });
+    }
+
     if (m_heroPanel)
         m_heroPanel->setVisible(width() >= 960);
 }

@@ -2,7 +2,6 @@
 
 #include <QWidget>
 #include <QPointer>
-#include <QSet>
 
 #include <functional>
 
@@ -85,9 +84,8 @@ private:
     void closePane(Pane *pane);
     void closePaneNow(Pane *pane);
     void scheduleEmptyPaneCleanup();
-    void cleanupEmptyPanes(bool force);
-    void animateSplit(QSplitter *splitter, bool newFirst);
-    void animateCollapse(Node *parent, Node *node, Pane *pane);
+    void cleanupEmptyPanes();
+    void applySplitSizes(QSplitter *splitter);
 
     static Zone zoneAt(const QPoint &pos, const QSize &size);
 
@@ -98,6 +96,5 @@ private:
     DropOverlay *m_overlay = nullptr;
     QPointer<Pane> m_previewPane;
     Zone m_previewZone = Zone::None;
-    QSet<Pane *> m_closingPanes;
     std::function<QWidget *()> m_homeFactory;
 };

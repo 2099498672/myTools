@@ -97,4 +97,5 @@ private:
     QString m_query;
     bool m_favoritesOnly = false;
     bool m_listMode = false;
+    bool m_resizeRelayoutQueued = false;
 };

@@ -1,6 +1,5 @@
 #include "ui/WorkspaceView.h"
 
-#include "core/AnimProbe.h"
 #include "core/ToolRegistry.h"
 
 #include <QApplication>
@@ -38,35 +37,6 @@ QRect interpolate(const QRect &from, const QRect &to, qreal t)
     rect.setRight(qRound(from.right() + (to.right() - from.right()) * t));
     rect.setBottom(qRound(from.bottom() + (to.bottom() - from.bottom()) * t));
     return rect;
-}
-
-void animateSizes(QSplitter *splitter, const QList<int> &start, const QList<int> &end,
-                  int duration, std::function<void()> finished = {})
-{
-    if (!splitter || start.size() != end.size())
-        return;
-
-    auto *animation = new QVariantAnimation(splitter);
-    animation->setStartValue(0.0);
-    animation->setEndValue(1.0);
-    animation->setDuration(duration);
-    animation->setEasingCurve(QEasingCurve::OutCubic);
-
-    QObject::connect(animation, &QVariantAnimation::valueChanged, splitter,
-                     [splitter, start, end](const QVariant &value) {
-                         AnimProbe::mark("split-anim");
-                         const qreal t = value.toDouble();
-                         QList<int> sizes;
-                         sizes.reserve(start.size());
-                         for (int i = 0; i < start.size(); ++i)
-                             sizes.append(qRound(start[i] + (end[i] - start[i]) * t));
-                         splitter->setSizes(sizes);
-                     });
-
-    if (finished) {
-        QObject::connect(animation, &QVariantAnimation::finished, splitter, finished);
-    }
-    animation->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
 } // namespace
@@ -279,6 +249,23 @@ void WorkspaceView::paintEvent(QPaintEvent *event)
                                    11.0 + i, 11.0 + i);
         }
     }
+
+    if (!m_root) {
+        QFont titleFont = font();
+        titleFont.setPixelSize(15);
+        titleFont.setWeight(QFont::DemiBold);
+        painter.setFont(titleFont);
+        painter.setPen(QColor(QStringLiteral("#8d9b95")));
+        painter.drawText(rect().adjusted(0, -26, 0, -26), Qt::AlignCenter,
+                         QStringLiteral("没有打开的窗口"));
+
+        QFont hintFont = font();
+        hintFont.setPixelSize(12);
+        painter.setFont(hintFont);
+        painter.setPen(QColor(QStringLiteral("#5f6b66")));
+        painter.drawText(rect().adjusted(0, 26, 0, 26), Qt::AlignCenter,
+                         QStringLiteral("点击左侧「全部工具」，或按 Ctrl+K"));
+    }
 }
 
 Pane *WorkspaceView::createPane()
@@ -296,9 +283,8 @@ Pane *WorkspaceView::createPane()
                     splitPaneWithTool(target, orientation, false, toolId);
             });
     connect(pane, &Pane::becameEmpty, this, [this](Pane *emptyPane) {
-        // Once the last tab is gone there is nothing worth animating; closing
-        // immediately avoids leaving a stale empty pane if another layout
-        // operation interrupts the collapse animation.
+        // No transition: an empty pane must disappear immediately and let the
+        // surviving pane fill the freed space in the same frame.
         closePaneNow(emptyPane);
     });
     connect(pane, &Pane::activated, this, &WorkspaceView::setActivePane);
@@ -621,15 +607,22 @@ bool WorkspaceView::splitPaneWidget(Pane *target, Qt::Orientation orientation, b
     if (!oldParent)
         m_layout->addWidget(splitter);
 
-    animateSplit(splitter, newFirst);
+    applySplitSizes(splitter);
     scheduleEmptyPaneCleanup();
     return true;
 }
 
-void WorkspaceView::animateSplit(QSplitter *splitter, bool newFirst)
+void WorkspaceView::applySplitSizes(QSplitter *splitter)
 {
     if (!splitter)
         return;
+
+    // Both panes already exist; assign the final 50/50 geometry in one pass.
+    // QSplitter normalizes the sizes to the available space when it is laid
+    // out, and equal stretch factors keep the split stable afterwards.
+    splitter->setChildrenCollapsible(false);
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 1);
 
     const Qt::Orientation orientation = splitter->orientation();
     int total = orientation == Qt::Horizontal ? splitter->width() : splitter->height();
@@ -643,26 +636,7 @@ void WorkspaceView::animateSplit(QSplitter *splitter, bool newFirst)
         return;
 
     const int firstSize = content / 2;
-    QList<int> start{newFirst ? 0 : content, newFirst ? content : 0};
-    QList<int> end{firstSize, content - firstSize};
-
-    QWidget *newWidget = splitter->widget(newFirst ? 0 : 1);
-    if (newWidget)
-        newWidget->setMinimumSize(0, 0);
-    splitter->setChildrenCollapsible(true);
-    splitter->setSizes(start);
-
-    QPointer<QSplitter> splitterGuard(splitter);
-    QPointer<QWidget> newWidgetGuard(newWidget);
-    animateSizes(splitter, start, end, 190, [splitterGuard, newWidgetGuard] {
-        if (!splitterGuard)
-            return;
-        splitterGuard->setChildrenCollapsible(false);
-        splitterGuard->setStretchFactor(0, 1);
-        splitterGuard->setStretchFactor(1, 1);
-        if (newWidgetGuard)
-            newWidgetGuard->setMinimumSize(220, 140);
-    });
+    splitter->setSizes(QList<int>{firstSize, content - firstSize});
 }
 
 void WorkspaceView::setActivePane(Pane *pane)
@@ -695,72 +669,15 @@ void WorkspaceView::closeActivePane()
 
 void WorkspaceView::closePane(Pane *pane)
 {
-    if (!pane || m_closingPanes.contains(pane))
-        return;
-
-    Node *node = findNode(pane);
-    if (!node)
-        return;
-
-    Node *parent = node->parent;
-    if (!parent || !parent->splitter) {
-        closePaneNow(pane);
-        return;
-    }
-
-    QSplitter *splitter = parent->splitter;
-    const QList<int> sizes = splitter->sizes();
-    if (sizes.size() != 2 || sizes[0] + sizes[1] <= 0) {
-        closePaneNow(pane);
-        return;
-    }
-
-    m_closingPanes.insert(pane);
-    pane->setEnabled(false);
-    pane->setUpdatesEnabled(false);
-    pane->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    animateCollapse(parent, node, pane);
-}
-
-void WorkspaceView::animateCollapse(Node *parent, Node *node, Pane *pane)
-{
-    QSplitter *splitter = parent->splitter;
-    if (!splitter) {
-        m_closingPanes.remove(pane);
-        closePaneNow(pane);
-        return;
-    }
-
-    const QList<int> sizes = splitter->sizes();
-    if (sizes.size() != 2) {
-        m_closingPanes.remove(pane);
-        closePaneNow(pane);
-        return;
-    }
-
-    const int index = parent->first == node ? 0 : 1;
-    QList<int> end = sizes;
-    end[index] = 0;
-    end[1 - index] = sizes[0] + sizes[1];
-
-    pane->setMinimumSize(0, 0);
-    splitter->setChildrenCollapsible(true);
-
-    QPointer<Pane> guard(pane);
-    animateSizes(splitter, sizes, end, 180, [this, guard] {
-        m_closingPanes.remove(guard.data());
-        if (!guard)
-            return;
-        guard->setEnabled(true);
-        closePaneNow(guard);
-    });
+    // Closing never animates: remove the pane from the split tree and let the
+    // sibling take the whole area immediately.
+    closePaneNow(pane);
 }
 
 void WorkspaceView::closePaneNow(Pane *pane)
 {
     if (!pane)
         return;
-    m_closingPanes.remove(pane);
 
     Node *node = findNode(pane);
     if (!node) {
@@ -771,6 +688,7 @@ void WorkspaceView::closePaneNow(Pane *pane)
             if (m_activePane) {
                 m_activePane->setPaneActive(true);
                 emit activeToolChanged(m_activePane->currentToolId());
+                m_activePane->focusCurrentView();
             } else {
                 emit activeToolChanged(QString());
             }
@@ -796,6 +714,7 @@ void WorkspaceView::closePaneNow(Pane *pane)
         delete node;
         m_root = nullptr;
         m_previewPane = nullptr;
+        update();
         if (wasActive)
             emit activeToolChanged(QString());
         emit empty();
@@ -831,6 +750,7 @@ void WorkspaceView::closePaneNow(Pane *pane)
         if (m_activePane) {
             m_activePane->setPaneActive(true);
             emit activeToolChanged(m_activePane->currentToolId());
+            m_activePane->focusCurrentView();
         }
     }
 
@@ -847,22 +767,18 @@ void WorkspaceView::closePaneNow(Pane *pane)
 
 void WorkspaceView::scheduleEmptyPaneCleanup()
 {
-    // Remove unexpected empty panes immediately; keep a later fallback in case
-    // a close animation was interrupted before it could finish.
-    QTimer::singleShot(0, this, [this] { cleanupEmptyPanes(false); });
-    QTimer::singleShot(260, this, [this] { cleanupEmptyPanes(true); });
+    // Remove unexpected empty panes immediately; keep a later fallback for
+    // layout operations that bypass the normal empty-pane path.
+    QTimer::singleShot(0, this, [this] { cleanupEmptyPanes(); });
+    QTimer::singleShot(260, this, [this] { cleanupEmptyPanes(); });
 }
 
-void WorkspaceView::cleanupEmptyPanes(bool force)
+void WorkspaceView::cleanupEmptyPanes()
 {
     const QList<Pane *> panes = findChildren<Pane *>();
     for (Pane *pane : panes) {
-        if (!pane || !pane->isEmpty())
-            continue;
-        if (m_closingPanes.contains(pane) && !force)
-            continue;
-        m_closingPanes.remove(pane);
-        closePaneNow(pane);
+        if (pane && pane->isEmpty())
+            closePaneNow(pane);
     }
 }
 

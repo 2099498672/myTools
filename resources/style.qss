@@ -456,12 +456,6 @@ QLabel#StatusText {
     font-size: 10.5px;
 }
 
-QLabel#StatusStrong {
-    color: #8B97A6;
-    font-size: 10.5px;
-    font-weight: 500;
-}
-
 QWidget#StatusChip {
     background: transparent;
 }

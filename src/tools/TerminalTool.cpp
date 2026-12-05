@@ -21,12 +21,15 @@ TerminalTool::TerminalTool(QWidget *parent)
 
     m_terminal = new TerminalWidget(this);
     m_scaffold->content()->addWidget(m_terminal, 1);
+    setFocusProxy(m_terminal);
 
     m_session = new ConPtySession(this);
     connect(m_terminal, &TerminalWidget::input, m_session, &ConPtySession::write);
     connect(m_session, &ConPtySession::dataReceived, m_terminal, &TerminalWidget::feed,
             Qt::QueuedConnection);
     connect(m_terminal, &TerminalWidget::gridResized, m_session, &ConPtySession::resize);
+    connect(m_terminal, &TerminalWidget::gridResized, this,
+            [this](int, int) { updateFooter(); });
     connect(m_session, &ConPtySession::exited, this, [this](int) {
         m_state = QStringLiteral("会话已结束");
         updateFooter();

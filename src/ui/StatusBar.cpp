@@ -28,18 +28,6 @@ StatusBar::StatusBar(QWidget *parent)
     layout->setContentsMargins(13, 0, 13, 0);
     layout->setSpacing(16);
 
-    auto *branchIcon = iconLabel(QStringLiteral("branch"), QColor(QStringLiteral("#8B97A6")), this);
-    auto *branchLabel = new QLabel(QStringLiteral("main"), this);
-    branchLabel->setObjectName(QStringLiteral("StatusStrong"));
-    auto *branchBox = new QWidget(this);
-    auto *branchLayout = new QHBoxLayout(branchBox);
-    branchLayout->setContentsMargins(0, 0, 0, 0);
-    branchLayout->setSpacing(6);
-    branchLayout->addWidget(branchIcon);
-    branchLayout->addWidget(branchLabel);
-    layout->addWidget(branchBox);
-    m_branch = branchLabel;
-
     auto *pathIcon = iconLabel(QStringLiteral("folder"), QColor(QStringLiteral("#5D6878")), this);
     auto *pathLabel = new QLabel(QStringLiteral("D:\\work\\mytool"), this);
     pathLabel->setObjectName(QStringLiteral("StatusText"));
@@ -57,12 +45,6 @@ StatusBar::StatusBar(QWidget *parent)
     layout->addWidget(encoding);
 
     layout->addStretch(1);
-}
-
-void StatusBar::setBranch(const QString &branch)
-{
-    if (m_branch)
-        m_branch->setText(branch);
 }
 
 void StatusBar::setPath(const QString &path)
