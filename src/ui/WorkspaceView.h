@@ -28,7 +28,10 @@ public:
     void openTool(const QString &toolId);
     void openHome(QWidget *homeView);
     void openNewHomeTab(QWidget *homeView);
+    void openWidgetTool(const QString &id, const QString &title, const QString &icon,
+                        QWidget *view);
     void adoptTabs(QVector<Pane::Tab> tabs, int activeIndex);
+    bool activateTool(const QString &toolId);
     bool activateHome();
     void setHomeFactory(std::function<QWidget *()> factory);
     void addToolToPane(Pane *pane, const QString &toolId);

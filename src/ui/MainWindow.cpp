@@ -4,10 +4,9 @@
 #include "ui/ActivityBar.h"
 #include "ui/HomePage.h"
 #include "ui/IconFactory.h"
-#include "ui/RoundedComboBox.h"
+#include "ui/SettingsPage.h"
 #include "ui/StatusBar.h"
 #include "ui/TitleBar.h"
-#include "ui/UiKit.h"
 #include "ui/WorkspaceView.h"
 
 #include <QAbstractButton>
@@ -164,7 +163,7 @@ MainWindow::MainWindow(QWidget *parent)
         QAction *settingsAction = m_trayMenu->addAction(QStringLiteral("设置…"));
         connect(settingsAction, &QAction::triggered, this, [this] {
             restoreFromTray();
-            showSettings();
+            openSettingsTab();
         });
         m_trayMenu->addSeparator();
         QAction *quitAction = m_trayMenu->addAction(QStringLiteral("退出 mTools"));
@@ -273,7 +272,7 @@ void MainWindow::handleActiveToolChanged(const QString &toolId)
     const QStringList activityTools = {
         QStringLiteral("explorer"), QStringLiteral("terminal"), QStringLiteral("ssh"),
         QStringLiteral("serial"), QStringLiteral("browser"), QStringLiteral("calc"),
-        QStringLiteral("clipboard"),
+        QStringLiteral("clipboard"), QStringLiteral("settings"),
     };
     m_activity->setActive(activityTools.contains(toolId) ? toolId : QString());
 }
@@ -296,7 +295,7 @@ void MainWindow::handleActivity(const QString &id)
         return;
     }
     if (id == QStringLiteral("settings")) {
-        showSettings();
+        openSettingsTab();
         return;
     }
     if (ToolRegistry::instance().find(id)) {
@@ -351,36 +350,23 @@ void MainWindow::restoreFromTray()
     activateWindow();
 }
 
-void MainWindow::showSettings()
+void MainWindow::openSettingsTab()
 {
-    UiKit::FormDialog dialog(QStringLiteral("设置"), this);
-    dialog.setMessage(QStringLiteral(
-        "选择点击主窗口右上角 X 时的行为。默认最小化到系统托盘。"));
-    dialog.setPrimaryText(QStringLiteral("保存"));
-    dialog.setSecondaryText(QStringLiteral("取消"));
-
-    auto *combo = new RoundedComboBox(&dialog);
-    combo->addItem(QStringLiteral("最小化到系统托盘"));
-    combo->addItem(QStringLiteral("退出程序"));
-    combo->setCurrentIndex(closeToSystemTray() ? 0 : 1);
-    combo->setMinimumWidth(280);
-    dialog.addRow(QStringLiteral("关闭主窗口时"), combo);
-
-    dialog.adjustSize();
-    const QPoint center = mapToGlobal(rect().center());
-    dialog.move(center.x() - dialog.width() / 2,
-                center.y() - dialog.height() / 2);
-
-    if (dialog.exec() != QDialog::Accepted)
+    if (m_workspace->activateTool(QStringLiteral("settings"))) {
+        m_activity->setActive(QStringLiteral("settings"));
         return;
+    }
 
-    const bool toTray = combo->currentIndex() == 0;
-    QSettings().setValue(QStringLiteral("window/closeAction"),
-                         toTray ? QStringLiteral("tray") : QStringLiteral("close"));
-    if (m_titleBar)
-        m_titleBar->setCloseActionHint(toTray);
-    if (!toTray && m_tray)
-        m_tray->hide();
+    auto *page = new SettingsPage;
+    connect(page, &SettingsPage::closeActionChanged, this, [this](bool toTray) {
+        if (m_titleBar)
+            m_titleBar->setCloseActionHint(toTray);
+        if (!toTray && m_tray)
+            m_tray->hide();
+    });
+    m_workspace->openWidgetTool(QStringLiteral("settings"), QStringLiteral("设置"),
+                                QStringLiteral("sliders"), page);
+    m_activity->setActive(QStringLiteral("settings"));
 }
 
 void MainWindow::openCommandPalette()

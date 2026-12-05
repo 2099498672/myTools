@@ -39,7 +39,7 @@ private:
     HomePage *ensureHomePage();
     HomePage *createHomePage();
     void openNewHomeTab();
-    void showSettings();
+    void openSettingsTab();
     void applyWindowStyle();
     void applyWindowRegion();
     void toggleMaximize();

@@ -450,6 +450,43 @@ QWidget#DetachedWindow {
     background: #0b0d0f;
 }
 
+QWidget#SettingsPage {
+    background: transparent;
+}
+
+QLabel#SettingsTitle {
+    color: #f1f6f3;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel#SettingsSubtitle {
+    color: #7d8a84;
+    font-size: 11px;
+}
+
+QFrame#SettingsCard {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+}
+
+QLabel#SettingsSection {
+    color: #8ab4f8;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel#SettingsLabel {
+    color: #cdd5d1;
+    font-size: 12px;
+}
+
+QLabel#SettingsNote {
+    color: #6f7975;
+    font-size: 10.5px;
+}
+
 QWidget#StatusBar {
     background: rgba(11, 13, 15, 0.90);
     border-top: 1px solid rgba(255, 255, 255, 0.065);

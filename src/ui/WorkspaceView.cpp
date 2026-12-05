@@ -378,17 +378,57 @@ void WorkspaceView::adoptTabs(QVector<Pane::Tab> tabs, int activeIndex)
     pane->focusCurrentView();
 }
 
-bool WorkspaceView::activateHome()
+bool WorkspaceView::activateTool(const QString &toolId)
 {
     const QList<Pane *> panes = findChildren<Pane *>();
     for (Pane *pane : panes) {
-        if (pane->hasTool(QStringLiteral("home"))) {
+        if (pane->hasTool(toolId)) {
             setActivePane(pane);
-            pane->activateTool(QStringLiteral("home"));
+            pane->activateTool(toolId);
             return true;
         }
     }
     return false;
+}
+
+bool WorkspaceView::activateHome()
+{
+    return activateTool(QStringLiteral("home"));
+}
+
+void WorkspaceView::openWidgetTool(const QString &id, const QString &title,
+                                   const QString &icon, QWidget *view)
+{
+    if (!view)
+        return;
+
+    if (activateTool(id)) {
+        view->deleteLater();
+        return;
+    }
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane ? m_activePane : findFirstPane(m_root);
+    if (!pane) {
+        view->deleteLater();
+        return;
+    }
+
+    Pane::Tab tab;
+    tab.toolId = id;
+    tab.title = title;
+    tab.iconName = icon;
+    tab.view = view;
+    tab.wrapped = true;
+    tab.keepAlive = false;
+    pane->addExistingTab(tab);
+    setActivePane(pane);
+    pane->focusCurrentView();
 }
 
 void WorkspaceView::setHomeFactory(std::function<QWidget *()> factory)

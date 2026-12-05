@@ -46,7 +46,7 @@ ActivityBar::ActivityBar(QWidget *parent)
     m_bottom.append({QStringLiteral("command"), QStringLiteral("command"),
                      QStringLiteral("命令面板"), false, false, {}});
     m_bottom.append({QStringLiteral("settings"), QStringLiteral("sliders"),
-                     QStringLiteral("设置"), false, false, {}});
+                     QStringLiteral("设置"), true, false, {}});
 
     relayout();
 }
