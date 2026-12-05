@@ -5,6 +5,10 @@
 
 #include <QApplication>
 #include <QDataStream>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QIODevice>
 #include <QMimeData>
 #include <QPainter>
@@ -17,6 +21,8 @@
 #include <functional>
 
 namespace {
+
+quint64 g_nextPaneId = 1;
 
 Pane::Tab makeHomeTab(QWidget *view)
 {
@@ -272,7 +278,7 @@ void WorkspaceView::paintEvent(QPaintEvent *event)
 
 Pane *WorkspaceView::createPane()
 {
-    auto *pane = new Pane(this, m_nextPaneId++);
+    auto *pane = new Pane(this, g_nextPaneId++);
     connect(pane, &Pane::requestClose, this, [this](Pane *target) {
         closePane(target);
         scheduleEmptyPaneCleanup();
@@ -909,15 +915,25 @@ void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos, const QMime
     if (zone == Zone::None)
         return;
 
-    if (zone == Zone::Center && mime
-        && mime->hasFormat(QString::fromLatin1(kTabMimeType))) {
-        QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
-        QDataStream stream(&payload, QIODevice::ReadOnly);
+    const bool paneDrag = mime && mime->hasFormat(QString::fromLatin1(kPaneMimeType));
+    const bool tabDrag = mime && mime->hasFormat(QString::fromLatin1(kTabMimeType));
+    if (paneDrag || tabDrag) {
         quint64 sourceId = 0;
-        stream >> sourceId;
-        if (findPaneById(sourceId) == target) {
-            // Dropping in the center of the source pane would be a no-op; do
-            // not promise a merge that cannot happen.
+        if (paneDrag) {
+            bool ok = false;
+            sourceId = mime->data(QString::fromLatin1(kPaneMimeType)).toULongLong(&ok);
+            if (!ok)
+                sourceId = 0;
+        } else {
+            QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
+            QDataStream stream(&payload, QIODevice::ReadOnly);
+            stream >> sourceId;
+        }
+
+        Pane *source = Pane::findById(sourceId);
+        if (!source || (source == target && (paneDrag || zone == Zone::Center))) {
+            // Dropping a pane on itself, or a tab on its own pane center, is a
+            // no-op; do not promise a merge that cannot happen.
             if (m_previewPane == target)
                 hideDropPreview(target);
             return;
@@ -951,7 +967,7 @@ void WorkspaceView::showDropPreview(Pane *target, const QPoint &pos, const QMime
         break;
     default:
         local = QRect(0, 0, width, height);
-        label = QStringLiteral("合并为标签");
+        label = paneDrag ? QStringLiteral("合并窗格") : QStringLiteral("合并为标签");
         break;
     }
 
@@ -975,7 +991,14 @@ void WorkspaceView::hideDropPreview(Pane *target)
 
 void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData *mime)
 {
-    if (!target || !mime || !mime->hasFormat(QString::fromLatin1(kTabMimeType)))
+    if (!target || !mime)
+        return;
+
+    if (mime->hasFormat(QString::fromLatin1(kPaneMimeType))) {
+        handlePaneDrop(target, pos, mime);
+        return;
+    }
+    if (!mime->hasFormat(QString::fromLatin1(kTabMimeType)))
         return;
 
     QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
@@ -985,7 +1008,7 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
     QString toolId;
     stream >> sourceId >> index >> toolId;
 
-    Pane *source = findPaneById(sourceId);
+    Pane *source = Pane::findById(sourceId);
     if (!source || !target)
         return;
 
@@ -1042,10 +1065,90 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
         }
     }
 
-    if (!samePane && source->isEmpty())
-        closePaneNow(source);
-    else
+    if (!samePane && source->isEmpty()) {
+        if (source->workspace() == this) {
+            closePaneNow(source);
+        } else if (WorkspaceView *sourceWorkspace = source->workspace()) {
+            sourceWorkspace->closePaneIfEmpty(source);
+        }
+    } else {
         scheduleEmptyPaneCleanup();
+    }
+}
+
+void WorkspaceView::handlePaneDrop(Pane *target, const QPoint &pos, const QMimeData *mime)
+{
+    if (!target || !mime)
+        return;
+
+    bool ok = false;
+    const quint64 sourceId =
+        mime->data(QString::fromLatin1(kPaneMimeType)).toULongLong(&ok);
+    Pane *source = ok ? Pane::findById(sourceId) : nullptr;
+    if (!source || source == target || source->count() == 0)
+        return;
+
+    const Zone zone = zoneAt(pos, target->size());
+    if (zone == Zone::None)
+        return;
+
+    const Qt::Orientation orientation =
+        (zone == Zone::Left || zone == Zone::Right) ? Qt::Horizontal : Qt::Vertical;
+    if (zone != Zone::Center && !canSplit(target, orientation))
+        return;
+
+    const int activeIndex = source->currentIndex();
+    QVector<Pane::Tab> tabs;
+    tabs.reserve(source->count());
+    while (source->count() > 0)
+        tabs.append(source->takeTab(0));
+    if (tabs.isEmpty())
+        return;
+
+    if (zone == Zone::Center) {
+        const int firstNew = target->count();
+        for (Pane::Tab &tab : tabs)
+            target->addExistingTab(tab);
+        target->setActiveTab(firstNew + qMax(0, activeIndex));
+        setActivePane(target);
+        target->focusCurrentView();
+    } else {
+        Pane *newPane = createPane();
+        for (Pane::Tab &tab : tabs)
+            newPane->addExistingTab(tab);
+        newPane->setActiveTab(activeIndex);
+
+        if (!splitPaneWidget(target, orientation,
+                             zone == Zone::Left || zone == Zone::Top, newPane)) {
+            QVector<Pane::Tab> restore;
+            restore.reserve(newPane->count());
+            while (newPane->count() > 0)
+                restore.append(newPane->takeTab(0));
+            for (Pane::Tab &tab : restore)
+                source->addExistingTab(tab);
+            if (source->count() > 0)
+                source->setActiveTab(qMin(activeIndex, source->count() - 1));
+            newPane->deleteLater();
+            return;
+        }
+
+        setActivePane(newPane);
+        newPane->focusCurrentView();
+    }
+
+    if (source->isEmpty()) {
+        if (source->workspace() == this) {
+            closePaneNow(source);
+        } else if (WorkspaceView *sourceWorkspace = source->workspace()) {
+            sourceWorkspace->closePaneIfEmpty(source);
+        }
+    }
+}
+
+void WorkspaceView::closePaneIfEmpty(Pane *pane)
+{
+    if (pane && pane->isEmpty())
+        closePaneNow(pane);
 }
 
 bool WorkspaceView::shouldTearOffAt(const QPoint &globalPos) const
@@ -1094,6 +1197,138 @@ void WorkspaceView::tearOffPane(Pane *source, const QPoint &globalPos)
 
     auto *window = new DetachedWindow;
     window->showTabs(tabs, activeIndex, globalPos, sourceSize);
+}
+
+bool WorkspaceView::canAcceptWorkspaceDrop(const QMimeData *mime) const
+{
+    if (m_root || !mime)
+        return false;
+
+    Pane *source = nullptr;
+    if (mime->hasFormat(QString::fromLatin1(kPaneMimeType))) {
+        bool ok = false;
+        const quint64 sourceId =
+            mime->data(QString::fromLatin1(kPaneMimeType)).toULongLong(&ok);
+        source = ok ? Pane::findById(sourceId) : nullptr;
+    } else if (mime->hasFormat(QString::fromLatin1(kTabMimeType))) {
+        QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
+        QDataStream stream(&payload, QIODevice::ReadOnly);
+        quint64 sourceId = 0;
+        stream >> sourceId;
+        source = Pane::findById(sourceId);
+    }
+
+    return source && source->count() > 0;
+}
+
+void WorkspaceView::showWorkspaceDropPreview()
+{
+    if (!m_overlay)
+        return;
+    const QRect global(mapToGlobal(QPoint(0, 0)), size());
+    m_overlay->showAt(global.adjusted(6, 6, -6, -6), QStringLiteral("放回工作区"), true);
+}
+
+void WorkspaceView::clearWorkspaceDropPreview()
+{
+    if (m_overlay)
+        m_overlay->fadeOut();
+    m_previewPane = nullptr;
+    m_previewZone = Zone::None;
+}
+
+void WorkspaceView::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (!canAcceptWorkspaceDrop(event->mimeData())) {
+        event->ignore();
+        clearWorkspaceDropPreview();
+        return;
+    }
+    event->setDropAction(Qt::MoveAction);
+    event->accept();
+    showWorkspaceDropPreview();
+}
+
+void WorkspaceView::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (!canAcceptWorkspaceDrop(event->mimeData())) {
+        event->ignore();
+        clearWorkspaceDropPreview();
+        return;
+    }
+    event->acceptProposedAction();
+    showWorkspaceDropPreview();
+}
+
+void WorkspaceView::dragLeaveEvent(QDragLeaveEvent *event)
+{
+    Q_UNUSED(event);
+    clearWorkspaceDropPreview();
+}
+
+void WorkspaceView::dropEvent(QDropEvent *event)
+{
+    if (!canAcceptWorkspaceDrop(event->mimeData())) {
+        event->ignore();
+        clearWorkspaceDropPreview();
+        return;
+    }
+
+    const QMimeData *mime = event->mimeData();
+    Pane *source = nullptr;
+    QVector<Pane::Tab> tabs;
+    int activeIndex = 0;
+
+    if (mime->hasFormat(QString::fromLatin1(kPaneMimeType))) {
+        bool ok = false;
+        const quint64 sourceId =
+            mime->data(QString::fromLatin1(kPaneMimeType)).toULongLong(&ok);
+        source = ok ? Pane::findById(sourceId) : nullptr;
+        if (!source)
+            return;
+        activeIndex = source->currentIndex();
+        while (source->count() > 0)
+            tabs.append(source->takeTab(0));
+    } else {
+        QByteArray payload = mime->data(QString::fromLatin1(kTabMimeType));
+        QDataStream stream(&payload, QIODevice::ReadOnly);
+        quint64 sourceId = 0;
+        qint32 index = -1;
+        QString toolId;
+        stream >> sourceId >> index >> toolId;
+        source = Pane::findById(sourceId);
+        if (!source || index < 0 || index >= source->count())
+            return;
+        Pane::Tab tab = source->takeTab(index);
+        if (!tab.view)
+            return;
+        tabs.append(tab);
+    }
+
+    if (tabs.isEmpty())
+        return;
+
+    clearWorkspaceDropPreview();
+
+    Pane *pane = createPane();
+    m_root = makePaneNode(pane);
+    m_layout->addWidget(pane);
+    for (Pane::Tab &tab : tabs)
+        pane->addExistingTab(tab);
+    pane->setActiveTab(activeIndex);
+    setActivePane(pane);
+    pane->focusCurrentView();
+    update();
+
+    if (source->isEmpty()) {
+        if (source->workspace() == this) {
+            closePaneNow(source);
+        } else if (WorkspaceView *sourceWorkspace = source->workspace()) {
+            sourceWorkspace->closePaneIfEmpty(source);
+        }
+    }
+
+    event->acceptProposedAction();
 }
 
 void WorkspaceView::resizeEvent(QResizeEvent *event)

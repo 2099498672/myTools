@@ -28,20 +28,20 @@ ActivityBar::ActivityBar(QWidget *parent)
     m_top.append({QStringLiteral("home"), QStringLiteral("grid"),
                   QStringLiteral("全部工具"), true, false, {}});
     m_top.append({QString(), QString(), QString(), false, true, {}});
-    m_top.append({QStringLiteral("explorer"), QStringLiteral("folder"),
-                  QStringLiteral("文件资源管理器"), true, false, {}});
     m_top.append({QStringLiteral("terminal"), QStringLiteral("terminal"),
                   QStringLiteral("终端"), true, false, {}});
     m_top.append({QStringLiteral("ssh"), QStringLiteral("monitor"),
                   QStringLiteral("SSH 会话"), true, false, {}});
     m_top.append({QStringLiteral("serial"), QStringLiteral("usb"),
                   QStringLiteral("串口工具"), true, false, {}});
+    m_top.append({QStringLiteral("clipboard"), QStringLiteral("clipboard"),
+                  QStringLiteral("剪贴板"), true, false, {}});
+    m_top.append({QStringLiteral("explorer"), QStringLiteral("folder"),
+                  QStringLiteral("文件资源管理器"), true, false, {}});
     m_top.append({QStringLiteral("browser"), QStringLiteral("globe"),
                   QStringLiteral("浏览器"), true, false, {}});
     m_top.append({QStringLiteral("calc"), QStringLiteral("calculator"),
                   QStringLiteral("计算器"), true, false, {}});
-    m_top.append({QStringLiteral("clipboard"), QStringLiteral("clipboard"),
-                  QStringLiteral("剪贴板"), true, false, {}});
 
     m_bottom.append({QStringLiteral("command"), QStringLiteral("command"),
                      QStringLiteral("命令面板"), false, false, {}});

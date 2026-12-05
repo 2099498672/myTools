@@ -12,6 +12,7 @@
 #include <QDragEnterEvent>
 #include <QDragLeaveEvent>
 #include <QDropEvent>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -23,6 +24,24 @@
 #include <QVBoxLayout>
 
 namespace {
+
+QHash<quint64, Pane *> g_panes;
+
+bool hasToolDragMime(const QMimeData *mime)
+{
+    return mime
+        && (mime->hasFormat(QString::fromLatin1(kTabMimeType))
+            || mime->hasFormat(QString::fromLatin1(kPaneMimeType)));
+}
+
+bool isSelfPaneDrag(const QMimeData *mime, const Pane *pane)
+{
+    if (!mime || !pane || !mime->hasFormat(QString::fromLatin1(kPaneMimeType)))
+        return false;
+    bool ok = false;
+    const quint64 id = mime->data(QString::fromLatin1(kPaneMimeType)).toULongLong(&ok);
+    return ok && Pane::findById(id) == pane;
+}
 
 QPixmap tearOffCursor()
 {
@@ -144,6 +163,18 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
         if (!toolId.isEmpty())
             emit requestSplit(this, Qt::Horizontal, toolId);
     });
+
+    g_panes.insert(m_id, this);
+}
+
+Pane::~Pane()
+{
+    g_panes.remove(m_id);
+}
+
+Pane *Pane::findById(quint64 id)
+{
+    return g_panes.value(id, nullptr);
 }
 
 QSize Pane::minimumSizeHint() const
@@ -410,13 +441,12 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
     if (!widget)
         return QWidget::eventFilter(watched, event);
 
-    const QByteArray mimeType = QByteArray(kTabMimeType);
-
     switch (event->type()) {
     case QEvent::DragEnter: {
         auto *dragEvent = static_cast<QDragEnterEvent *>(event);
-        if (!dragEvent->mimeData()->hasFormat(QString::fromLatin1(mimeType)))
-            break;
+        if (!hasToolDragMime(dragEvent->mimeData())
+            || isSelfPaneDrag(dragEvent->mimeData(), this))
+            return false;
         dragEvent->setDropAction(Qt::MoveAction);
         dragEvent->accept();
         m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()),
@@ -425,8 +455,9 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
     }
     case QEvent::DragMove: {
         auto *dragEvent = static_cast<QDragMoveEvent *>(event);
-        if (!dragEvent->mimeData()->hasFormat(QString::fromLatin1(mimeType)))
-            break;
+        if (!hasToolDragMime(dragEvent->mimeData())
+            || isSelfPaneDrag(dragEvent->mimeData(), this))
+            return false;
         dragEvent->acceptProposedAction();
         m_workspace->showDropPreview(this, widget->mapTo(this, dragEvent->position().toPoint()),
                                      dragEvent->mimeData());
@@ -437,8 +468,9 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
         return true;
     case QEvent::Drop: {
         auto *dropEvent = static_cast<QDropEvent *>(event);
-        if (!dropEvent->mimeData()->hasFormat(QString::fromLatin1(mimeType)))
-            break;
+        if (!hasToolDragMime(dropEvent->mimeData())
+            || isSelfPaneDrag(dropEvent->mimeData(), this))
+            return false;
         m_workspace->hideDropPreview(this);
         m_workspace->handleDrop(this, widget->mapTo(this, dropEvent->position().toPoint()),
                                dropEvent->mimeData());
@@ -454,7 +486,8 @@ bool Pane::eventFilter(QObject *watched, QEvent *event)
 
 void Pane::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (!event->mimeData()->hasFormat(QString::fromLatin1(kTabMimeType))) {
+    if (!hasToolDragMime(event->mimeData())
+        || isSelfPaneDrag(event->mimeData(), this)) {
         event->ignore();
         return;
     }
@@ -465,7 +498,8 @@ void Pane::dragEnterEvent(QDragEnterEvent *event)
 
 void Pane::dragMoveEvent(QDragMoveEvent *event)
 {
-    if (!event->mimeData()->hasFormat(QString::fromLatin1(kTabMimeType))) {
+    if (!hasToolDragMime(event->mimeData())
+        || isSelfPaneDrag(event->mimeData(), this)) {
         event->ignore();
         return;
     }
@@ -481,7 +515,8 @@ void Pane::dragLeaveEvent(QDragLeaveEvent *event)
 
 void Pane::dropEvent(QDropEvent *event)
 {
-    if (!event->mimeData()->hasFormat(QString::fromLatin1(kTabMimeType))) {
+    if (!hasToolDragMime(event->mimeData())
+        || isSelfPaneDrag(event->mimeData(), this)) {
         event->ignore();
         return;
     }

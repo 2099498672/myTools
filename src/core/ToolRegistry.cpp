@@ -20,17 +20,17 @@ ToolRegistry &ToolRegistry::instance()
 
 ToolRegistry::ToolRegistry()
 {
+    add(makeTerminalTool());
+    add(makeSshTool());
+    add(makeSerialTool());
+    add(makeClipboardTool());
+    add(makeFileExplorerTool());
+    add(makeBrowserTool());
+    add(makeCalculatorTool());
     add(makeJsonTool());
     add(makeBase64Tool());
     add(makeTimestampTool());
     add(makeUuidTool());
-    add(makeFileExplorerTool());
-    add(makeCalculatorTool());
-    add(makeClipboardTool());
-    add(makeSerialTool());
-    add(makeTerminalTool());
-    add(makeSshTool());
-    add(makeBrowserTool());
 }
 
 void ToolRegistry::add(ToolInfo info)

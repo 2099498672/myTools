@@ -22,8 +22,12 @@ public:
     };
 
     Pane(WorkspaceView *workspace, quint64 id, QWidget *parent = nullptr);
+    ~Pane() override;
+
+    static Pane *findById(quint64 id);
 
     quint64 id() const { return m_id; }
+    WorkspaceView *workspace() const { return m_workspace; }
     int count() const { return int(m_tabs.size()); }
     bool isEmpty() const { return m_tabs.isEmpty(); }
     int currentIndex() const;

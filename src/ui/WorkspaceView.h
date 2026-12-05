@@ -11,6 +11,10 @@ class QSplitter;
 class QVBoxLayout;
 class QMimeData;
 class DropOverlay;
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDragLeaveEvent;
+class QDropEvent;
 
 inline constexpr char kTabMimeType[] = "application/x-mytool-tab";
 inline constexpr char kPaneMimeType[] = "application/x-mytool-pane";
@@ -44,6 +48,7 @@ public:
     bool shouldTearOffAt(const QPoint &globalPos) const;
     void tearOffTab(Pane *source, int index, const QPoint &globalPos);
     void tearOffPane(Pane *source, const QPoint &globalPos);
+    void closePaneIfEmpty(Pane *pane);
 
 signals:
     void empty();
@@ -52,6 +57,10 @@ signals:
 protected:
     void resizeEvent(QResizeEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dragLeaveEvent(QDragLeaveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
 private:
     enum class Zone { None, Left, Right, Top, Bottom, Center };
@@ -89,6 +98,10 @@ private:
     void setActivePane(Pane *pane);
     void closePane(Pane *pane);
     void closePaneNow(Pane *pane);
+    void handlePaneDrop(Pane *target, const QPoint &pos, const QMimeData *mime);
+    bool canAcceptWorkspaceDrop(const QMimeData *mime) const;
+    void showWorkspaceDropPreview();
+    void clearWorkspaceDropPreview();
     void scheduleEmptyPaneCleanup();
     void cleanupEmptyPanes();
     void applySplitSizes(QSplitter *splitter);
@@ -98,7 +111,6 @@ private:
     QVBoxLayout *m_layout = nullptr;
     Node *m_root = nullptr;
     Pane *m_activePane = nullptr;
-    quint64 m_nextPaneId = 1;
     DropOverlay *m_overlay = nullptr;
     QPointer<Pane> m_previewPane;
     Zone m_previewZone = Zone::None;

@@ -40,6 +40,8 @@
 
 namespace {
 
+constexpr int kHomeOrderVersion = 2;
+
 QColor toneForCategory(const QString &category)
 {
     if (category == QStringLiteral("文本"))
@@ -662,6 +664,16 @@ void HomePage::saveRecent() const
 void HomePage::applyCardOrder()
 {
     QSettings settings;
+    const int version = settings.value(QStringLiteral("home/orderVersion"), 0).toInt();
+    if (version < kHomeOrderVersion) {
+        // The old order predates the new default tool order. Reset it once so
+        // Terminal / SSH / Serial / Clipboard lead the grid; future drags save
+        // the current version and are preserved.
+        settings.remove(QStringLiteral("home/order"));
+        settings.setValue(QStringLiteral("home/orderVersion"), kHomeOrderVersion);
+        return;
+    }
+
     const QStringList order = settings.value(QStringLiteral("home/order")).toStringList();
     if (order.isEmpty())
         return;
@@ -695,6 +707,7 @@ void HomePage::saveCardOrder() const
     for (ToolCard *card : m_cards)
         order.append(card->toolId());
     settings.setValue(QStringLiteral("home/order"), order);
+    settings.setValue(QStringLiteral("home/orderVersion"), kHomeOrderVersion);
 }
 
 void HomePage::beginCardDrag(ToolCard *card)
