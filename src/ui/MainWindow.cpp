@@ -131,6 +131,13 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_workspace, &WorkspaceView::activeToolChanged, this,
             &MainWindow::handleActiveToolChanged);
+    connect(m_workspace, &WorkspaceView::empty, this, [this] {
+        if (!m_workspace)
+            return;
+        m_workspace->openHome(ensureHomePage());
+        m_activity->setActive(QStringLiteral("home"));
+        m_status->showMessage(QString());
+    });
 
     connect(m_titleBar, &TitleBar::commandPaletteRequested, this,
             &MainWindow::openCommandPalette);
@@ -425,16 +432,31 @@ void MainWindow::applyWindowRegion()
 #ifdef Q_OS_WIN
     HWND handle = reinterpret_cast<HWND>(winId());
     if (isMaximized()) {
+        if (m_regionValid && m_regionMaximized)
+            return;
         SetWindowRgn(handle, nullptr, TRUE);
+        m_regionMaximized = true;
+        m_regionValid = true;
         return;
     }
 
     RECT client;
     GetClientRect(handle, &client);
-    const int radius = qMax(1, qRound(15.0 * devicePixelRatioF()));
+    const QSize current(client.right, client.bottom);
+    const qreal dpr = devicePixelRatioF();
+    if (m_regionValid && !m_regionMaximized && m_regionSize == current
+        && qFuzzyCompare(m_regionDpr, dpr)) {
+        return;
+    }
+
+    const int radius = qMax(1, qRound(15.0 * dpr));
     HRGN region = CreateRoundRectRgn(0, 0, client.right + 1, client.bottom + 1,
                                      radius * 2, radius * 2);
     SetWindowRgn(handle, region, TRUE);
+    m_regionSize = current;
+    m_regionDpr = dpr;
+    m_regionMaximized = false;
+    m_regionValid = true;
 #endif
 }
 

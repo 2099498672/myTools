@@ -180,6 +180,11 @@ TerminalWidget::TerminalWidget(QWidget *parent)
         update();
     });
 
+    m_gridTimer = new QTimer(this);
+    m_gridTimer->setSingleShot(true);
+    m_gridTimer->setInterval(45);
+    connect(m_gridTimer, &QTimer::timeout, this, &TerminalWidget::ensureGridSize);
+
     m_scrollBar = new QScrollBar(Qt::Vertical, this);
     m_scrollBar->setObjectName(QStringLiteral("TerminalScroll"));
     m_scrollBar->setSingleStep(1);
@@ -271,6 +276,8 @@ void TerminalWidget::setAutoGrid()
 
 void TerminalWidget::ensureGridSize()
 {
+    if (m_gridTimer)
+        m_gridTimer->stop();
     if (m_fixedGrid || !m_vterm)
         return;
 
@@ -441,7 +448,10 @@ void TerminalWidget::resizeEvent(QResizeEvent *event)
                                  qMax(0, height() - 2 * kMargin));
         m_scrollBar->raise();
     }
-    ensureGridSize();
+    if (!m_fixedGrid && m_gridTimer)
+        m_gridTimer->start();
+    else
+        ensureGridSize();
     updateScrollBar();
 }
 

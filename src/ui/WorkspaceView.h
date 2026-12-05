@@ -85,7 +85,7 @@ private:
     void closePane(Pane *pane);
     void closePaneNow(Pane *pane);
     void scheduleEmptyPaneCleanup();
-    void cleanupEmptyPanes();
+    void cleanupEmptyPanes(bool force);
     void animateSplit(QSplitter *splitter, bool newFirst);
     void animateCollapse(Node *parent, Node *node, Pane *pane);
 

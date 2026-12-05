@@ -282,7 +282,10 @@ void WorkspaceView::paintEvent(QPaintEvent *event)
 Pane *WorkspaceView::createPane()
 {
     auto *pane = new Pane(this, m_nextPaneId++);
-    connect(pane, &Pane::requestClose, this, &WorkspaceView::closePane);
+    connect(pane, &Pane::requestClose, this, [this](Pane *target) {
+        closePane(target);
+        scheduleEmptyPaneCleanup();
+    });
     connect(pane, &Pane::requestSplit, this,
             [this](Pane *target, Qt::Orientation orientation, const QString &toolId) {
                 if (toolId == QStringLiteral("home"))
@@ -290,7 +293,12 @@ Pane *WorkspaceView::createPane()
                 else
                     splitPaneWithTool(target, orientation, false, toolId);
             });
-    connect(pane, &Pane::becameEmpty, this, &WorkspaceView::closePane);
+    connect(pane, &Pane::becameEmpty, this, [this](Pane *emptyPane) {
+        // Once the last tab is gone there is nothing worth animating; closing
+        // immediately avoids leaving a stale empty pane if another layout
+        // operation interrupts the collapse animation.
+        closePaneNow(emptyPane);
+    });
     connect(pane, &Pane::activated, this, &WorkspaceView::setActivePane);
     connect(pane, &Pane::activeTabChanged, this, &WorkspaceView::activeToolChanged);
     return pane;
@@ -707,6 +715,8 @@ void WorkspaceView::closePane(Pane *pane)
 
     m_closingPanes.insert(pane);
     pane->setEnabled(false);
+    pane->setUpdatesEnabled(false);
+    pane->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     animateCollapse(parent, node, pane);
 }
 
@@ -754,6 +764,16 @@ void WorkspaceView::closePaneNow(Pane *pane)
     if (!node) {
         // A pane left outside the split tree cannot be reached by layout
         // cleanup; remove it so it cannot become an unusable empty window.
+        if (m_activePane == pane) {
+            m_activePane = findFirstPane(m_root);
+            if (m_activePane) {
+                m_activePane->setPaneActive(true);
+                emit activeToolChanged(m_activePane->currentToolId());
+            } else {
+                emit activeToolChanged(QString());
+            }
+        }
+        pane->detachKeepAliveTabs();
         pane->setParent(nullptr);
         pane->hide();
         pane->deleteLater();
@@ -825,14 +845,19 @@ void WorkspaceView::closePaneNow(Pane *pane)
 
 void WorkspaceView::scheduleEmptyPaneCleanup()
 {
-    QTimer::singleShot(240, this, [this] { cleanupEmptyPanes(); });
+    // Remove unexpected empty panes immediately; keep a later fallback in case
+    // a close animation was interrupted before it could finish.
+    QTimer::singleShot(0, this, [this] { cleanupEmptyPanes(false); });
+    QTimer::singleShot(260, this, [this] { cleanupEmptyPanes(true); });
 }
 
-void WorkspaceView::cleanupEmptyPanes()
+void WorkspaceView::cleanupEmptyPanes(bool force)
 {
     const QList<Pane *> panes = findChildren<Pane *>();
     for (Pane *pane : panes) {
         if (!pane || !pane->isEmpty())
+            continue;
+        if (m_closingPanes.contains(pane) && !force)
             continue;
         m_closingPanes.remove(pane);
         closePaneNow(pane);

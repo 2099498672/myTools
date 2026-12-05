@@ -55,4 +55,8 @@ private:
     QPointer<HomePage> m_home;
     QList<QPointer<HomePage>> m_homePages;
     WorkspaceView *m_workspace = nullptr;
+    QSize m_regionSize;
+    qreal m_regionDpr = 0.0;
+    bool m_regionMaximized = false;
+    bool m_regionValid = false;
 };

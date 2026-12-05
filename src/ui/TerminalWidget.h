@@ -106,6 +106,7 @@ private:
 
     QTimer *m_repaintTimer = nullptr;
     QTimer *m_blinkTimer = nullptr;
+    QTimer *m_gridTimer = nullptr;
     QByteArray m_title;
     QuoteStyle m_quoteStyle = QuoteStyle::Windows;
     bool m_pathDropsEnabled = true;
