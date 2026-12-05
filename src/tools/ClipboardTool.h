@@ -47,6 +47,7 @@ private:
     QVBoxLayout *m_listLayout = nullptr;
     QTimer *m_statusTimer = nullptr;
     QString m_renderedSignature;
+    bool m_listBuilt = false;
 };
 
 struct ToolInfo;

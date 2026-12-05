@@ -828,7 +828,8 @@ void ClipboardTool::refresh()
         signature += QLatin1Char('\n');
     }
 
-    if (signature != m_renderedSignature) {
+    if (!m_listBuilt || signature != m_renderedSignature) {
+        m_listBuilt = true;
         m_renderedSignature = signature;
         rebuildList(visible);
     }
