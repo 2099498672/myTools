@@ -8,6 +8,8 @@
 #include <QPalette>
 #include <QRegion>
 #include <QScreen>
+#include <QStyle>
+#include <QStyleOptionComboBox>
 #include <QTimer>
 #include <QWidget>
 
@@ -49,13 +51,19 @@ void RoundedComboBox::setEditableInput(bool editable)
 
 void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
 {
-    // Fixed-value selectors behave like a menu button: clicking anywhere in
-    // the field opens the list. Open on release so the same click cannot close
-    // the popup immediately. The editable baud-rate field keeps text editing.
+    // Fixed-value selectors behave like a menu button: clicking the field body
+    // opens the list. The arrow must go through QComboBox's native path,
+    // otherwise the arrow click shows the popup twice and looks like a flicker.
     if (!m_editableInput && event->button() == Qt::LeftButton) {
-        showPopup();
-        event->accept();
-        return;
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
+        const QRect arrowRect = style()->subControlRect(
+            QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, this);
+        if (!arrowRect.contains(event->position().toPoint())) {
+            showPopup();
+            event->accept();
+            return;
+        }
     }
     QComboBox::mouseReleaseEvent(event);
 }
