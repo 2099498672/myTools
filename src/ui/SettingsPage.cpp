@@ -6,6 +6,7 @@
 
 #include <QAbstractButton>
 #include <QComboBox>
+#include <QFocusEvent>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyCombination>
@@ -62,6 +63,22 @@ public:
     }
 
 protected:
+    void focusInEvent(QFocusEvent *event) override
+    {
+        m_keyboardFocus = event->reason() == Qt::TabFocusReason
+            || event->reason() == Qt::BacktabFocusReason
+            || event->reason() == Qt::ShortcutFocusReason;
+        update();
+        QAbstractButton::focusInEvent(event);
+    }
+
+    void focusOutEvent(QFocusEvent *event) override
+    {
+        m_keyboardFocus = false;
+        update();
+        QAbstractButton::focusOutEvent(event);
+    }
+
     void paintEvent(QPaintEvent *event) override
     {
         Q_UNUSED(event);
@@ -89,18 +106,18 @@ protected:
                                      : QColor(107, 116, 112));
         painter.drawEllipse(QRectF(knobX, 3.0, knobSize, knobSize));
 
-        if (hasFocus()) {
+        if (hasFocus() && m_keyboardFocus) {
             painter.setBrush(Qt::NoBrush);
-            painter.setPen(QPen(QColor(138, 180, 248, 110), 1.0));
-            painter.drawRoundedRect(track.adjusted(-1, -1, 1, 1),
-                                    track.height() / 2.0 + 1.0,
-                                    track.height() / 2.0 + 1.0);
+            painter.setPen(QPen(QColor(138, 180, 248, 200), 1.0));
+            const QRectF ring = QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5);
+            painter.drawRoundedRect(ring, ring.height() / 2.0, ring.height() / 2.0);
         }
     }
 
 private:
     QVariantAnimation *m_animation = nullptr;
     qreal m_position = 0.0;
+    bool m_keyboardFocus = false;
 };
 
 } // namespace
