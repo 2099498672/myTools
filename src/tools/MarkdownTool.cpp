@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFont>
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QFrame>
@@ -32,13 +33,17 @@
 #include <QMimeData>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QSyntaxHighlighter>
+#include <QTextCharFormat>
 #include <QTextCursor>
+#include <QTextDocument>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -84,6 +89,224 @@ protected:
 
 private:
     QTimer m_hold;
+};
+
+class MarkdownHighlighter : public QSyntaxHighlighter {
+public:
+    explicit MarkdownHighlighter(QTextDocument *document)
+        : QSyntaxHighlighter(document)
+    {
+        m_heading = makeFormat("#8ab4f8", true);
+        m_quote = makeFormat("#8fae9b");
+        m_list = makeFormat("#8ab4f8", true);
+        m_code = makeFormat("#e7c787");
+        m_code.setBackground(QColor(QStringLiteral("#171c1f")));
+        m_math = makeFormat("#c9a7ff");
+        m_bold = makeFormat("#f1f6f3", true);
+        m_italic = makeFormat("#d6deda");
+        m_italic.setFontItalic(true);
+        m_strike = makeFormat("#8f9b96");
+        m_strike.setFontStrikeOut(true);
+        m_mark = makeFormat("#f6e7b8");
+        m_mark.setBackground(QColor(QStringLiteral("#5a4a1f")));
+        m_link = makeFormat("#7fc8ff");
+        m_link.setFontUnderline(true);
+        m_footnote = makeFormat("#b48cf2");
+        m_html = makeFormat("#9aa7b0");
+        m_table = makeFormat("#9fb0c8");
+        m_hr = makeFormat("#5f6b73");
+        m_frontMatter = makeFormat("#7b858c");
+        m_done = makeFormat("#62c98e", true);
+        m_todo = makeFormat("#8fae9b");
+
+        m_headingPattern = QRegularExpression(
+            QStringLiteral(R"(^\s{0,3}#{1,6}\s+.*$)"));
+        m_quotePattern = QRegularExpression(
+            QStringLiteral(R"(^\s{0,3}>\s?.*$)"));
+        m_tablePattern = QRegularExpression(
+            QStringLiteral(R"(^\s*\|.*\|\s*$)"));
+        m_hrPattern = QRegularExpression(
+            QStringLiteral(R"(^\s*(?:-{3,}|\*{3,}|_{3,})\s*$)"));
+        m_taskPattern = QRegularExpression(
+            QStringLiteral(R"(^\s*[-*+]\s+\[[ xX]\](?:\s+)?)"));
+        m_listPattern = QRegularExpression(
+            QStringLiteral(R"(^\s*(?:[-*+]|\d+\.)\s+)"));
+
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(\*\*[^*\n]+\*\*|__[^_\n]+__)")),
+                        m_bold});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"((?<!\*)\*[^*\n]+\*(?!\*)|(?<!_)_[^_\n]+_(?!_))")),
+                        m_italic});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(~~[^~\n]+~~)")),
+                        m_strike});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(==[^=\n]+==)")),
+                        m_mark});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(!?\[[^\]]*\]\([^)]+\))")),
+                        m_link});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(\[\^[^\]]+\])")),
+                        m_footnote});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(\$\$[^$\n]+\$\$|\$(?!\$)[^$\n]+\$)")),
+                        m_math});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(</?[A-Za-z][^>\n]*>)")),
+                        m_html});
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(https?://[^\s)]+)")),
+                        m_link});
+        // Apply inline code last so `$...$`, `**...**` etc. inside code spans
+        // keep the code style.
+        m_rules.append({QRegularExpression(
+                            QStringLiteral(R"(`[^`\n]+`)")),
+                        m_code});
+    }
+
+protected:
+    void highlightBlock(const QString &text) override
+    {
+        const QString trimmed = text.trimmed();
+        const int previous = previousBlockState();
+
+        if (previous == StateFrontMatter) {
+            setFormat(0, text.length(), m_frontMatter);
+            setCurrentBlockState(trimmed == QStringLiteral("---")
+                                         || trimmed == QStringLiteral("...")
+                                     ? Normal
+                                     : StateFrontMatter);
+            return;
+        }
+
+        if (previous == StateCode) {
+            setFormat(0, text.length(), m_code);
+            setCurrentBlockState(trimmed.startsWith(QStringLiteral("```"))
+                                         || trimmed.startsWith(QStringLiteral("~~~"))
+                                     ? Normal
+                                     : StateCode);
+            return;
+        }
+
+        if (previous == StateMath) {
+            setFormat(0, text.length(), m_math);
+            setCurrentBlockState(trimmed.endsWith(QStringLiteral("$$")) ? Normal
+                                                                        : StateMath);
+            return;
+        }
+
+        if (currentBlock().blockNumber() == 0
+            && trimmed == QStringLiteral("---")) {
+            setFormat(0, text.length(), m_frontMatter);
+            setCurrentBlockState(StateFrontMatter);
+            return;
+        }
+
+        if (trimmed.startsWith(QStringLiteral("```"))
+            || trimmed.startsWith(QStringLiteral("~~~"))) {
+            setFormat(0, text.length(), m_code);
+            setCurrentBlockState(StateCode);
+            return;
+        }
+
+        if (trimmed.startsWith(QStringLiteral("$$"))) {
+            setFormat(0, text.length(), m_math);
+            const int close = trimmed.indexOf(QStringLiteral("$$"), 2);
+            const bool singleLine = close >= 0
+                && trimmed.mid(close + 2).trimmed().isEmpty();
+            setCurrentBlockState(singleLine ? Normal : StateMath);
+            return;
+        }
+
+        QRegularExpressionMatch match = m_headingPattern.match(text);
+        if (match.hasMatch())
+            setFormat(0, text.length(), m_heading);
+
+        match = m_quotePattern.match(text);
+        if (match.hasMatch())
+            setFormat(0, text.length(), m_quote);
+
+        match = m_tablePattern.match(text);
+        if (match.hasMatch())
+            setFormat(0, text.length(), m_table);
+
+        match = m_hrPattern.match(text);
+        if (match.hasMatch())
+            setFormat(0, text.length(), m_hr);
+
+        match = m_taskPattern.match(text);
+        if (match.hasMatch()) {
+            const bool done = match.captured(0).contains(QLatin1Char('x'),
+                                                        Qt::CaseInsensitive);
+            setFormat(match.capturedStart(), match.capturedLength(),
+                      done ? m_done : m_todo);
+        }
+
+        match = m_listPattern.match(text);
+        if (match.hasMatch())
+            setFormat(match.capturedStart(), match.capturedLength(), m_list);
+
+        for (const Rule &rule : m_rules) {
+            QRegularExpressionMatchIterator it = rule.pattern.globalMatch(text);
+            while (it.hasNext()) {
+                const QRegularExpressionMatch inlineMatch = it.next();
+                setFormat(inlineMatch.capturedStart(), inlineMatch.capturedLength(),
+                          rule.format);
+            }
+        }
+
+        setCurrentBlockState(Normal);
+    }
+
+private:
+    enum State {
+        Normal = 0,
+        StateCode = 1,
+        StateMath = 2,
+        StateFrontMatter = 3
+    };
+
+    struct Rule {
+        QRegularExpression pattern;
+        QTextCharFormat format;
+    };
+
+    static QTextCharFormat makeFormat(const char *color, bool bold = false)
+    {
+        QTextCharFormat format;
+        format.setForeground(QColor(QString::fromLatin1(color)));
+        if (bold)
+            format.setFontWeight(QFont::Bold);
+        return format;
+    }
+
+    QList<Rule> m_rules;
+    QTextCharFormat m_heading;
+    QTextCharFormat m_quote;
+    QTextCharFormat m_list;
+    QTextCharFormat m_code;
+    QTextCharFormat m_math;
+    QTextCharFormat m_bold;
+    QTextCharFormat m_italic;
+    QTextCharFormat m_strike;
+    QTextCharFormat m_mark;
+    QTextCharFormat m_link;
+    QTextCharFormat m_footnote;
+    QTextCharFormat m_html;
+    QTextCharFormat m_table;
+    QTextCharFormat m_hr;
+    QTextCharFormat m_frontMatter;
+    QTextCharFormat m_done;
+    QTextCharFormat m_todo;
+
+    QRegularExpression m_headingPattern;
+    QRegularExpression m_quotePattern;
+    QRegularExpression m_tablePattern;
+    QRegularExpression m_hrPattern;
+    QRegularExpression m_taskPattern;
+    QRegularExpression m_listPattern;
 };
 
 constexpr int kPreviewAssetsVersion = 1;
@@ -183,6 +406,7 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_editor->setFont(editorFont);
     m_editor->setTabStopDistance(QFontMetricsF(editorFont).horizontalAdvance(QLatin1Char(' '))
                                  * 4);
+    new MarkdownHighlighter(m_editor->document());
 
     m_previewPane = new QWidget(this);
     m_previewPane->setObjectName(QStringLiteral("MarkdownPreviewPane"));
