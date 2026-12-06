@@ -1143,6 +1143,37 @@ QComboBox QLineEdit {
     selection-background-color: #2B3E5C;
 }
 
+QFrame#ComboPopupPanel {
+    background: #171c1f;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+}
+
+QListWidget#ComboPopupList {
+    background: transparent;
+    border: none;
+    outline: 0;
+    color: #d6deda;
+    font-size: 11.5px;
+}
+
+QListWidget#ComboPopupList::item {
+    min-height: 28px;
+    padding: 3px 8px;
+    border: none;
+    background: #171c1f;
+    color: #d6deda;
+}
+
+QListWidget#ComboPopupList::item:hover {
+    background: #1e2429;
+}
+
+QListWidget#ComboPopupList::item:selected {
+    background: #171c1f;
+    color: #8ab4f8;
+}
+
 QWidget#SegmentedControl {
     background: #1b1f22;
     border: 1px solid #2c3235;

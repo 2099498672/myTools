@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QComboBox>
+#include <QPointer>
 
 class QMouseEvent;
 
@@ -10,12 +11,12 @@ public:
 
     void setEditableInput(bool editable);
     void showPopup() override;
+    void hidePopup() override;
 
 protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
-    void polishPopup();
-
     bool m_editableInput = false;
+    QPointer<QWidget> m_popup;
 };

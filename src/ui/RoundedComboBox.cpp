@@ -2,16 +2,157 @@
 
 #include <QAbstractItemView>
 #include <QFrame>
+#include <QGuiApplication>
+#include <QKeyEvent>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QMetaObject>
 #include <QMouseEvent>
-#include <QPainterPath>
-#include <QPalette>
-#include <QRegion>
 #include <QScreen>
 #include <QStyle>
 #include <QStyleOptionComboBox>
 #include <QTimer>
-#include <QWidget>
+#include <QVBoxLayout>
+
+namespace {
+
+class ComboPopup : public QWidget {
+public:
+    explicit ComboPopup(RoundedComboBox *combo)
+        : QWidget(combo, Qt::Popup | Qt::FramelessWindowHint
+                              | Qt::NoDropShadowWindowHint)
+        , m_combo(combo)
+    {
+        setAttribute(Qt::WA_TranslucentBackground, true);
+        setAttribute(Qt::WA_DeleteOnClose, true);
+        setObjectName(QStringLiteral("ComboPopup"));
+
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(0);
+
+        auto *panel = new QFrame(this);
+        panel->setObjectName(QStringLiteral("ComboPopupPanel"));
+        panel->setAttribute(Qt::WA_StyledBackground, true);
+        auto *panelLayout = new QVBoxLayout(panel);
+        panelLayout->setContentsMargins(5, 5, 5, 5);
+        panelLayout->setSpacing(0);
+
+        m_list = new QListWidget(panel);
+        m_list->setObjectName(QStringLiteral("ComboPopupList"));
+        m_list->setFrameShape(QFrame::NoFrame);
+        m_list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        m_list->setSelectionMode(QAbstractItemView::SingleSelection);
+        m_list->setSelectionBehavior(QAbstractItemView::SelectRows);
+        m_list->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        m_list->setUniformItemSizes(true);
+        m_list->setIconSize(QSize(16, 16));
+        m_list->installEventFilter(this);
+        panelLayout->addWidget(m_list);
+        layout->addWidget(panel);
+
+        connect(m_list, &QListWidget::itemClicked, this,
+                [this](QListWidgetItem *item) { acceptItem(item); });
+        connect(m_list, &QListWidget::itemActivated, this,
+                [this](QListWidgetItem *item) { acceptItem(item); });
+    }
+
+    void showFor(RoundedComboBox *combo)
+    {
+        m_combo = combo;
+        for (int i = 0; i < combo->count(); ++i) {
+            auto *item =
+                new QListWidgetItem(combo->itemIcon(i), combo->itemText(i), m_list);
+            item->setData(Qt::UserRole, i);
+        }
+
+        const int current = qBound(0, combo->currentIndex(), m_list->count() - 1);
+        if (m_list->count() > 0)
+            m_list->setCurrentRow(current);
+
+        const int rowHeight =
+            m_list->count() > 0 ? qMax(24, m_list->sizeHintForRow(0)) : 28;
+        const int rows = qBound(1, m_list->count(), 10);
+        const int listWidth =
+            qMax(80, qMax(combo->width() - 12, m_list->sizeHintForColumn(0) + 6));
+        m_list->setFixedSize(listWidth, rows * rowHeight + 2);
+
+        QWidget *panel = m_list->parentWidget();
+        panel->adjustSize();
+        resize(panel->size());
+
+        const QPoint comboTop = combo->mapToGlobal(QPoint(0, 0));
+        const QPoint below = combo->mapToGlobal(QPoint(0, combo->height() + 2));
+        QScreen *screen = combo->screen();
+        const QRect available =
+            screen ? screen->availableGeometry() : QRect(0, 0, 1280, 800);
+
+        const int maxX = qMax(available.left() + 4, available.right() - width() - 3);
+        const int x = qBound(available.left() + 4, below.x(), maxX);
+        int y = below.y();
+        if (y + height() > available.bottom() - 4) {
+            y = comboTop.y() - height() - 2;
+            if (y < available.top() + 4)
+                y = qMax(available.top() + 4, available.bottom() - height() - 4);
+        }
+        move(x, y);
+
+        show();
+        raise();
+        m_list->setFocus(Qt::PopupFocusReason);
+        if (m_list->count() <= 10) {
+            // All items fit: show the list from its first item. Centering the
+            // current item would leave an empty black row below short lists.
+            m_list->scrollToTop();
+        } else if (QListWidgetItem *item = m_list->currentItem()) {
+            m_list->scrollToItem(item, QAbstractItemView::EnsureVisible);
+        }
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == m_list && event->type() == QEvent::KeyPress) {
+            auto *keyEvent = static_cast<QKeyEvent *>(event);
+            if (keyEvent->key() == Qt::Key_Return
+                || keyEvent->key() == Qt::Key_Enter) {
+                acceptItem(m_list->currentItem());
+                return true;
+            }
+            if (keyEvent->key() == Qt::Key_Escape) {
+                close();
+                return true;
+            }
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+private:
+    void acceptItem(QListWidgetItem *item)
+    {
+        if (!item || !m_combo) {
+            close();
+            return;
+        }
+
+        const int index = item->data(Qt::UserRole).toInt();
+        if (index < 0 || index >= m_combo->count()) {
+            close();
+            return;
+        }
+
+        m_combo->setCurrentIndex(index);
+        QMetaObject::invokeMethod(m_combo, "activated", Qt::DirectConnection,
+                                  Q_ARG(int, index));
+        close();
+    }
+
+    RoundedComboBox *m_combo = nullptr;
+    QListWidget *m_list = nullptr;
+};
+
+} // namespace
 
 RoundedComboBox::RoundedComboBox(QWidget *parent)
     : QComboBox(parent)
@@ -51,15 +192,15 @@ void RoundedComboBox::setEditableInput(bool editable)
 
 void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
 {
-    // Fixed-value selectors behave like a menu button: clicking the field body
-    // opens the list. The arrow must go through QComboBox's native path,
-    // otherwise the arrow click shows the popup twice and looks like a flicker.
-    if (!m_editableInput && event->button() == Qt::LeftButton) {
+    // All arrow clicks (and every click on a fixed-value field) open our own
+    // popup. Never let QComboBox create its native popup as well, otherwise the
+    // arrow click can show, hide and re-show the list.
+    if (event->button() == Qt::LeftButton) {
         QStyleOptionComboBox option;
         initStyleOption(&option);
         const QRect arrowRect = style()->subControlRect(
             QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxArrow, this);
-        if (!arrowRect.contains(event->position().toPoint())) {
+        if (arrowRect.contains(event->position().toPoint()) || !m_editableInput) {
             showPopup();
             event->accept();
             return;
@@ -70,96 +211,19 @@ void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
 
 void RoundedComboBox::showPopup()
 {
-    QComboBox::showPopup();
-    // Apply geometry, mask and palette before the popup gets a chance to paint
-    // at its native position. Deferring this to the event loop caused a visible
-    // expand/retract/expand flicker.
-    polishPopup();
+    if (m_popup)
+        m_popup->close();
+    if (count() == 0 || !isEnabled())
+        return;
+
+    auto *popup = new ComboPopup(this);
+    m_popup = popup;
+    popup->showFor(this);
 }
 
-void RoundedComboBox::polishPopup()
+void RoundedComboBox::hidePopup()
 {
-    QAbstractItemView *itemView = view();
-    if (!itemView)
-        return;
-
-    QWidget *popup = itemView->window();
-    if (!popup || popup == this)
-        return;
-
-    popup->setAttribute(Qt::WA_TranslucentBackground, true);
-    popup->setAttribute(Qt::WA_NoSystemBackground, true);
-    popup->setAutoFillBackground(false);
-    popup->setProperty("roundedPopup", true);
-    popup->setStyleSheet(QStringLiteral(
-        "QWidget[roundedPopup=\"true\"] {"
-        " background-color: #171c1f;"
-        " border: 1px solid rgba(255, 255, 255, 0.10);"
-        "}"));
-    itemView->setFrameShape(QFrame::NoFrame);
-    itemView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    itemView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    itemView->setStyleSheet(QStringLiteral(
-        "QAbstractItemView { background-color: #171c1f; border: none; }"));
-    itemView->viewport()->setStyleSheet(
-        QStringLiteral("background-color: #171c1f;"));
-
-    // QComboBox's private popup container can still paint a 1px rectangular
-    // frame around the rounded list, most visible when there is only one item.
-    if (auto *popupFrame = qobject_cast<QFrame *>(popup)) {
-        popupFrame->setFrameShape(QFrame::NoFrame);
-        popupFrame->setLineWidth(0);
-    }
-    const QList<QFrame *> frames = popup->findChildren<QFrame *>();
-    for (QFrame *frame : frames) {
-        if (frame == itemView)
-            continue;
-        frame->setFrameShape(QFrame::NoFrame);
-        frame->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
-    }
-
-    // QComboBox adds private top/bottom scroller widgets to its popup. Their
-    // native triangle is very visible against the dark rounded list, so hide
-    // them; wheel and scrollbar scrolling still work.
-    const QList<QWidget *> popupChildren = popup->findChildren<QWidget *>();
-    for (QWidget *child : popupChildren) {
-        if (QByteArray(child->metaObject()->className()).contains("Scroller"))
-            child->hide();
-    }
-
-    QPalette palette = itemView->palette();
-    palette.setColor(QPalette::Base, QColor(QStringLiteral("#171c1f")));
-    palette.setColor(QPalette::Window, QColor(QStringLiteral("#171c1f")));
-    palette.setColor(QPalette::Text, QColor(QStringLiteral("#d6deda")));
-    itemView->setPalette(palette);
-    itemView->setAutoFillBackground(true);
-
-    QPalette viewportPalette = itemView->viewport()->palette();
-    viewportPalette.setColor(QPalette::Base, QColor(QStringLiteral("#171c1f")));
-    viewportPalette.setColor(QPalette::Window, QColor(QStringLiteral("#171c1f")));
-    viewportPalette.setColor(QPalette::Text, QColor(QStringLiteral("#d6deda")));
-    itemView->viewport()->setPalette(viewportPalette);
-    itemView->viewport()->setAutoFillBackground(true);
-    itemView->viewport()->setAttribute(Qt::WA_OpaquePaintEvent, true);
-
-    // Keep the list below the field instead of letting the current item cover
-    // the combo box itself (the default behavior for non-editable combos).
-    const QPoint below = mapToGlobal(QPoint(0, height() + 2));
-    const QRect available = screen() ? screen()->availableGeometry() : QRect();
-    if (!available.isValid()
-        || below.y() + popup->height() <= available.bottom() - 4) {
-        int x = below.x();
-        if (available.isValid())
-            x = qBound(available.left() + 4, x,
-                       available.right() - popup->width() - 4);
-        popup->move(x, below.y());
-    }
-
-    const QRect clip = popup->rect();
-    if (clip.width() <= 0 || clip.height() <= 0)
-        return;
-
-    QPainterPath path;
-    path.addRoundedRect(QRectF(clip), 8.0, 8.0);
-    popup->setMask(QRegion(path.toFillPolygon().toPolygon()));
+    if (m_popup)
+        m_popup->close();
+    QComboBox::hidePopup();
 }

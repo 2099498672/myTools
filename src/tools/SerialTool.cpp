@@ -130,6 +130,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_encodingCombo->addItem(QStringLiteral("GBK"), QStringLiteral("GBK"));
     m_encodingCombo->setFixedWidth(96);
     m_encodingCombo->setCurrentIndex(0);
+    m_encodingCombo->setMaxVisibleItems(m_encodingCombo->count());
     toolbar->addWidget(m_encodingCombo);
 
     m_connectButton = new QPushButton(QStringLiteral("连接"), this);
