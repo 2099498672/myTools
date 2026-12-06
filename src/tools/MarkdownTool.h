@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QWidget>
 
 class QDragEnterEvent;
@@ -41,6 +42,7 @@ private:
     bool maybeSave();
     void setDirty(bool dirty);
     void setReadMode(bool read);
+    void fadeTransition();
     QString previewShell();
     QString initialDirectory() const;
     QString displayName() const;
@@ -54,6 +56,8 @@ private:
     WebView2Host *m_previewHost = nullptr;
     SvgButton *m_readButton = nullptr;
     QTimer *m_previewTimer = nullptr;
+    QWidget *m_transition = nullptr;
+    QList<int> m_editSizes;
     QString m_path;
     QString m_previewShell;
     bool m_dirty = false;
