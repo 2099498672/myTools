@@ -55,6 +55,7 @@ namespace {
 #ifdef Q_OS_WIN
 constexpr int kHotkeyShowMain = 0x4D54;
 constexpr int kHotkeyClipboard = 0x4D55;
+constexpr int kHotkeyTerminal = 0x4D56;
 
 #ifndef MOD_NOREPEAT
 #  define MOD_NOREPEAT 0x4000
@@ -318,9 +319,6 @@ MainWindow::MainWindow(QWidget *parent)
         }
     }
 
-    m_terminalShortcut = new QShortcut(this);
-    connect(m_terminalShortcut, &QShortcut::activated, this, &MainWindow::showTerminalTab);
-
     const QKeySequence defaultTerminal(
         QString::fromLatin1(Shortcuts::kTerminalDefault));
     QKeySequence terminalSequence(
@@ -345,6 +343,10 @@ MainWindow::~MainWindow()
         UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyShowMain);
         UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyClipboard);
         m_hotkeysRegistered = false;
+    }
+    if (m_terminalHotkeyRegistered) {
+        UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyTerminal);
+        m_terminalHotkeyRegistered = false;
     }
 #endif
 }
@@ -498,8 +500,15 @@ void MainWindow::showTerminalTab()
     const QString toolId = QStringLiteral("terminal");
 
     if (m_workspace->activateTool(toolId)) {
+        restoreFromTray();
         if (Pane *pane = m_workspace->activePane())
             pane->focusCurrentView();
+        QTimer::singleShot(0, this, [this, toolId] {
+            if (!m_workspace->activateTool(toolId))
+                return;
+            if (Pane *pane = m_workspace->activePane())
+                pane->focusCurrentView();
+        });
         return;
     }
 
@@ -519,6 +528,7 @@ void MainWindow::showTerminalTab()
         return;
     }
 
+    restoreFromTray();
     openTool(toolId);
 }
 
@@ -647,10 +657,38 @@ bool MainWindow::applyTerminalShortcut(const QKeySequence &sequence)
         return false;
     if (sequence == m_showHotkey || sequence == m_clipboardHotkey)
         return false;
-    if (!m_terminalShortcut)
+
+#ifdef Q_OS_WIN
+    UINT nativeModifiers = 0;
+    UINT nativeKey = 0;
+    if (!toNativeHotkey(sequence, nativeModifiers, nativeKey))
         return false;
 
-    m_terminalShortcut->setKey(sequence);
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    const QKeySequence oldSequence = m_terminalHotkey;
+    if (m_terminalHotkeyRegistered) {
+        UnregisterHotKey(hwnd, kHotkeyTerminal);
+        m_terminalHotkeyRegistered = false;
+    }
+
+    if (!RegisterHotKey(hwnd, kHotkeyTerminal, nativeModifiers | MOD_NOREPEAT,
+                        nativeKey)) {
+        UINT oldModifiers = 0;
+        UINT oldKey = 0;
+        if (toNativeHotkey(oldSequence, oldModifiers, oldKey)) {
+            m_terminalHotkeyRegistered = RegisterHotKey(
+                hwnd, kHotkeyTerminal, oldModifiers | MOD_NOREPEAT, oldKey);
+        }
+        return false;
+    }
+
+    m_terminalHotkey = sequence;
+    m_terminalHotkeyRegistered = true;
+#else
+    m_terminalHotkey = sequence;
+    m_terminalHotkeyRegistered = true;
+#endif
+
     if (m_activity) {
         m_activity->setItemTip(
             QStringLiteral("terminal"),
@@ -968,6 +1006,10 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
         }
         if (id == kHotkeyClipboard) {
             showClipboardTab();
+            return true;
+        }
+        if (id == kHotkeyTerminal) {
+            showTerminalTab();
             return true;
         }
     }

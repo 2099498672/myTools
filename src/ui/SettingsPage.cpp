@@ -141,8 +141,8 @@ SettingsPage::SettingsPage(QWidget *parent)
     m_terminalShortcut->setKeySequence(m_savedTerminal);
 
     auto *shortcutNote = new QLabel(
-        QStringLiteral("点击输入框后按下组合键；终端快捷键仅在应用内生效，"
-                       "三个快捷键均至少包含 Ctrl、Alt 或 Win。"),
+        QStringLiteral("点击输入框后按下组合键；三个快捷键在程序运行期间全局生效，"
+                       "且至少包含 Ctrl、Alt 或 Win。"),
         shortcutCard);
     shortcutNote->setObjectName(QStringLiteral("SettingsNote"));
     shortcutNote->setWordWrap(true);

@@ -10,7 +10,6 @@
 class QLineEdit;
 class QLabel;
 class QMenu;
-class QShortcut;
 class QSystemTrayIcon;
 class HomePage;
 class WorkspaceView;
@@ -75,10 +74,11 @@ private:
     bool m_regionValid = false;
     QSystemTrayIcon *m_tray = nullptr;
     QMenu *m_trayMenu = nullptr;
-    QShortcut *m_terminalShortcut = nullptr;
     QKeySequence m_showHotkey;
     QKeySequence m_clipboardHotkey;
+    QKeySequence m_terminalHotkey;
     bool m_hotkeysRegistered = false;
+    bool m_terminalHotkeyRegistered = false;
     bool m_forceQuit = false;
     bool m_trayHintShown = false;
 };
