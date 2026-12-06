@@ -49,6 +49,7 @@ public:
         m_list->setUniformItemSizes(true);
         m_list->setIconSize(QSize(16, 16));
         m_list->installEventFilter(this);
+        m_list->viewport()->installEventFilter(this);
         panelLayout->addWidget(m_list);
         layout->addWidget(panel);
 
@@ -76,7 +77,9 @@ public:
         const int rows = qBound(1, m_list->count(), 10);
         const int listWidth =
             qMax(80, qMax(combo->width() - 12, m_list->sizeHintForColumn(0) + 6));
-        m_list->setFixedSize(listWidth, rows * rowHeight + 2);
+        // A little extra vertical room avoids a 1-2px residual scroll range on
+        // lists that already show every item.
+        m_list->setFixedSize(listWidth, rows * rowHeight + 6);
 
         QWidget *panel = m_list->parentWidget();
         panel->adjustSize();
@@ -113,6 +116,12 @@ public:
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
+        if ((watched == m_list || watched == m_list->viewport())
+            && event->type() == QEvent::Wheel && m_list->count() <= 10) {
+            // Every item already fits; do not let the list drift a few pixels.
+            event->accept();
+            return true;
+        }
         if (watched == m_list && event->type() == QEvent::KeyPress) {
             auto *keyEvent = static_cast<QKeyEvent *>(event);
             if (keyEvent->key() == Qt::Key_Return
