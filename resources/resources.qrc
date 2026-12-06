@@ -21,6 +21,7 @@
         <file>markdown/mathjax-tex-svg.js</file>
         <file>markdown/mermaid.min.js</file>
         <file>markdown/preview.js</file>
+        <file>markdown/tutorial.md</file>
         <file>markdown/github-dark.min.css</file>
         <file>markdown/github-light.min.css</file>
         <file>markdown/preview.css</file>

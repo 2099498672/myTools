@@ -57,6 +57,10 @@ const QHash<QString, QString> &icons()
          SVG("<path d=\"M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z\"/>")},
         {QStringLiteral("search"),
          SVG("<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/>")},
+        {QStringLiteral("help"),
+         SVG("<circle cx=\"12\" cy=\"12\" r=\"9\"/>"
+             "<path d=\"M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-.8.6-1.7 1.1-1.7 2.2\"/>"
+             "<path d=\"M12 17h.01\"/>")},
         {QStringLiteral("zoom-in"),
          SVG("<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/>"
              "<path d=\"M11 8v6M8 11h6\"/>")},

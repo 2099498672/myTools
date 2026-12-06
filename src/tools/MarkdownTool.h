@@ -39,6 +39,7 @@ private:
     void updateTitle();
     void updateFooter();
     void newFile();
+    void loadTutorial();
     void openDialog();
     bool save();
     bool saveAs();
@@ -98,6 +99,7 @@ private:
     bool m_syncScroll = true;
     bool m_scrollSyncGuard = false;
     bool m_autoSave = false;
+    bool m_tutorial = false;
     bool m_lightPreview = false;
     int m_previewFontSize = 14;
     int m_previewWidth = 940;

@@ -407,6 +407,9 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_readButton = UiKit::iconButton(QStringLiteral("eye"),
                                      QStringLiteral("切换到阅读模式"), m_scaffold, 32,
                                      16);
+    auto *tutorialButton = UiKit::iconButton(QStringLiteral("help"),
+                                             QStringLiteral("Markdown 全套教程"),
+                                             m_scaffold, 32, 16);
     auto *moreButton = UiKit::iconButton(QStringLiteral("more"),
                                          QStringLiteral("更多"), m_scaffold, 32, 16);
 
@@ -414,6 +417,7 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     bar->addWidget(openButton);
     bar->addWidget(saveButton);
     bar->addWidget(m_readButton);
+    bar->addWidget(tutorialButton);
     bar->addWidget(moreButton);
     bar->addStretch(1);
 
@@ -482,10 +486,14 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     connect(saveButton, &SvgButton::clicked, this, &MarkdownTool::save);
     connect(m_readButton, &SvgButton::clicked, this,
             [this] { setReadMode(!m_readMode); });
+    connect(tutorialButton, &SvgButton::clicked, this, &MarkdownTool::loadTutorial);
 
     auto *menu = new QMenu(m_scaffold);
+    QAction *tutorialAction = menu->addAction(QStringLiteral("Markdown 全套教程"));
+    menu->addSeparator();
     QAction *saveAsAction = menu->addAction(QStringLiteral("另存为…"));
     QAction *revealAction = menu->addAction(QStringLiteral("在文件管理器中显示"));
+    connect(tutorialAction, &QAction::triggered, this, &MarkdownTool::loadTutorial);
     connect(saveAsAction, &QAction::triggered, this, &MarkdownTool::saveAs);
     connect(revealAction, &QAction::triggered, this, [this] {
         if (m_path.isEmpty())
@@ -1516,9 +1524,10 @@ void MarkdownTool::updateTitle()
 
 void MarkdownTool::updateFooter()
 {
-    const QString path = m_path.isEmpty()
-        ? QStringLiteral("未命名")
-        : QDir::toNativeSeparators(m_path);
+    const QString path = m_tutorial && m_path.isEmpty()
+        ? QStringLiteral("内置教程")
+        : (m_path.isEmpty() ? QStringLiteral("未命名")
+                            : QDir::toNativeSeparators(m_path));
     const QString dirty = m_dirty ? QStringLiteral(" · 未保存") : QString();
     m_scaffold->setFooterText(
         QStringLiteral("%1 字符 · %2 行 · %3%4")
@@ -1540,6 +1549,7 @@ void MarkdownTool::newFile()
         return;
 
     m_path.clear();
+    m_tutorial = false;
     deleteRecovery();
     updatePreviewBase();
     m_loading = true;
@@ -1554,6 +1564,36 @@ void MarkdownTool::newFile()
     setDirty(false);
     updateTitle();
     m_editor->setFocus(Qt::OtherFocusReason);
+}
+
+void MarkdownTool::loadTutorial()
+{
+    if (!maybeSave())
+        return;
+
+    QFile file(QStringLiteral(":/markdown/tutorial.md"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, QStringLiteral("Markdown 教程"),
+                             QStringLiteral("无法加载内置教程。"));
+        return;
+    }
+    const QString text = QString::fromUtf8(file.readAll());
+
+    m_tutorial = true;
+    m_path.clear();
+    m_loading = true;
+    m_editor->setPlainText(text);
+    m_loading = false;
+    m_editor->document()->setModified(false);
+    m_editor->moveCursor(QTextCursor::Start);
+    setDirty(false);
+    ensurePageHooks();
+    updateTitle();
+    updateFooter();
+    updatePreviewBase();
+    schedulePreview();
+    if (!m_readMode)
+        m_editor->setFocus(Qt::OtherFocusReason);
 }
 
 void MarkdownTool::openDialog()
@@ -1598,6 +1638,7 @@ void MarkdownTool::openFile(const QString &path)
     }
 
     m_path = info.absoluteFilePath();
+    m_tutorial = false;
     QSettings().setValue(QStringLiteral("markdown/lastDir"), info.absolutePath());
     addRecentFile(m_path);
     updatePreviewBase();
@@ -1643,6 +1684,7 @@ bool MarkdownTool::save()
 bool MarkdownTool::saveAs()
 {
     const QString previousPath = m_path;
+    const bool wasTutorial = m_tutorial;
     QString path = QFileDialog::getSaveFileName(
         this, QStringLiteral("另存为 Markdown"), initialDirectory(),
         QStringLiteral("Markdown 文件 (*.md *.markdown);;所有文件 (*.*)"));
@@ -1656,10 +1698,12 @@ bool MarkdownTool::saveAs()
                          QFileInfo(m_path).absolutePath());
     if (!save()) {
         m_path = previousPath;
+        m_tutorial = wasTutorial;
         updateTitle();
         return false;
     }
 
+    m_tutorial = false;
     addRecentFile(m_path);
     updatePreviewBase();
     updateTitle();
@@ -1785,6 +1829,8 @@ QString MarkdownTool::initialDirectory() const
 
 QString MarkdownTool::displayName() const
 {
+    if (m_tutorial && m_path.isEmpty())
+        return QStringLiteral("Markdown 全套教程");
     return m_path.isEmpty() ? QStringLiteral("未命名.md")
                             : QFileInfo(m_path).fileName();
 }
