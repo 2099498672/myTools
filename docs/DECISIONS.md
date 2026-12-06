@@ -683,6 +683,16 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 启动命令使用带引号的当前 exe 绝对路径；程序启动时若启动项已开启会刷新路径，移动目录后不会启动旧路径
 - 写入失败时开关自动回退，并在设置页显示错误；非 Windows 平台开关禁用
 
+---
+
+## 2026-12-06 · 工具标签页统一为 ToolPage
+
+- 新增 `ToolPage` 基类，统一承载标签元数据（id / title / icon）、滚动容器、焦点、关闭钩子与保活策略
+- `Pane::Tab` 只保存 `ToolPage *`，不再重复 title / icon / view / wrapped / keepAlive
+- 工具内容仍是普通 `QWidget`；`ToolPage` 根据 `ToolInfo::scrollable` 创建 `ToolScrollArea`，现有工具无需改写
+- 支持动态标题 / 图标信号、`focusDefault()`、`canClose()/aboutToClose()` 以及可选的焦点 / 关闭回调
+- 主页、设置与普通工具都通过 `ToolPage` 包装，标签能力完全一致；保活内容重新挂载时自动 `show()`
+
 
 
 

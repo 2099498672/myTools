@@ -1,9 +1,8 @@
 #include "ui/Pane.h"
 
-#include "core/ToolRegistry.h"
 #include "ui/SvgButton.h"
 #include "ui/TabStrip.h"
-#include "ui/SmoothScrollArea.h"
+#include "ui/ToolPage.h"
 #include "ui/WorkspaceView.h"
 
 #include <QCursor>
@@ -18,7 +17,6 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
-#include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -61,16 +59,6 @@ QPixmap tearOffCursor()
     painter.drawLine(QPointF(19, 9), QPointF(19, 16));
     return pixmap;
 }
-
-class ToolScrollArea : public SmoothScrollArea {
-public:
-    explicit ToolScrollArea(QWidget *parent = nullptr)
-        : SmoothScrollArea(parent)
-    {
-    }
-
-    QSize minimumSizeHint() const override { return QSize(0, 0); }
-};
 
 } // namespace
 
@@ -190,57 +178,43 @@ int Pane::currentIndex() const
 QString Pane::currentToolId() const
 {
     const int index = currentIndex();
-    if (index < 0 || index >= m_tabs.size())
+    if (index < 0 || index >= m_tabs.size() || !m_tabs[index].page)
         return QString();
-    return m_tabs[index].toolId;
+    return m_tabs[index].page->toolId();
 }
 
 QWidget *Pane::currentView() const
 {
     const int index = currentIndex();
-    if (index < 0 || index >= m_tabs.size())
+    if (index < 0 || index >= m_tabs.size() || !m_tabs[index].page)
         return nullptr;
-    return m_tabs[index].view;
+    return m_tabs[index].page->content();
 }
 
-void Pane::addTab(const QString &toolId, const QString &title, const QString &iconName,
-                  QWidget *view)
+void Pane::addTab(ToolPage *page)
 {
-    Tab tab;
-    tab.toolId = toolId;
-    tab.title = title;
-    tab.iconName = iconName;
-    tab.view = view;
-    addExistingTab(tab);
+    addExistingTab(Tab(page));
 }
 
 void Pane::addExistingTab(Tab tab)
 {
-    if (!tab.view)
+    ToolPage *page = tab.page;
+    if (!page)
         return;
 
-    if (!tab.wrapped) {
-        const ToolInfo *info = ToolRegistry::instance().find(tab.toolId);
-        if (!info || info->scrollable) {
-            auto *scroll = new ToolScrollArea(this);
-            scroll->setObjectName(QStringLiteral("ToolScroll"));
-            scroll->setWidgetResizable(true);
-            scroll->setFrameShape(QFrame::NoFrame);
-            scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-            scroll->setWidget(tab.view);
-            scroll->setMinimumWidth(0);
-            if (scroll->widget())
-                scroll->widget()->setMinimumWidth(0);
-            scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustIgnored);
-            tab.view = scroll;
-            tab.wrapped = true;
-        }
-    }
-
     m_tabs.append(tab);
-    tab.view->setParent(nullptr);
-    m_stack->addWidget(tab.view);
-    installDropFilters(tab.view);
+    page->setParent(nullptr);
+    m_stack->addWidget(page);
+    installDropFilters(page);
+
+    connect(page, &ToolPage::titleChanged, this, [this, page](const QString &title) {
+        refreshStrip();
+        const int index = currentIndex();
+        if (index >= 0 && index < m_tabs.size() && m_tabs[index].page == page)
+            emit activeTitleChanged(title);
+    });
+    connect(page, &ToolPage::iconChanged, this,
+            [this](const QString &) { refreshStrip(); });
 
     refreshStrip();
     setActiveTab(int(m_tabs.size()) - 1);
@@ -253,8 +227,8 @@ void Pane::refreshStrip()
     titles.reserve(m_tabs.size());
     icons.reserve(m_tabs.size());
     for (const Tab &tab : m_tabs) {
-        titles.append(tab.title);
-        icons.append(tab.iconName);
+        titles.append(tab.page ? tab.page->title() : QString());
+        icons.append(tab.page ? tab.page->iconName() : QString());
     }
     m_strip->setTabs(titles, icons, currentIndex());
 }
@@ -262,12 +236,17 @@ void Pane::refreshStrip()
 void Pane::detachKeepAliveTabs()
 {
     for (Tab &tab : m_tabs) {
-        if (!tab.keepAlive || !tab.view)
+        ToolPage *page = tab.page;
+        if (!page || !page->keepAlive())
             continue;
-        m_stack->removeWidget(tab.view);
-        tab.view->setParent(m_workspace);
-        tab.view->hide();
-        tab.view = nullptr;
+        m_stack->removeWidget(page);
+        QWidget *content = page->takeContent();
+        if (content) {
+            content->setParent(m_workspace);
+            content->hide();
+        }
+        page->deleteLater();
+        tab.page = nullptr;
     }
 }
 
@@ -277,9 +256,9 @@ Pane::Tab Pane::takeTab(int index)
         return {};
 
     Tab tab = m_tabs.takeAt(index);
-    if (tab.view) {
-        m_stack->removeWidget(tab.view);
-        tab.view->setParent(nullptr);
+    if (tab.page) {
+        m_stack->removeWidget(tab.page);
+        tab.page->setParent(nullptr);
     }
 
     refreshStrip();
@@ -300,15 +279,24 @@ void Pane::closeTab(int index)
     if (index < 0 || index >= m_tabs.size())
         return;
 
+    ToolPage *page = m_tabs[index].page;
+    if (!page || !page->canClose())
+        return;
+    page->aboutToClose();
+
     Tab tab = takeTab(index);
-    if (tab.view) {
-        if (tab.keepAlive) {
-            tab.view->setParent(m_workspace);
-            tab.view->hide();
-        } else {
-            tab.view->deleteLater();
+    page = tab.page;
+    if (!page)
+        return;
+
+    if (page->keepAlive()) {
+        QWidget *content = page->takeContent();
+        if (content) {
+            content->setParent(m_workspace);
+            content->hide();
         }
     }
+    page->deleteLater();
 
     if (m_tabs.isEmpty())
         emit becameEmpty(this);
@@ -320,16 +308,16 @@ void Pane::setActiveTab(int index)
         return;
 
     index = qBound(0, index, int(m_tabs.size()) - 1);
-    QWidget *view = m_tabs[index].view;
-    if (!view)
+    ToolPage *page = m_tabs[index].page;
+    if (!page)
         return;
 
-    m_stack->setCurrentWidget(view);
+    m_stack->setCurrentWidget(page);
     m_strip->setActiveIndex(index);
-    const QString toolId = m_tabs[index].toolId;
+    const QString toolId = page->toolId();
     m_splitButton->setVisible(true);
     m_splitButton->setEnabled(true);
-    emit activeTitleChanged(m_tabs[index].title);
+    emit activeTitleChanged(page->title());
     emit activeTabChanged(toolId);
     emit activated(this);
 }
@@ -337,7 +325,7 @@ void Pane::setActiveTab(int index)
 bool Pane::hasTool(const QString &toolId) const
 {
     for (const Tab &tab : m_tabs) {
-        if (tab.toolId == toolId)
+        if (tab.page && tab.page->toolId() == toolId)
             return true;
     }
     return false;
@@ -346,7 +334,7 @@ bool Pane::hasTool(const QString &toolId) const
 bool Pane::activateTool(const QString &toolId)
 {
     for (int i = 0; i < m_tabs.size(); ++i) {
-        if (m_tabs[i].toolId == toolId) {
+        if (m_tabs[i].page && m_tabs[i].page->toolId() == toolId) {
             setActiveTab(i);
             return true;
         }
@@ -367,11 +355,10 @@ void Pane::setPaneActive(bool active)
 
 void Pane::focusCurrentView()
 {
-    QWidget *view = m_stack->currentWidget();
-    if (auto *scroll = qobject_cast<QScrollArea *>(view))
-        view = scroll->widget();
-    if (view)
-        view->setFocus();
+    const int index = currentIndex();
+    if (index < 0 || index >= m_tabs.size() || !m_tabs[index].page)
+        return;
+    m_tabs[index].page->focusDefault();
 }
 
 void Pane::mousePressEvent(QMouseEvent *event)
@@ -382,7 +369,7 @@ void Pane::mousePressEvent(QMouseEvent *event)
 
 void Pane::startTabDrag(int index)
 {
-    if (index < 0 || index >= m_tabs.size())
+    if (index < 0 || index >= m_tabs.size() || !m_tabs[index].page)
         return;
 
     auto *drag = new QDrag(this);
@@ -390,7 +377,7 @@ void Pane::startTabDrag(int index)
 
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);
-    stream << m_id << qint32(index) << m_tabs[index].toolId;
+    stream << m_id << qint32(index) << m_tabs[index].page->toolId();
     mime->setData(QString::fromLatin1(kTabMimeType), payload);
     drag->setMimeData(mime);
     drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
@@ -408,7 +395,7 @@ void Pane::startTabDrag(int index)
         painter.setFont(font);
         painter.setPen(QColor(QStringLiteral("#EDF3F0")));
         painter.drawText(QRect(10, 0, 160, 28), Qt::AlignLeft | Qt::AlignVCenter,
-                         m_tabs[index].title);
+                         m_tabs[index].page->title());
     }
     drag->setPixmap(pixmap);
     drag->setHotSpot(QPoint(16, 14));

@@ -2,6 +2,7 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/DetachedWindow.h"
+#include "ui/ToolPage.h"
 
 #include <QApplication>
 #include <QDataStream>
@@ -26,14 +27,8 @@ quint64 g_nextPaneId = 1;
 
 Pane::Tab makeHomeTab(QWidget *view)
 {
-    Pane::Tab tab;
-    tab.toolId = QStringLiteral("home");
-    tab.title = QStringLiteral("全部工具");
-    tab.iconName = QStringLiteral("grid");
-    tab.view = view;
-    tab.wrapped = true;
-    tab.keepAlive = true;
-    return tab;
+    return Pane::Tab(new ToolPage(QStringLiteral("home"), QStringLiteral("全部工具"),
+                                  QStringLiteral("grid"), view, false, true));
 }
 
 QRect interpolate(const QRect &from, const QRect &to, qreal t)
@@ -422,14 +417,7 @@ void WorkspaceView::openWidgetTool(const QString &id, const QString &title,
         return;
     }
 
-    Pane::Tab tab;
-    tab.toolId = id;
-    tab.title = title;
-    tab.iconName = icon;
-    tab.view = view;
-    tab.wrapped = true;
-    tab.keepAlive = false;
-    pane->addExistingTab(tab);
+    pane->addTab(new ToolPage(id, title, icon, view, false, false));
     setActivePane(pane);
     pane->focusCurrentView();
 }
@@ -492,7 +480,7 @@ void WorkspaceView::addToolToPane(Pane *pane, const QString &toolId)
     if (!view)
         return;
 
-    pane->addTab(info->id, info->name, info->icon, view);
+    pane->addTab(new ToolPage(*info, view));
     setActivePane(pane);
     pane->focusCurrentView();
 }
@@ -531,8 +519,8 @@ void WorkspaceView::splitPaneWithHomeTab(Pane *pane, Qt::Orientation orientation
             return;
 
         Pane *newPane = createPane();
-        newPane->addTab(QStringLiteral("home"), QStringLiteral("全部工具"),
-                        QStringLiteral("grid"), homeView);
+        newPane->addTab(new ToolPage(QStringLiteral("home"), QStringLiteral("全部工具"),
+                                     QStringLiteral("grid"), homeView, false, true));
         if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
             newPane->deleteLater();
             return;
@@ -543,7 +531,7 @@ void WorkspaceView::splitPaneWithHomeTab(Pane *pane, Qt::Orientation orientation
     }
 
     Pane::Tab tab = pane->takeTab(pane->currentIndex());
-    if (!tab.view)
+    if (!tab.page)
         return;
 
     Pane *newPane = createPane();
@@ -576,7 +564,7 @@ void WorkspaceView::splitPaneWithTool(Pane *pane, Qt::Orientation orientation, b
         return;
     }
 
-    newPane->addTab(info->id, info->name, info->icon, view);
+    newPane->addTab(new ToolPage(*info, view));
     if (!splitPaneWidget(pane, orientation, newFirst, newPane)) {
         newPane->deleteLater();
         return;
@@ -589,7 +577,7 @@ void WorkspaceView::splitPaneWithTool(Pane *pane, Qt::Orientation orientation, b
 void WorkspaceView::splitPaneWithTab(Pane *pane, Qt::Orientation orientation, bool newFirst,
                                      Pane::Tab tab)
 {
-    if (!pane || !canSplit(pane, orientation) || !tab.view)
+    if (!pane || !canSplit(pane, orientation) || !tab.page)
         return;
 
     Pane *newPane = createPane();
@@ -1090,7 +1078,7 @@ void WorkspaceView::handleDrop(Pane *target, const QPoint &pos, const QMimeData 
     }
 
     Pane::Tab tab = source->takeTab(index);
-    if (!tab.view)
+    if (!tab.page)
         return;
 
     if (zone == Zone::Center) {
@@ -1212,7 +1200,7 @@ void WorkspaceView::tearOffTab(Pane *source, int index, const QPoint &globalPos)
 
     const QSize sourceSize = source->size();
     Pane::Tab tab = source->takeTab(index);
-    if (!tab.view)
+    if (!tab.page)
         return;
 
     if (source->isEmpty())
@@ -1345,7 +1333,7 @@ void WorkspaceView::dropEvent(QDropEvent *event)
         if (!source || index < 0 || index >= source->count())
             return;
         Pane::Tab tab = source->takeTab(index);
-        if (!tab.view)
+        if (!tab.page)
             return;
         tabs.append(tab);
     }

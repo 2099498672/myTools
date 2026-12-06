@@ -15,6 +15,7 @@ struct ToolInfo {
     QString badge;
     QString icon;
     bool scrollable = true;
+    bool keepAlive = false;
     std::function<QWidget *(QWidget *parent)> create;
 };
 

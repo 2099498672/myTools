@@ -7,18 +7,20 @@
 class QStackedWidget;
 class SvgButton;
 class TabStrip;
+class ToolPage;
 class WorkspaceView;
 
 class Pane : public QWidget {
     Q_OBJECT
 public:
     struct Tab {
-        QString toolId;
-        QString title;
-        QString iconName;
-        QWidget *view = nullptr;
-        bool wrapped = false;
-        bool keepAlive = false;
+        ToolPage *page = nullptr;
+
+        Tab() = default;
+        explicit Tab(ToolPage *toolPage)
+            : page(toolPage)
+        {
+        }
     };
 
     Pane(WorkspaceView *workspace, quint64 id, QWidget *parent = nullptr);
@@ -34,7 +36,7 @@ public:
     QString currentToolId() const;
     QWidget *currentView() const;
 
-    void addTab(const QString &toolId, const QString &title, const QString &iconName, QWidget *view);
+    void addTab(ToolPage *page);
     void addExistingTab(Tab tab);
     void detachKeepAliveTabs();
     Tab takeTab(int index);
