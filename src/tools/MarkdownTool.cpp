@@ -42,16 +42,15 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QVariantAnimation>
 
 namespace {
 
 // The preview is a native WebView2 child HWND, so a regular Qt child widget
-// cannot cover it while the controller is resizing. A top-level overlay with a
-// screen snapshot hides the native-surface gap during the layout switch.
-class MarkdownTransitionOverlay : public QWidget {
+// cannot cover it while the controller is resizing. A top-level snapshot cover
+// hides the one or two frames where the native surface has not repainted yet.
+class MarkdownSwitchCover : public QWidget {
 public:
-    explicit MarkdownTransitionOverlay(QWidget *owner)
+    explicit MarkdownSwitchCover(QWidget *owner)
         : QWidget(owner, Qt::Tool | Qt::FramelessWindowHint
                                | Qt::WindowStaysOnTopHint
                                | Qt::WindowTransparentForInput
@@ -60,48 +59,32 @@ public:
         setAttribute(Qt::WA_TranslucentBackground);
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_ShowWithoutActivating);
+        m_hold.setSingleShot(true);
+        connect(&m_hold, &QTimer::timeout, this, [this] {
+            hide();
+            m_snapshot = QPixmap();
+        });
     }
 
     void stop()
     {
-        if (m_animation) {
-            m_animation->stop();
-            m_animation->deleteLater();
-            m_animation = nullptr;
-        }
+        m_hold.stop();
         hide();
-        setWindowOpacity(1.0);
         m_snapshot = QPixmap();
     }
 
-    void start(const QPixmap &snapshot, const QRect &rect)
+    void showSnapshot(const QPixmap &snapshot, const QRect &rect, int holdMs)
     {
         stop();
         m_snapshot = snapshot;
         setGeometry(rect);
-        setWindowOpacity(1.0);
         show();
         raise();
         update();
-
-        // Animate the top-level window opacity instead of the painter opacity:
-        // layered windows keep stale pixels when only the painter alpha changes,
-        // which made the snapshot linger and disappear in a single jump.
-        m_animation = new QVariantAnimation(this);
-        m_animation->setStartValue(1.0);
-        m_animation->setEndValue(0.0);
-        m_animation->setDuration(140);
-        m_animation->setEasingCurve(QEasingCurve::OutCubic);
-        connect(m_animation, &QVariantAnimation::valueChanged, this,
-                [this](const QVariant &value) {
-                    setWindowOpacity(value.toDouble());
-                });
-        connect(m_animation, &QVariantAnimation::finished, this, [this] {
-            hide();
-            setWindowOpacity(1.0);
-            m_snapshot = QPixmap();
-        });
-        m_animation->start();
+        // No animation: keep the old frame only long enough for WebView2 to
+        // finish its resize, then cut straight to the new layout. Larger
+        // surfaces need one or two more frames to repaint.
+        m_hold.start(holdMs);
     }
 
 protected:
@@ -114,7 +97,7 @@ protected:
 
 private:
     QPixmap m_snapshot;
-    QVariantAnimation *m_animation = nullptr;
+    QTimer m_hold;
 };
 
 QString markdownFromMime(const QMimeData *mime)
@@ -611,7 +594,7 @@ bool MarkdownTool::maybeSave()
     return save();
 }
 
-void MarkdownTool::fadeTransition()
+void MarkdownTool::coverSwitch()
 {
     if (!m_splitter || !isVisible() || !m_splitter->isVisible()
         || m_splitter->size().isEmpty()) {
@@ -622,8 +605,8 @@ void MarkdownTool::fadeTransition()
     if (!screen)
         return;
 
-    if (auto *overlay = static_cast<MarkdownTransitionOverlay *>(m_transition))
-        overlay->stop();
+    if (auto *cover = static_cast<MarkdownSwitchCover *>(m_cover))
+        cover->stop();
 
     const QPoint global = m_splitter->mapToGlobal(QPoint(0, 0));
     const QPixmap snapshot = screen->grabWindow(
@@ -631,16 +614,17 @@ void MarkdownTool::fadeTransition()
     if (snapshot.isNull())
         return;
 
-    if (!m_transition)
-        m_transition = new MarkdownTransitionOverlay(this);
-    if (auto *overlay = static_cast<MarkdownTransitionOverlay *>(m_transition))
-        overlay->start(snapshot, QRect(global, m_splitter->size()));
+    if (!m_cover)
+        m_cover = new MarkdownSwitchCover(this);
+    const int holdMs = snapshot.width() * snapshot.height() > 3000000 ? 90 : 40;
+    if (auto *cover = static_cast<MarkdownSwitchCover *>(m_cover))
+        cover->showSnapshot(snapshot, QRect(global, m_splitter->size()), holdMs);
 }
 
 void MarkdownTool::setReadMode(bool read)
 {
     const bool wasRead = m_readMode;
-    fadeTransition();
+    coverSwitch();
     m_readMode = read;
     if (m_readButton) {
         m_readButton->setToolTip(read ? QStringLiteral("切换到编辑模式")

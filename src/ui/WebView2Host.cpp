@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QList>
+#include <QPainter>
 #include <QPointer>
 #include <QResizeEvent>
 #include <QStandardPaths>
@@ -745,6 +746,14 @@ void WebView2Host::updateBounds()
     RECT rect;
     GetClientRect(reinterpret_cast<HWND>(winId()), &rect);
     m_controller->put_Bounds(rect);
+}
+
+void WebView2Host::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event);
+    QPainter painter(this);
+    painter.fillRect(rect(), m_hasBackgroundColor ? m_backgroundColor
+                                                  : QColor(Qt::white));
 }
 
 void WebView2Host::resizeEvent(QResizeEvent *event)
