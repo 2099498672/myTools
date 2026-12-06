@@ -190,11 +190,11 @@ QSplitter#WorkspaceSplit {
 }
 
 QSplitter#WorkspaceSplit::handle {
-    background: transparent;
+    background: rgba(255, 255, 255, 0.035);
 }
 
 QSplitter#WorkspaceSplit::handle:hover {
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(138, 180, 248, 0.35);
 }
 
 QWidget#Workspace {
@@ -502,6 +502,14 @@ QWidget#MarkdownTool,
 QWidget#MarkdownPreviewPane,
 QSplitter#MarkdownSplit {
     background: #10151c;
+}
+
+QSplitter#MarkdownSplit::handle {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+QSplitter#MarkdownSplit::handle:hover {
+    background: rgba(138, 180, 248, 0.35);
 }
 
 QPlainTextEdit#MarkdownEditor {

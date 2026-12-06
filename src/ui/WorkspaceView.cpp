@@ -630,7 +630,7 @@ bool WorkspaceView::splitPaneWidget(Pane *target, Qt::Orientation orientation, b
     auto *splitter = new QSplitter(orientation);
     splitter->setObjectName(QStringLiteral("WorkspaceSplit"));
     splitter->setChildrenCollapsible(false);
-    splitter->setHandleWidth(7);
+    splitter->setHandleWidth(12);
     splitter->setOpaqueResize(true);
     splitNode->splitter = splitter;
     connect(splitter, &QSplitter::splitterMoved, this, [this] { update(); });

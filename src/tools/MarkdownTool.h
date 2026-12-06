@@ -28,6 +28,7 @@ public:
 
 protected:
     void showEvent(QShowEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
 
@@ -101,6 +102,7 @@ private:
     bool m_autoSave = false;
     bool m_tutorial = false;
     bool m_lightPreview = false;
+    qreal m_splitRatio = 0.5;
     int m_previewFontSize = 14;
     int m_previewWidth = 940;
     QString m_pendingHtmlExportPath;

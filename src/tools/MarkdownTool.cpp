@@ -40,6 +40,7 @@
 #include <QPushButton>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
+#include <QResizeEvent>
 #include <QSaveFile>
 #include <QScrollBar>
 #include <QSettings>
@@ -443,7 +444,9 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_previewPane->setObjectName(QStringLiteral("MarkdownPreviewPane"));
     m_previewPane->setAttribute(Qt::WA_StyledBackground, true);
     auto *previewLayout = new QVBoxLayout(m_previewPane);
-    previewLayout->setContentsMargins(0, 0, 0, 0);
+    // Keep the native WebView2 surface away from both splitter handles so it
+    // cannot steal mouse events intended for the handles.
+    previewLayout->setContentsMargins(4, 0, 4, 0);
     previewLayout->setSpacing(0);
 
     m_previewPlaceholder = new QLabel(QStringLiteral("开始输入以预览"), m_previewPane);
@@ -456,12 +459,19 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_splitter->setObjectName(QStringLiteral("MarkdownSplit"));
     m_splitter->setAttribute(Qt::WA_StyledBackground, true);
     m_splitter->setChildrenCollapsible(false);
-    m_splitter->setHandleWidth(6);
+    m_splitter->setHandleWidth(10);
     m_splitter->addWidget(m_editor);
     m_splitter->addWidget(m_previewPane);
     m_splitter->setStretchFactor(0, 1);
     m_splitter->setStretchFactor(1, 1);
-    m_splitter->setSizes({640, 640});
+    connect(m_splitter, &QSplitter::splitterMoved, this, [this] {
+        if (m_readMode)
+            return;
+        const QList<int> sizes = m_splitter->sizes();
+        const int total = sizes.value(0) + sizes.value(1);
+        if (total > 0)
+            m_splitRatio = qBound(0.1, double(sizes.value(0)) / total, 0.9);
+    });
     m_scaffold->content()->addWidget(m_splitter, 1);
     setupFindBar();
     m_scaffold->content()->insertWidget(0, m_findBar);
@@ -675,6 +685,19 @@ void MarkdownTool::showEvent(QShowEvent *event)
     } else {
         m_editor->setFocus(Qt::OtherFocusReason);
     }
+}
+
+void MarkdownTool::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (m_readMode || !m_splitter)
+        return;
+    const int total = m_splitter->width();
+    if (total <= 0)
+        return;
+    const int editor = qBound(1, qRound(total * m_splitRatio),
+                              qMax(1, total - 1));
+    m_splitter->setSizes({editor, qMax(0, total - editor)});
 }
 
 void MarkdownTool::ensurePreviewHost()
