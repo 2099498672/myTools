@@ -1,20 +1,109 @@
 #include "ui/SettingsPage.h"
 
+#include "core/AutoStart.h"
 #include "ui/RoundedComboBox.h"
 #include "ui/Shortcuts.h"
 
+#include <QAbstractButton>
 #include <QComboBox>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyCombination>
 #include <QKeySequenceEdit>
 #include <QLabel>
+#include <QPainter>
 #include <QPushButton>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
 
 #include <utility>
+
+namespace {
+
+class ToggleSwitch : public QAbstractButton {
+public:
+    explicit ToggleSwitch(QWidget *parent = nullptr)
+        : QAbstractButton(parent)
+    {
+        setCheckable(true);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+        setFixedSize(44, 24);
+        setAccessibleName(QStringLiteral("开机时自动启动"));
+        setToolTip(QStringLiteral("登录 Windows 后自动启动 mTools"));
+
+        m_animation = new QVariantAnimation(this);
+        m_animation->setDuration(140);
+        m_animation->setEasingCurve(QEasingCurve::OutCubic);
+        connect(m_animation, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value) {
+                    m_position = value.toDouble();
+                    update();
+                });
+        connect(this, &QAbstractButton::toggled, this, [this](bool checked) {
+            m_animation->stop();
+            m_animation->setStartValue(m_position);
+            m_animation->setEndValue(checked ? 1.0 : 0.0);
+            m_animation->start();
+        });
+    }
+
+    void setCheckedImmediately(bool checked)
+    {
+        m_animation->stop();
+        {
+            const QSignalBlocker blocker(this);
+            QAbstractButton::setChecked(checked);
+        }
+        m_position = checked ? 1.0 : 0.0;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+
+        const auto mix = [](const QColor &from, const QColor &to, qreal t) {
+            return QColor(qRound(from.red() + (to.red() - from.red()) * t),
+                          qRound(from.green() + (to.green() - from.green()) * t),
+                          qRound(from.blue() + (to.blue() - from.blue()) * t),
+                          qRound(from.alpha() + (to.alpha() - from.alpha()) * t));
+        };
+
+        const QRectF track = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        const QColor offTrack(44, 50, 54);
+        const QColor onTrack(69, 124, 190);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(isEnabled() ? mix(offTrack, onTrack, m_position)
+                                     : QColor(35, 40, 43));
+        painter.drawRoundedRect(track, track.height() / 2.0, track.height() / 2.0);
+
+        const qreal knobSize = 18.0;
+        const qreal knobX = 3.0 + m_position * (width() - knobSize - 6.0);
+        painter.setBrush(isEnabled() ? QColor(241, 246, 243)
+                                     : QColor(107, 116, 112));
+        painter.drawEllipse(QRectF(knobX, 3.0, knobSize, knobSize));
+
+        if (hasFocus()) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(QColor(138, 180, 248, 110), 1.0));
+            painter.drawRoundedRect(track.adjusted(-1, -1, 1, 1),
+                                    track.height() / 2.0 + 1.0,
+                                    track.height() / 2.0 + 1.0);
+        }
+    }
+
+private:
+    QVariantAnimation *m_animation = nullptr;
+    qreal m_position = 0.0;
+};
+
+} // namespace
 
 SettingsPage::SettingsPage(QWidget *parent)
     : QWidget(parent)
@@ -29,7 +118,7 @@ SettingsPage::SettingsPage(QWidget *parent)
     title->setObjectName(QStringLiteral("SettingsTitle"));
     outer->addWidget(title);
 
-    auto *subtitle = new QLabel(QStringLiteral("窗口与交互"), this);
+    auto *subtitle = new QLabel(QStringLiteral("窗口、启动与交互"), this);
     subtitle->setObjectName(QStringLiteral("SettingsSubtitle"));
     outer->addWidget(subtitle);
     outer->addSpacing(14);
@@ -75,6 +164,50 @@ SettingsPage::SettingsPage(QWidget *parent)
     windowLayout->addWidget(windowNote);
 
     outer->addWidget(windowCard);
+    outer->addSpacing(12);
+
+    auto *startupCard = new QFrame(this);
+    startupCard->setObjectName(QStringLiteral("SettingsCard"));
+    startupCard->setAttribute(Qt::WA_StyledBackground, true);
+    auto *startupLayout = new QVBoxLayout(startupCard);
+    startupLayout->setContentsMargins(18, 16, 18, 16);
+    startupLayout->setSpacing(10);
+
+    auto *startupSection = new QLabel(QStringLiteral("启动"), startupCard);
+    startupSection->setObjectName(QStringLiteral("SettingsSection"));
+    startupLayout->addWidget(startupSection);
+
+    auto *startupRow = new QHBoxLayout;
+    startupRow->setContentsMargins(0, 2, 0, 0);
+    startupRow->setSpacing(16);
+    auto *startupLabel = new QLabel(QStringLiteral("开机时自动启动"), startupCard);
+    startupLabel->setObjectName(QStringLiteral("SettingsLabel"));
+    startupRow->addWidget(startupLabel);
+    startupRow->addStretch(1);
+
+    auto *autoStart = new ToggleSwitch(startupCard);
+    autoStart->setObjectName(QStringLiteral("SettingsAutoStartToggle"));
+    autoStart->setCheckedImmediately(AutoStart::isEnabled());
+    autoStart->setEnabled(AutoStart::isSupported());
+    startupRow->addWidget(autoStart);
+
+    startupLayout->addLayout(startupRow);
+
+    auto *startupNote = new QLabel(
+        QStringLiteral("登录 Windows 后自动启动 mTools。此选项写入当前用户的启动项，"
+                       "不需要管理员权限。"),
+        startupCard);
+    startupNote->setObjectName(QStringLiteral("SettingsNote"));
+    startupNote->setWordWrap(true);
+    startupLayout->addWidget(startupNote);
+
+    m_autoStartError = new QLabel(startupCard);
+    m_autoStartError->setObjectName(QStringLiteral("SettingsError"));
+    m_autoStartError->setWordWrap(true);
+    m_autoStartError->hide();
+    startupLayout->addWidget(m_autoStartError);
+
+    outer->addWidget(startupCard);
     outer->addSpacing(12);
 
     auto *shortcutCard = new QFrame(this);
@@ -175,6 +308,21 @@ SettingsPage::SettingsPage(QWidget *parent)
                                      useTray ? QStringLiteral("tray")
                                              : QStringLiteral("close"));
                 emit closeActionChanged(useTray);
+            });
+    connect(autoStart, &QAbstractButton::toggled, this,
+            [this, autoStart](bool enabled) {
+                QString errorMessage;
+                if (AutoStart::setEnabled(enabled, &errorMessage)) {
+                    m_autoStartError->hide();
+                    return;
+                }
+
+                autoStart->setCheckedImmediately(!enabled);
+                m_autoStartError->setText(
+                    errorMessage.isEmpty()
+                        ? QStringLiteral("无法修改开机自启设置。")
+                        : errorMessage);
+                m_autoStartError->show();
             });
     connect(m_showShortcut, &QKeySequenceEdit::editingFinished, this,
             &SettingsPage::applyShortcuts);

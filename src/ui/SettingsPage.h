@@ -27,6 +27,7 @@ private:
     void resetShortcuts();
 
     RoundedComboBox *m_closeAction = nullptr;
+    QLabel *m_autoStartError = nullptr;
     QKeySequenceEdit *m_showShortcut = nullptr;
     QKeySequenceEdit *m_clipboardShortcut = nullptr;
     QKeySequenceEdit *m_terminalShortcut = nullptr;

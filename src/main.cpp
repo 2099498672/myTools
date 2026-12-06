@@ -10,6 +10,7 @@
 
 #include "ui/MainWindow.h"
 #include "core/AnimProbe.h"
+#include "core/AutoStart.h"
 #include "core/ClipboardStore.h"
 
 int main(int argc, char *argv[])
@@ -19,6 +20,8 @@ int main(int argc, char *argv[])
     QApplication::setApplicationDisplayName(QStringLiteral("mTools"));
     QApplication::setOrganizationName(QStringLiteral("MyTool"));
     QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+
+    AutoStart::refresh();
 
     app.setStyle(QStringLiteral("Fusion"));
     QFont font;

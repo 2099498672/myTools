@@ -29,6 +29,7 @@ qt_add_executable(MyTool WIN32
     src/core/ToolRegistry.cpp
     src/core/ClipboardStore.cpp
     src/core/AnimProbe.cpp
+    src/core/AutoStart.cpp
     src/ui/MainWindow.cpp
     src/ui/HomePage.cpp
     src/ui/ToolCard.cpp
