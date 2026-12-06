@@ -1161,6 +1161,7 @@ QListWidget#ComboPopupList::item {
     min-height: 28px;
     padding: 3px 8px;
     border: none;
+    border-radius: 6px;
     background: #171c1f;
     color: #d6deda;
 }
