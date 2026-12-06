@@ -1127,16 +1127,7 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         } else {
             auto *dragEvent = static_cast<QDragMoveEvent *>(event);
             if (!localPdfFromMime(dragEvent->mimeData()).isEmpty()) {
-                // Explorer draws a "+" badge for Copy. Use Move for the hover
-                // cursor so it stays clean, but report Copy on Drop below so
-                // the source file is never moved or deleted.
-                const Qt::DropActions actions = dragEvent->possibleActions();
-                if (actions.testFlag(Qt::MoveAction))
-                    dragEvent->setDropAction(Qt::MoveAction);
-                else if (actions.testFlag(Qt::LinkAction))
-                    dragEvent->setDropAction(Qt::LinkAction);
-                else
-                    dragEvent->setDropAction(Qt::CopyAction);
+                dragEvent->setDropAction(Qt::CopyAction);
                 dragEvent->accept();
                 return true;
             }
