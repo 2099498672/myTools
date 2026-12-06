@@ -30,10 +30,8 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
-#include <QPixmap>
 #include <QPlainTextEdit>
 #include <QSaveFile>
-#include <QScreen>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
@@ -46,8 +44,8 @@
 namespace {
 
 // The preview is a native WebView2 child HWND, so a regular Qt child widget
-// cannot cover it while the controller is resizing. A top-level snapshot cover
-// hides the one or two frames where the native surface has not repainted yet.
+// cannot cover it while the controller is resizing. This top-level curtain
+// hides the old view and the resize entirely, then reveals the new layout.
 class MarkdownSwitchCover : public QWidget {
 public:
     explicit MarkdownSwitchCover(QWidget *owner)
@@ -60,43 +58,29 @@ public:
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_ShowWithoutActivating);
         m_hold.setSingleShot(true);
-        connect(&m_hold, &QTimer::timeout, this, [this] {
-            hide();
-            m_snapshot = QPixmap();
-        });
+        connect(&m_hold, &QTimer::timeout, this, [this] { hide(); });
     }
 
-    void stop()
+    void showBlank(const QRect &rect)
     {
         m_hold.stop();
-        hide();
-        m_snapshot = QPixmap();
-    }
-
-    void showSnapshot(const QPixmap &snapshot, const QRect &rect, int holdMs)
-    {
-        stop();
-        m_snapshot = snapshot;
         setGeometry(rect);
         show();
         raise();
         update();
-        // No animation: keep the old frame only long enough for WebView2 to
-        // finish its resize, then cut straight to the new layout. Larger
-        // surfaces need one or two more frames to repaint.
-        m_hold.start(holdMs);
     }
+
+    void holdFor(int holdMs) { m_hold.start(holdMs); }
 
 protected:
     void paintEvent(QPaintEvent *event) override
     {
         Q_UNUSED(event);
         QPainter painter(this);
-        painter.drawPixmap(rect(), m_snapshot);
+        painter.fillRect(rect(), QColor(QStringLiteral("#10151c")));
     }
 
 private:
-    QPixmap m_snapshot;
     QTimer m_hold;
 };
 
@@ -594,43 +578,28 @@ bool MarkdownTool::maybeSave()
     return save();
 }
 
-void MarkdownTool::coverSwitch()
+bool MarkdownTool::coverSwitch()
 {
     if (!m_splitter || !isVisible() || !m_splitter->isVisible()
         || m_splitter->size().isEmpty()) {
-        return;
+        return false;
     }
-
-    QScreen *screen = m_splitter->screen();
-    if (!screen)
-        return;
-
-    if (auto *cover = static_cast<MarkdownSwitchCover *>(m_cover))
-        cover->stop();
-
-    const QPoint global = m_splitter->mapToGlobal(QPoint(0, 0));
-    const QPixmap snapshot = screen->grabWindow(
-        0, global.x(), global.y(), m_splitter->width(), m_splitter->height());
-    if (snapshot.isNull())
-        return;
 
     if (!m_cover)
         m_cover = new MarkdownSwitchCover(this);
-    const int holdMs = snapshot.width() * snapshot.height() > 3000000 ? 90 : 40;
-    if (auto *cover = static_cast<MarkdownSwitchCover *>(m_cover))
-        cover->showSnapshot(snapshot, QRect(global, m_splitter->size()), holdMs);
+    auto *cover = static_cast<MarkdownSwitchCover *>(m_cover);
+    if (!cover)
+        return false;
+
+    const QPoint global = m_splitter->mapToGlobal(QPoint(0, 0));
+    const qint64 area = qint64(m_splitter->width()) * m_splitter->height();
+    m_coverHoldMs = area > 1500000 ? 90 : 55;
+    cover->showBlank(QRect(global, m_splitter->size()));
+    return true;
 }
 
-void MarkdownTool::setReadMode(bool read)
+void MarkdownTool::applyReadMode(bool read, bool wasRead)
 {
-    const bool wasRead = m_readMode;
-    coverSwitch();
-    m_readMode = read;
-    if (m_readButton) {
-        m_readButton->setToolTip(read ? QStringLiteral("切换到编辑模式")
-                                      : QStringLiteral("切换到阅读模式"));
-    }
-
     if (read) {
         if (!wasRead) {
             const QList<int> sizes = m_splitter->sizes();
@@ -671,6 +640,30 @@ void MarkdownTool::setReadMode(bool read)
             m_previewHost->update();
         m_editor->setFocus(Qt::OtherFocusReason);
     }
+}
+
+void MarkdownTool::setReadMode(bool read)
+{
+    const bool wasRead = m_readMode;
+    m_readMode = read;
+    if (m_readButton) {
+        m_readButton->setToolTip(read ? QStringLiteral("切换到编辑模式")
+                                      : QStringLiteral("切换到阅读模式"));
+    }
+
+    if (!coverSwitch()) {
+        applyReadMode(read, wasRead);
+        return;
+    }
+
+    const int holdMs = m_coverHoldMs;
+    // Let the blank curtain paint before the layout changes, so the resize is
+    // never visible even for one frame.
+    QTimer::singleShot(16, this, [this, read, wasRead, holdMs] {
+        applyReadMode(read, wasRead);
+        if (auto *cover = static_cast<MarkdownSwitchCover *>(m_cover))
+            cover->holdFor(holdMs);
+    });
 }
 
 QString MarkdownTool::initialDirectory() const

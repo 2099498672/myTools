@@ -42,7 +42,8 @@ private:
     bool maybeSave();
     void setDirty(bool dirty);
     void setReadMode(bool read);
-    void coverSwitch();
+    void applyReadMode(bool read, bool wasRead);
+    bool coverSwitch();
     QString previewShell();
     QString initialDirectory() const;
     QString displayName() const;
@@ -57,6 +58,7 @@ private:
     SvgButton *m_readButton = nullptr;
     QTimer *m_previewTimer = nullptr;
     QWidget *m_cover = nullptr;
+    int m_coverHoldMs = 0;
     QList<int> m_editSizes;
     QString m_path;
     QString m_previewShell;
