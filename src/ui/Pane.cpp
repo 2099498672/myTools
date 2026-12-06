@@ -25,6 +25,11 @@ namespace {
 
 QHash<quint64, Pane *> g_panes;
 
+// Tearing a tab or pane out into a separate top-level window is intentionally
+// disabled for now. The DetachedWindow / WorkspaceView tear-off implementation
+// is kept for future use; flip this flag to re-enable it.
+constexpr bool kAllowTearOff = false;
+
 bool hasToolDragMime(const QMimeData *mime)
 {
     return mime
@@ -127,7 +132,8 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
         auto *mime = new QMimeData;
         mime->setData(QString::fromLatin1(kPaneMimeType), QByteArray::number(m_id));
         drag->setMimeData(mime);
-        drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
+        if (kAllowTearOff)
+            drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
 
         QPixmap shot = grab();
         if (!shot.isNull()) {
@@ -142,8 +148,10 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
         m_strip->endDrag();
         m_workspace->hideDropPreview();
 
-        if (action == Qt::IgnoreAction && m_workspace->shouldTearOffAt(dropPos))
+        if (kAllowTearOff && action == Qt::IgnoreAction
+            && m_workspace->shouldTearOffAt(dropPos)) {
             m_workspace->tearOffPane(this, dropPos);
+        }
     });
     connect(m_closeButton, &SvgButton::clicked, this, [this] { emit requestClose(this); });
     connect(m_splitButton, &SvgButton::clicked, this, [this] {
@@ -380,7 +388,8 @@ void Pane::startTabDrag(int index)
     stream << m_id << qint32(index) << m_tabs[index].page->toolId();
     mime->setData(QString::fromLatin1(kTabMimeType), payload);
     drag->setMimeData(mime);
-    drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
+    if (kAllowTearOff)
+        drag->setDragCursor(tearOffCursor(), Qt::IgnoreAction);
 
     QPixmap pixmap(180, 28);
     pixmap.fill(Qt::transparent);
@@ -406,7 +415,7 @@ void Pane::startTabDrag(int index)
     m_strip->endDrag();
     m_workspace->hideDropPreview();
 
-    if (action == Qt::IgnoreAction && m_workspace
+    if (kAllowTearOff && action == Qt::IgnoreAction && m_workspace
         && m_workspace->shouldTearOffAt(dropPos)) {
         m_workspace->tearOffTab(this, index, dropPos);
     }

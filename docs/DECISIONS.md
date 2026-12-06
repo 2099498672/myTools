@@ -693,6 +693,15 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 支持动态标题 / 图标信号、`focusDefault()`、`canClose()/aboutToClose()` 以及可选的焦点 / 关闭回调
 - 主页、设置与普通工具都通过 `ToolPage` 包装，标签能力完全一致；保活内容重新挂载时自动 `show()`
 
+---
+
+## 2026-12-06 · 暂停拖出独立窗口
+
+- 标签或窗格拖到主窗口外松手时不再创建独立窗口，拖拽直接结束，原标签 / 窗格保持不变
+- 分屏、窗格合并、标签在窗格之间移动仍然保留
+- `DetachedWindow`、`WorkspaceView::shouldTearOffAt/tearOffTab/tearOffPane` 等实现保留，由 `Pane.cpp` 的 `kAllowTearOff = false` 统一关闭
+- 后续需要恢复时，将该常量改为 `true` 即可；独立窗口的焦点、会话迁移和快捷键定位暂时不再参与新增功能设计
+
 
 
 
