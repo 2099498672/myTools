@@ -97,7 +97,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_baudCombo = new RoundedComboBox(this);
     m_baudCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_baudCombo->setEditable(true);
-    m_baudCombo->setFixedWidth(94);
+    m_baudCombo->setFixedWidth(104);
     for (const QString &baud : {QStringLiteral("9600"), QStringLiteral("19200"),
                                 QStringLiteral("38400"), QStringLiteral("57600"),
                                 QStringLiteral("115200"), QStringLiteral("230400"),
@@ -106,6 +106,21 @@ SerialTool::SerialTool(QWidget *parent)
         m_baudCombo->addItem(baud);
     }
     m_baudCombo->setCurrentText(QStringLiteral("115200"));
+    connect(m_baudCombo, QOverload<int>::of(&QComboBox::activated), this,
+            [this](int) {
+                if (QLineEdit *edit = m_baudCombo->lineEdit()) {
+                    QTimer::singleShot(0, edit, [edit] {
+                        edit->setCursorPosition(0);
+                        edit->deselect();
+                    });
+                }
+            });
+    connect(m_baudCombo->lineEdit(), &QLineEdit::editingFinished, this, [this] {
+        if (QLineEdit *edit = m_baudCombo->lineEdit()) {
+            edit->setCursorPosition(0);
+            edit->deselect();
+        }
+    });
     toolbar->addWidget(m_baudCombo);
 
     m_encodingCombo = new RoundedComboBox(this);

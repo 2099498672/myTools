@@ -33,6 +33,12 @@ void RoundedComboBox::polishPopup()
     popup->setAttribute(Qt::WA_TranslucentBackground, true);
     popup->setAttribute(Qt::WA_NoSystemBackground, true);
     popup->setAutoFillBackground(false);
+    popup->setProperty("roundedPopup", true);
+    popup->setStyleSheet(QStringLiteral(
+        "QWidget[roundedPopup=\"true\"] {"
+        " background-color: #171c1f;"
+        " border: none;"
+        "}"));
     itemView->setFrameShape(QFrame::NoFrame);
 
     // QComboBox's private popup container can still paint a 1px rectangular
