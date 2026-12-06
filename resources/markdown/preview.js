@@ -4,6 +4,7 @@
     const content = document.getElementById('content');
     let renderGeneration = 0;
     let mermaidGeneration = 0;
+    let currentSourceOffset = 0;
 
     const alertLabels = {
         note: '注意',
@@ -138,8 +139,18 @@
         typographer: false
     });
 
-    if (window.markdownitTaskLists)
-        md.use(window.markdownitTaskLists, { enabled: false });
+    if (window.markdownitTaskLists) {
+        md.use(window.markdownitTaskLists, { enabled: true });
+        md.core.ruler.after('github-task-lists', 'task_line_map', function (state) {
+            state.tokens.forEach(function (token) {
+                if (token.type !== 'list_item_open' || !token.map)
+                    return;
+                const classes = (token.attrGet('class') || '').split(/\s+/);
+                if (classes.indexOf('task-list-item') !== -1)
+                    token.attrSet('data-task-line', String(token.map[0]));
+            });
+        });
+    }
     if (window.markdownitFootnote)
         md.use(window.markdownitFootnote);
     if (window.markdownitDeflist)
@@ -181,29 +192,29 @@
 
     md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
         const href = tokens[idx].attrGet('href') || '';
-        if (href.charAt(0) !== '#') {
+        if (href.charAt(0) !== '#' && /^(https?:|mailto:)/i.test(href)) {
             tokens[idx].attrSet('target', '_blank');
             tokens[idx].attrSet('rel', 'noreferrer');
         }
         return self.renderToken(tokens, idx, options);
     };
 
-    function stripFrontMatter(text) {
+    function splitFrontMatter(text) {
         if (!text.startsWith('---'))
-            return text;
+            return { body: text, offset: 0 };
         const lines = text.split(/\r?\n/);
         if (lines[0].trim() !== '---')
-            return text;
+            return { body: text, offset: 0 };
         for (let i = 1; i < lines.length; i++) {
             const line = lines[i].trim();
             if (line !== '---' && line !== '...')
                 continue;
             const meta = lines.slice(1, i).join('\n');
             if (!/^\s*[A-Za-z0-9_-]+\s*:/m.test(meta))
-                return text;
-            return lines.slice(i + 1).join('\n');
+                return { body: text, offset: 0 };
+            return { body: lines.slice(i + 1).join('\n'), offset: i + 1 };
         }
-        return text;
+        return { body: text, offset: 0 };
     }
 
     function applyGitHubAlerts() {
@@ -269,10 +280,36 @@
     function fixLinks() {
         content.querySelectorAll('a[href]').forEach(function (link) {
             const href = link.getAttribute('href') || '';
-            if (href.charAt(0) !== '#') {
+            if (href.charAt(0) === '#')
+                return;
+            if (/^(https?:|mailto:)/i.test(href)) {
                 link.setAttribute('target', '_blank');
                 link.setAttribute('rel', 'noreferrer');
+            } else {
+                link.removeAttribute('target');
+                link.setAttribute('rel', 'noreferrer');
             }
+        });
+    }
+
+    function wireTaskLists() {
+        content.querySelectorAll('li.task-list-item').forEach(function (item) {
+            const checkbox = item.querySelector('input.task-list-item-checkbox');
+            if (!checkbox)
+                return;
+            checkbox.disabled = false;
+            checkbox.addEventListener('change', function () {
+                const rawLine = Number(item.getAttribute('data-task-line'));
+                if (!Number.isFinite(rawLine))
+                    return;
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage({
+                        type: 'toggle-task',
+                        line: rawLine + currentSourceOffset,
+                        checked: checkbox.checked
+                    });
+                }
+            });
         });
     }
 
@@ -367,18 +404,30 @@
         if (!link)
             return;
         const href = link.getAttribute('href') || '';
-        if (href.charAt(0) !== '#')
+
+        if (href.charAt(0) === '#') {
+            event.preventDefault();
+            let id = href.slice(1);
+            try {
+                id = decodeURIComponent(id);
+            } catch (error) {
+                // Keep the raw fragment if it is not valid percent encoding.
+            }
+            const target = document.getElementById(id);
+            if (target)
+                target.scrollIntoView({ block: 'start' });
             return;
-        event.preventDefault();
-        let id = href.slice(1);
-        try {
-            id = decodeURIComponent(id);
-        } catch (error) {
-            // Keep the raw fragment if it is not valid percent encoding.
         }
-        const target = document.getElementById(id);
-        if (target)
-            target.scrollIntoView({ block: 'start' });
+
+        if (/^(https?:|mailto:)/i.test(href))
+            return;
+
+        event.preventDefault();
+        if (window.chrome && window.chrome.webview) {
+            window.chrome.webview.postMessage({ type: 'open-link', href: href });
+        } else {
+            window.open(href, '_blank');
+        }
     });
 
     window.setPreviewBase = function (baseUrl) {
@@ -399,12 +448,13 @@
         const generation = ++renderGeneration;
         const scrollY = window.scrollY;
         try {
-            const body = stripFrontMatter(String(text || ''));
-            let html = md.render(body);
+            const parts = splitFrontMatter(String(text || ''));
+            currentSourceOffset = parts.offset;
+            let html = md.render(parts.body);
 
             if (window.DOMPurify) {
                 html = window.DOMPurify.sanitize(html, {
-                    ADD_ATTR: ['target', 'rel', 'id'],
+                    ADD_ATTR: ['target', 'rel', 'id', 'data-task-line'],
                     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'style'],
                     FORBID_ATTR: ['srcdoc']
                 });
@@ -412,6 +462,7 @@
 
             content.innerHTML = html;
             fixLinks();
+            wireTaskLists();
             applyGitHubAlerts();
             applyToc();
             highlightCode();

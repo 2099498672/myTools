@@ -40,6 +40,7 @@ public:
     void refreshSource();
     void refreshTitle();
     void setLoading(bool loading);
+    void handleWebMessage(const QString &json);
 
     void onEnvironmentCreated(long result, ICoreWebView2Environment *environment);
     void onControllerCreated(long result, ICoreWebView2Controller *controller);
@@ -55,6 +56,7 @@ signals:
     void loadingChanged(bool loading);
     void errorOccurred(const QString &message);
     void newWindowRequested(const QUrl &url);
+    void webMessageReceived(const QString &json);
     void findRequested();
     void bookmarkRequested();
     void downloadStarted(int id, const QString &fileName, qint64 totalBytes);

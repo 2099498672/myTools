@@ -46,6 +46,9 @@ private:
     bool coverSwitch();
     bool ensurePreviewAssets(QString *htmlPath);
     void updatePreviewBase();
+    void handlePreviewMessage(const QString &json);
+    void setTaskChecked(int line, bool checked);
+    void openPreviewLink(const QString &href);
     QString initialDirectory() const;
     QString displayName() const;
 

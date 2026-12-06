@@ -26,6 +26,7 @@
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
@@ -41,6 +42,7 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QSyntaxHighlighter>
+#include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -559,6 +561,8 @@ void MarkdownTool::ensurePreviewHost()
             });
     connect(m_previewHost, &WebView2Host::newWindowRequested, this,
             [](const QUrl &url) { QDesktopServices::openUrl(url); });
+    connect(m_previewHost, &WebView2Host::webMessageReceived, this,
+            &MarkdownTool::handlePreviewMessage);
 
     m_previewHost->initialize(QUrl::fromLocalFile(htmlPath));
 }
@@ -707,6 +711,74 @@ void MarkdownTool::updatePreviewBase()
     const QByteArray json = QJsonDocument(array).toJson(QJsonDocument::Compact);
     const QString literal = QString::fromUtf8(json.mid(1, json.size() - 2));
     m_previewHost->executeScript(QStringLiteral("window.setPreviewBase(%1);").arg(literal));
+}
+
+void MarkdownTool::handlePreviewMessage(const QString &json)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
+    if (!document.isObject())
+        return;
+
+    const QJsonObject message = document.object();
+    const QString type = message.value(QStringLiteral("type")).toString();
+    if (type == QStringLiteral("toggle-task")) {
+        const int line = message.value(QStringLiteral("line")).toInt(-1);
+        const bool checked = message.value(QStringLiteral("checked")).toBool();
+        if (line >= 0)
+            setTaskChecked(line, checked);
+    } else if (type == QStringLiteral("open-link")) {
+        openPreviewLink(message.value(QStringLiteral("href")).toString());
+    }
+}
+
+void MarkdownTool::setTaskChecked(int line, bool checked)
+{
+    QTextBlock block = m_editor->document()->findBlockByNumber(line);
+    if (!block.isValid())
+        return;
+
+    const QString text = block.text();
+    static const QRegularExpression taskPattern(
+        QStringLiteral(R"(^(\s*(?:>\s*)*[-*+]\s+\[)([ xX])(\]))"));
+    const QRegularExpressionMatch match = taskPattern.match(text);
+    if (!match.hasMatch())
+        return;
+
+    const QChar current = text.at(match.capturedStart(2));
+    const QChar desired = checked ? QLatin1Char('x') : QLatin1Char(' ');
+    if (current == desired || (checked && current == QLatin1Char('X')))
+        return;
+
+    QTextCursor cursor(block);
+    cursor.setPosition(block.position() + match.capturedStart(2));
+    cursor.setPosition(block.position() + match.capturedEnd(2),
+                       QTextCursor::KeepAnchor);
+    cursor.insertText(desired);
+}
+
+void MarkdownTool::openPreviewLink(const QString &href)
+{
+    if (href.isEmpty() || m_path.isEmpty())
+        return;
+
+    const QUrl base = QUrl::fromLocalFile(QFileInfo(m_path).absoluteFilePath());
+    const QUrl target = QDir::isAbsolutePath(href)
+        ? QUrl::fromLocalFile(href)
+        : base.resolved(QUrl(href));
+    if (!target.isLocalFile()) {
+        QDesktopServices::openUrl(target);
+        return;
+    }
+
+    const QString path = QFileInfo(target.toLocalFile()).absoluteFilePath();
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix == QStringLiteral("md") || suffix == QStringLiteral("markdown")
+        || suffix == QStringLiteral("mdown") || suffix == QStringLiteral("mkd")) {
+        if (maybeSave())
+            openFile(path);
+        return;
+    }
+    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 void MarkdownTool::updateTitle()

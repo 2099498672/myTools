@@ -153,6 +153,33 @@ private:
     QPointer<WebView2Host> m_host;
 };
 
+class WebMessageReceivedHandler
+    : public ComBase<WebMessageReceivedHandler,
+                     ICoreWebView2WebMessageReceivedEventHandler> {
+public:
+    explicit WebMessageReceivedHandler(WebView2Host *host)
+        : m_host(host)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(
+        ICoreWebView2 *,
+        ICoreWebView2WebMessageReceivedEventArgs *args) override
+    {
+        if (!m_host)
+            return S_OK;
+        LPWSTR json = nullptr;
+        if (SUCCEEDED(args->get_WebMessageAsJson(&json)) && json) {
+            m_host->handleWebMessage(QString::fromWCharArray(json));
+            CoTaskMemFree(json);
+        }
+        return S_OK;
+    }
+
+private:
+    QPointer<WebView2Host> m_host;
+};
+
 class NavigationStartingHandler
     : public ComBase<NavigationStartingHandler,
                      ICoreWebView2NavigationStartingEventHandler> {
@@ -526,6 +553,10 @@ void WebView2Host::onControllerCreated(long result, ICoreWebView2Controller *con
     m_webview->add_NewWindowRequested(newWindowHandler, &token);
     newWindowHandler->Release();
 
+    auto *messageHandler = new WebMessageReceivedHandler(this);
+    m_webview->add_WebMessageReceived(messageHandler, &token);
+    messageHandler->Release();
+
     auto *acceleratorHandler = new AcceleratorHandler(this);
     m_controller->add_AcceleratorKeyPressed(acceleratorHandler, &token);
     acceleratorHandler->Release();
@@ -728,6 +759,11 @@ void WebView2Host::setLoading(bool loading)
         refreshSource();
         refreshTitle();
     }
+}
+
+void WebView2Host::handleWebMessage(const QString &json)
+{
+    emit webMessageReceived(json);
 }
 
 void WebView2Host::updateBounds()
