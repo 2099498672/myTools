@@ -7,6 +7,7 @@ class QDragEnterEvent;
 class QDropEvent;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 class QShowEvent;
@@ -65,6 +66,14 @@ private:
     void exportPdf();
     void printPreview();
     bool writeHtmlExport(const QString &path, const QString &html);
+    void updateRecentMenu();
+    void addRecentFile(const QString &path);
+    void saveSilently();
+    void writeRecovery();
+    void deleteRecovery();
+    void checkRecovery();
+    void applyPreviewSettings();
+    static QString recoveryFilePath();
     QString initialDirectory() const;
     QString displayName() const;
 
@@ -83,8 +92,15 @@ private:
     QLineEdit *m_replaceInput = nullptr;
     QLabel *m_findStatus = nullptr;
     QTimer *m_findHighlightTimer = nullptr;
+    QTimer *m_autoSaveTimer = nullptr;
+    QTimer *m_recoveryTimer = nullptr;
+    QMenu *m_recentMenu = nullptr;
     bool m_syncScroll = true;
     bool m_scrollSyncGuard = false;
+    bool m_autoSave = false;
+    bool m_lightPreview = false;
+    int m_previewFontSize = 14;
+    int m_previewWidth = 940;
     QString m_pendingHtmlExportPath;
     int m_coverHoldMs = 0;
     QList<int> m_editSizes;

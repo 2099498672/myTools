@@ -327,6 +327,59 @@
         });
     }
 
+    function decorateCodeBlocks() {
+        content.querySelectorAll('pre').forEach(function (pre) {
+            const code = pre.querySelector('code');
+            if (!code || code.classList.contains('language-mermaid'))
+                return;
+            if (pre.parentElement && pre.parentElement.classList.contains('code-body'))
+                return;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'code-block';
+            pre.parentNode.insertBefore(wrapper, pre);
+
+            const header = document.createElement('div');
+            header.className = 'code-header';
+            const language = document.createElement('span');
+            language.className = 'code-lang';
+            const languageMatch = (code.className || '').match(/language-([\w-]+)/);
+            language.textContent = languageMatch ? languageMatch[1] : 'text';
+
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'code-copy';
+            copy.textContent = '复制';
+            copy.addEventListener('click', function () {
+                const text = code.textContent;
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage({ type: 'copy-code', text: text });
+                } else if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text);
+                }
+                copy.textContent = '已复制';
+                setTimeout(function () { copy.textContent = '复制'; }, 1200);
+            });
+            header.appendChild(language);
+            header.appendChild(copy);
+            wrapper.appendChild(header);
+
+            const body = document.createElement('div');
+            body.className = 'code-body';
+            const gutter = document.createElement('div');
+            gutter.className = 'code-gutter';
+            const lines = code.textContent.replace(/\n$/, '').split('\n').length;
+            for (let i = 1; i <= lines; i++) {
+                const line = document.createElement('span');
+                line.textContent = i;
+                gutter.appendChild(line);
+            }
+            body.appendChild(gutter);
+            body.appendChild(pre);
+            wrapper.appendChild(body);
+        });
+    }
+
     function typesetMath(generation, scrollY) {
         if (!window.MathJax || !window.MathJax.typesetPromise
             || !window.MathJax.startup || !window.MathJax.startup.promise) {
@@ -444,6 +497,29 @@
         base.href = baseUrl;
     };
 
+    window.setPreviewTheme = function (light) {
+        const enabled = !!light;
+        document.body.classList.toggle('light', enabled);
+        const darkLink = document.getElementById('hljs-dark');
+        const lightLink = document.getElementById('hljs-light');
+        if (darkLink)
+            darkLink.disabled = enabled;
+        if (lightLink)
+            lightLink.disabled = !enabled;
+        document.documentElement.style.backgroundColor =
+            enabled ? '#ffffff' : '#10151c';
+    };
+
+    window.setPreviewFontSize = function (px) {
+        const size = Math.max(10, Math.min(28, Number(px) || 14));
+        document.body.style.fontSize = size + 'px';
+    };
+
+    window.setPreviewWidth = function (px) {
+        const width = Number(px) || 0;
+        content.style.maxWidth = width > 0 ? width + 'px' : 'none';
+    };
+
     window.prepareHtmlExport = function () {
         if (!window.chrome || !window.chrome.webview)
             return;
@@ -510,6 +586,7 @@
             applyGitHubAlerts();
             applyToc();
             highlightCode();
+            decorateCodeBlocks();
             typesetMath(generation, scrollY);
             renderMermaid(generation, scrollY);
             window.scrollTo(0, scrollY);

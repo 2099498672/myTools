@@ -10,8 +10,11 @@
 #include "ui/WebView2Host.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QApplication>
+#include <QClipboard>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -316,6 +319,7 @@ private:
 };
 
 constexpr int kPreviewAssetsVersion = 1;
+bool g_recoveryChecked = false;
 
 QString previewAssetsDirectory()
 {
@@ -375,6 +379,10 @@ MarkdownTool::MarkdownTool(QWidget *parent)
 
     QSettings settings;
     m_syncScroll = settings.value(QStringLiteral("markdown/syncScroll"), true).toBool();
+    m_autoSave = settings.value(QStringLiteral("markdown/autoSave"), false).toBool();
+    m_lightPreview = settings.value(QStringLiteral("markdown/lightPreview"), false).toBool();
+    m_previewFontSize = settings.value(QStringLiteral("markdown/previewFontSize"), 14).toInt();
+    m_previewWidth = settings.value(QStringLiteral("markdown/previewWidth"), 940).toInt();
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -459,6 +467,16 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_previewTimer->setInterval(180);
     connect(m_previewTimer, &QTimer::timeout, this, &MarkdownTool::renderPreview);
 
+    m_autoSaveTimer = new QTimer(this);
+    m_autoSaveTimer->setSingleShot(true);
+    m_autoSaveTimer->setInterval(1500);
+    connect(m_autoSaveTimer, &QTimer::timeout, this, &MarkdownTool::saveSilently);
+
+    m_recoveryTimer = new QTimer(this);
+    m_recoveryTimer->setSingleShot(true);
+    m_recoveryTimer->setInterval(1200);
+    connect(m_recoveryTimer, &QTimer::timeout, this, &MarkdownTool::writeRecovery);
+
     connect(newButton, &SvgButton::clicked, this, &MarkdownTool::newFile);
     connect(openButton, &SvgButton::clicked, this, &MarkdownTool::openDialog);
     connect(saveButton, &SvgButton::clicked, this, &MarkdownTool::save);
@@ -496,6 +514,73 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     connect(exportHtmlAction, &QAction::triggered, this, &MarkdownTool::exportHtml);
     connect(exportPdfAction, &QAction::triggered, this, &MarkdownTool::exportPdf);
     connect(printAction, &QAction::triggered, this, &MarkdownTool::printPreview);
+
+    menu->addSeparator();
+    QAction *autoSaveAction = menu->addAction(QStringLiteral("自动保存"));
+    autoSaveAction->setCheckable(true);
+    autoSaveAction->setChecked(m_autoSave);
+    connect(autoSaveAction, &QAction::toggled, this, [this](bool checked) {
+        m_autoSave = checked;
+        QSettings().setValue(QStringLiteral("markdown/autoSave"), checked);
+        if (checked && m_dirty && !m_path.isEmpty())
+            m_autoSaveTimer->start();
+        else if (!checked)
+            m_autoSaveTimer->stop();
+    });
+
+    m_recentMenu = menu->addMenu(QStringLiteral("最近文件"));
+    updateRecentMenu();
+
+    menu->addSeparator();
+    QMenu *readingMenu = menu->addMenu(QStringLiteral("阅读设置"));
+    QAction *lightAction = readingMenu->addAction(QStringLiteral("浅色预览"));
+    lightAction->setCheckable(true);
+    lightAction->setChecked(m_lightPreview);
+    connect(lightAction, &QAction::toggled, this, [this](bool checked) {
+        m_lightPreview = checked;
+        QSettings().setValue(QStringLiteral("markdown/lightPreview"), checked);
+        applyPreviewSettings();
+    });
+
+    readingMenu->addSeparator();
+    QMenu *fontMenu = readingMenu->addMenu(QStringLiteral("预览字号"));
+    auto *fontGroup = new QActionGroup(this);
+    const int fontSizes[] = {12, 14, 16, 18, 20};
+    for (int size : fontSizes) {
+        QAction *action = fontMenu->addAction(QStringLiteral("%1 px").arg(size));
+        action->setCheckable(true);
+        action->setChecked(size == m_previewFontSize);
+        fontGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, size] {
+            m_previewFontSize = size;
+            QSettings().setValue(QStringLiteral("markdown/previewFontSize"), size);
+            applyPreviewSettings();
+        });
+    }
+
+    QMenu *widthMenu = readingMenu->addMenu(QStringLiteral("阅读宽度"));
+    auto *widthGroup = new QActionGroup(this);
+    const struct {
+        const char *label;
+        int width;
+    } widths[] = {
+        {"窄 (760)", 760},
+        {"标准 (860)", 860},
+        {"宽 (940)", 940},
+        {"超宽 (1100)", 1100},
+        {"全宽", 0}
+    };
+    for (const auto &entry : widths) {
+        QAction *action = widthMenu->addAction(QString::fromUtf8(entry.label));
+        action->setCheckable(true);
+        action->setChecked(entry.width == m_previewWidth);
+        widthGroup->addAction(action);
+        connect(action, &QAction::triggered, this, [this, width = entry.width] {
+            m_previewWidth = width;
+            QSettings().setValue(QStringLiteral("markdown/previewWidth"), width);
+            applyPreviewSettings();
+        });
+    }
     connect(moreButton, &SvgButton::clicked, this, [this, moreButton, menu] {
         const int x = qMax(0, moreButton->width() - menu->sizeHint().width());
         menu->popup(moreButton->mapToGlobal(QPoint(x, moreButton->height() + 4)));
@@ -537,6 +622,9 @@ MarkdownTool::MarkdownTool(QWidget *parent)
         schedulePreview();
         if (m_findBar && m_findBar->isVisible() && m_findHighlightTimer)
             m_findHighlightTimer->start();
+        if (m_autoSave && !m_path.isEmpty())
+            m_autoSaveTimer->start();
+        m_recoveryTimer->start();
     });
 
     setDirty(false);
@@ -553,6 +641,7 @@ MarkdownTool::MarkdownTool(QWidget *parent)
         QTimer::singleShot(0, this,
                            [this, initialPath] { openFile(initialPath); });
     }
+    QTimer::singleShot(300, this, &MarkdownTool::checkRecovery);
 }
 
 void MarkdownTool::ensurePageHooks()
@@ -604,6 +693,7 @@ void MarkdownTool::ensurePreviewHost()
         if (loading)
             return;
         m_previewReady = true;
+        applyPreviewSettings();
         updatePreviewBase();
         if (!m_editor->toPlainText().isEmpty())
             renderPreview();
@@ -986,10 +1076,13 @@ bool MarkdownTool::ensurePreviewAssets(QString *htmlPath)
     QString html = QStringLiteral(
         "<!doctype html><html><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-    for (const QString &name : styles)
-        html += QStringLiteral("<link rel=\"stylesheet\" href=\"%1\">").arg(name);
+    html += QStringLiteral(
+        "<link id=\"hljs-dark\" rel=\"stylesheet\" href=\"github-dark.min.css\">"
+        "<link rel=\"stylesheet\" href=\"preview.css\">");
     for (const QString &name : printStyles)
         html += QStringLiteral("<link rel=\"stylesheet\" href=\"%1\" media=\"print\">").arg(name);
+    html += QStringLiteral(
+        "<link id=\"hljs-light\" rel=\"stylesheet\" href=\"github-light.min.css\" disabled>");
     html += QStringLiteral("</head><body><div id=\"content\"></div>");
     for (const QString &name : scripts)
         html += QStringLiteral("<script src=\"%1\"></script>").arg(name);
@@ -1027,6 +1120,20 @@ void MarkdownTool::updatePreviewBase()
     m_previewHost->executeScript(QStringLiteral("window.setPreviewBase(%1);").arg(literal));
 }
 
+void MarkdownTool::applyPreviewSettings()
+{
+    if (!m_previewHost || !m_previewReady)
+        return;
+
+    m_previewHost->executeScript(
+        QStringLiteral("window.setPreviewTheme(%1);")
+            .arg(m_lightPreview ? QStringLiteral("true") : QStringLiteral("false")));
+    m_previewHost->executeScript(
+        QStringLiteral("window.setPreviewFontSize(%1);").arg(m_previewFontSize));
+    m_previewHost->executeScript(
+        QStringLiteral("window.setPreviewWidth(%1);").arg(m_previewWidth));
+}
+
 void MarkdownTool::handlePreviewMessage(const QString &json)
 {
     const QJsonDocument document = QJsonDocument::fromJson(json.toUtf8());
@@ -1061,6 +1168,9 @@ void MarkdownTool::handlePreviewMessage(const QString &json)
         const QString path = m_pendingHtmlExportPath;
         m_pendingHtmlExportPath.clear();
         writeHtmlExport(path, message.value(QStringLiteral("html")).toString());
+    } else if (type == QStringLiteral("copy-code")) {
+        QApplication::clipboard()->setText(
+            message.value(QStringLiteral("text")).toString());
     }
 }
 
@@ -1222,6 +1332,179 @@ bool MarkdownTool::writeHtmlExport(const QString &path, const QString &html)
     return true;
 }
 
+void MarkdownTool::updateRecentMenu()
+{
+    if (!m_recentMenu)
+        return;
+
+    m_recentMenu->clear();
+    const QStringList files =
+        QSettings().value(QStringLiteral("markdown/recentFiles")).toStringList();
+    if (files.isEmpty()) {
+        QAction *empty = m_recentMenu->addAction(QStringLiteral("暂无最近文件"));
+        empty->setEnabled(false);
+        return;
+    }
+
+    for (const QString &file : files) {
+        const QFileInfo info(file);
+        const QString label = QStringLiteral("%1 — %2")
+                                  .arg(info.fileName(),
+                                       QDir::toNativeSeparators(info.absolutePath()));
+        QAction *action = m_recentMenu->addAction(label);
+        action->setToolTip(QDir::toNativeSeparators(file));
+        connect(action, &QAction::triggered, this, [this, file] {
+            if (!QFileInfo::exists(file)) {
+                QMessageBox::warning(this, QStringLiteral("Markdown"),
+                                     QStringLiteral("文件不存在：%1").arg(file));
+                return;
+            }
+            openFile(file);
+        });
+    }
+
+    m_recentMenu->addSeparator();
+    QAction *clear = m_recentMenu->addAction(QStringLiteral("清除最近文件"));
+    connect(clear, &QAction::triggered, this, [this] {
+        QSettings().setValue(QStringLiteral("markdown/recentFiles"), QStringList());
+        updateRecentMenu();
+    });
+}
+
+void MarkdownTool::addRecentFile(const QString &path)
+{
+    if (path.isEmpty())
+        return;
+
+    QSettings settings;
+    QStringList files = settings.value(QStringLiteral("markdown/recentFiles")).toStringList();
+    files.removeAll(path);
+    files.prepend(path);
+    while (files.size() > 10)
+        files.removeLast();
+    settings.setValue(QStringLiteral("markdown/recentFiles"), files);
+    updateRecentMenu();
+}
+
+void MarkdownTool::saveSilently()
+{
+    if (!m_autoSave || m_path.isEmpty() || !m_dirty)
+        return;
+
+    QSaveFile file(m_path);
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    const QByteArray data = m_editor->toPlainText().toUtf8();
+    if (file.write(data) != data.size() || !file.commit())
+        return;
+
+    m_editor->document()->setModified(false);
+    setDirty(false);
+    deleteRecovery();
+}
+
+QString MarkdownTool::recoveryFilePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/markdown-recovery.json");
+}
+
+void MarkdownTool::deleteRecovery()
+{
+    QFile::remove(recoveryFilePath());
+}
+
+void MarkdownTool::writeRecovery()
+{
+    if (m_loading)
+        return;
+    if (!m_dirty || m_editor->toPlainText().isEmpty()) {
+        deleteRecovery();
+        return;
+    }
+
+    QJsonObject object;
+    object.insert(QStringLiteral("path"), m_path);
+    object.insert(QStringLiteral("text"), m_editor->toPlainText());
+    object.insert(QStringLiteral("timestamp"),
+                  QDateTime::currentDateTime().toString(Qt::ISODate));
+
+    const QString path = recoveryFilePath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    const QByteArray data = QJsonDocument(object).toJson(QJsonDocument::Compact);
+    if (file.write(data) == data.size())
+        file.commit();
+}
+
+void MarkdownTool::checkRecovery()
+{
+    if (g_recoveryChecked)
+        return;
+    g_recoveryChecked = true;
+
+    QFile file(recoveryFilePath());
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+    if (!document.isObject()) {
+        deleteRecovery();
+        return;
+    }
+
+    const QJsonObject object = document.object();
+    const QString text = object.value(QStringLiteral("text")).toString();
+    if (text.isEmpty()) {
+        deleteRecovery();
+        return;
+    }
+
+    const QString savedPath = object.value(QStringLiteral("path")).toString();
+    const QString name = savedPath.isEmpty()
+        ? QStringLiteral("未命名.md")
+        : QFileInfo(savedPath).fileName();
+    const QDateTime when = QDateTime::fromString(
+        object.value(QStringLiteral("timestamp")).toString(), Qt::ISODate);
+    const QString whenText = when.isValid()
+        ? when.toString(QStringLiteral("yyyy-MM-dd HH:mm"))
+        : QStringLiteral("未知时间");
+
+    QMessageBox box(
+        QMessageBox::Question, QStringLiteral("Markdown"),
+        QStringLiteral("发现未保存的 Markdown 草稿：\n%1\n时间：%2\n\n是否恢复？")
+            .arg(name, whenText),
+        QMessageBox::NoButton, this);
+    auto *restore = box.addButton(QStringLiteral("恢复"), QMessageBox::AcceptRole);
+    auto *discard = box.addButton(QStringLiteral("丢弃"), QMessageBox::DestructiveRole);
+    if (auto *button = qobject_cast<QPushButton *>(restore))
+        box.setDefaultButton(button);
+    box.setEscapeButton(discard);
+    box.exec();
+
+    if (box.clickedButton() == restore) {
+        m_path = !savedPath.isEmpty() && QFileInfo::exists(savedPath)
+            ? QFileInfo(savedPath).absoluteFilePath()
+            : QString();
+        m_loading = true;
+        m_editor->setPlainText(text);
+        m_loading = false;
+        m_editor->document()->setModified(true);
+        m_editor->moveCursor(QTextCursor::Start);
+        setDirty(true);
+        ensurePageHooks();
+        updateTitle();
+        updateFooter();
+        schedulePreview();
+        if (!m_path.isEmpty())
+            addRecentFile(m_path);
+        m_recoveryTimer->start();
+    }
+    deleteRecovery();
+}
+
 void MarkdownTool::updateTitle()
 {
     QString name = displayName();
@@ -1257,6 +1540,7 @@ void MarkdownTool::newFile()
         return;
 
     m_path.clear();
+    deleteRecovery();
     updatePreviewBase();
     m_loading = true;
     m_editor->clear();
@@ -1315,6 +1599,7 @@ void MarkdownTool::openFile(const QString &path)
 
     m_path = info.absoluteFilePath();
     QSettings().setValue(QStringLiteral("markdown/lastDir"), info.absolutePath());
+    addRecentFile(m_path);
     updatePreviewBase();
 
     m_loading = true;
@@ -1351,6 +1636,7 @@ bool MarkdownTool::save()
 
     m_editor->document()->setModified(false);
     setDirty(false);
+    deleteRecovery();
     return true;
 }
 
@@ -1374,6 +1660,7 @@ bool MarkdownTool::saveAs()
         return false;
     }
 
+    addRecentFile(m_path);
     updatePreviewBase();
     updateTitle();
     schedulePreview();
@@ -1392,8 +1679,10 @@ bool MarkdownTool::maybeSave()
         QMessageBox::Save);
     if (result == QMessageBox::Cancel)
         return false;
-    if (result == QMessageBox::Discard)
+    if (result == QMessageBox::Discard) {
+        deleteRecovery();
         return true;
+    }
     return save();
 }
 
