@@ -48,6 +48,7 @@ private:
     void minimizeToTray();
     void restoreFromTray();
     void showClipboardTab();
+    void showTerminalTab();
     bool applyHotkeys(const QKeySequence &showMain, const QKeySequence &clipboardPopup);
 
     bool event(QEvent *event) override;

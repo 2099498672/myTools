@@ -23,7 +23,9 @@
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QStackedWidget>
+#include <QTextCharFormat>
 #include <QTextCodec>
+#include <QTextCursor>
 #include <QTextDecoder>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -393,21 +395,52 @@ void SerialTool::appendIncoming(const QByteArray &data)
             text.chop(1);
     }
 
-    QString prefix;
-    if (m_timestamp->isChecked())
-        prefix = QStringLiteral("[%1] ").arg(QDateTime::currentDateTime().toString(
-            QStringLiteral("HH:mm:ss.zzz")));
-
-    appendLine(prefix + QStringLiteral("← ") + text);
+    appendLogLine(LogDirection::Rx, text);
 }
 
-void SerialTool::appendLine(const QString &text)
+void SerialTool::appendLogLine(LogDirection direction, const QString &text)
 {
     QScrollBar *scroll = m_log->verticalScrollBar();
-    const bool atBottom = scroll->value() >= scroll->maximum() - 4;
-    m_log->appendPlainText(text);
+    const int oldValue = scroll->value();
+    const bool atBottom = oldValue >= scroll->maximum() - 4;
+
+    QTextCursor cursor(m_log->document());
+    cursor.movePosition(QTextCursor::End);
+    if (!m_log->document()->isEmpty())
+        cursor.insertBlock();
+
+    if (direction == LogDirection::Info) {
+        QTextCharFormat infoFormat;
+        infoFormat.setForeground(QColor(QStringLiteral("#6f7975")));
+        cursor.insertText(text, infoFormat);
+    } else {
+        QTextCharFormat timeFormat;
+        timeFormat.setForeground(QColor(QStringLiteral("#5c6561")));
+        QTextCharFormat arrowFormat;
+        QTextCharFormat dataFormat;
+
+        if (m_timestamp->isChecked()) {
+            cursor.insertText(
+                QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")),
+                timeFormat);
+        }
+
+        if (direction == LogDirection::Tx) {
+            arrowFormat.setForeground(QColor(QStringLiteral("#7fb2f0")));
+            dataFormat.setForeground(QColor(QStringLiteral("#a8b3ae")));
+            cursor.insertText(QStringLiteral("→ "), arrowFormat);
+        } else {
+            arrowFormat.setForeground(QColor(QStringLiteral("#7bd3ac")));
+            dataFormat.setForeground(QColor(QStringLiteral("#d6dfdb")));
+            cursor.insertText(QStringLiteral("← "), arrowFormat);
+        }
+        cursor.insertText(text, dataFormat);
+    }
+
     if (atBottom)
         scroll->setValue(scroll->maximum());
+    else
+        scroll->setValue(oldValue);
 }
 
 void SerialTool::sendData()
@@ -435,7 +468,7 @@ void SerialTool::sendData()
     }
 
     m_txBytes += written;
-    appendLine(QStringLiteral("→ ") + text);
+    appendLogLine(LogDirection::Tx, text);
     updateStatus();
 }
 
@@ -475,7 +508,7 @@ void SerialTool::resetDevice()
         m_port->setDataTerminalReady(true);
         m_port->setRequestToSend(true);
     });
-    appendLine(QStringLiteral("— DTR/RTS 复位脉冲 —"));
+    appendLogLine(LogDirection::Info, QStringLiteral("— DTR/RTS 复位脉冲 —"));
 }
 
 void SerialTool::togglePause()
@@ -487,9 +520,10 @@ void SerialTool::togglePause()
             appendIncoming(m_pending);
             m_pending.clear();
         }
-        appendLine(QStringLiteral("— 已恢复接收 —"));
+        appendLogLine(LogDirection::Info, QStringLiteral("— 已恢复接收 —"));
     } else {
-        appendLine(QStringLiteral("— 已暂停显示，后台继续接收 —"));
+        appendLogLine(LogDirection::Info,
+                      QStringLiteral("— 已暂停显示，后台继续接收 —"));
     }
 }
 

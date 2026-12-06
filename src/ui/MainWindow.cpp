@@ -278,6 +278,10 @@ MainWindow::MainWindow(QWidget *parent)
     }
     m_titleBar->setCloseActionHint(closeToSystemTray());
 
+    auto *terminalShortcut = new QShortcut(
+        QKeySequence(QKeyCombination(Qt::ControlModifier, Qt::Key_QuoteLeft)), this);
+    connect(terminalShortcut, &QShortcut::activated, this, &MainWindow::showTerminalTab);
+
     auto *paletteShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
     connect(paletteShortcut, &QShortcut::activated, this, [this] {
         if (m_workspace && m_workspace->isHomeActive()) {
@@ -473,6 +477,35 @@ void MainWindow::restoreFromTray()
         show();
     raise();
     activateWindow();
+}
+
+void MainWindow::showTerminalTab()
+{
+    const QString toolId = QStringLiteral("terminal");
+
+    if (m_workspace->activateTool(toolId)) {
+        if (Pane *pane = m_workspace->activePane())
+            pane->focusCurrentView();
+        return;
+    }
+
+    if (DetachedWindow *detached = findDetachedToolWindow(toolId)) {
+        if (detached->isMinimized())
+            detached->showNormal();
+        else
+            detached->show();
+        detached->raise();
+        detached->activateWindow();
+        if (detached->activateTool(toolId))
+            detached->focusCurrentView();
+        QTimer::singleShot(150, detached, [detached, toolId] {
+            if (detached->activateTool(toolId))
+                detached->focusCurrentView();
+        });
+        return;
+    }
+
+    openTool(toolId);
 }
 
 void MainWindow::showClipboardTab()

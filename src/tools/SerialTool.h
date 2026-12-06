@@ -25,6 +25,12 @@ public:
     ~SerialTool() override;
 
 private:
+    enum class LogDirection {
+        Rx,
+        Tx,
+        Info,
+    };
+
     void refreshPorts();
     void toggleConnection();
     void closePort();
@@ -37,7 +43,7 @@ private:
     void updateStatus();
     void appendIncoming(const QByteArray &data);
     void togglePause();
-    void appendLine(const QString &text);
+    void appendLogLine(LogDirection direction, const QString &text);
     void resetDecoders();
     void setTerminalMode(bool terminal);
 

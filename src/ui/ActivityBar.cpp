@@ -29,7 +29,7 @@ ActivityBar::ActivityBar(QWidget *parent)
                   QStringLiteral("全部工具"), true, false, {}});
     m_top.append({QString(), QString(), QString(), false, true, {}});
     m_top.append({QStringLiteral("terminal"), QStringLiteral("terminal"),
-                  QStringLiteral("终端"), true, false, {}});
+                  QStringLiteral("终端 (Ctrl+`)"), true, false, {}});
     m_top.append({QStringLiteral("ssh"), QStringLiteral("monitor"),
                   QStringLiteral("SSH 会话"), true, false, {}});
     m_top.append({QStringLiteral("serial"), QStringLiteral("usb"),
