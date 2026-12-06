@@ -2,6 +2,7 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/ActivityBar.h"
+#include "ui/DetachedWindow.h"
 #include "ui/HomePage.h"
 #include "ui/IconFactory.h"
 #include "ui/SettingsPage.h"
@@ -126,6 +127,22 @@ bool toNativeHotkey(const QKeySequence &sequence, UINT &modifiers, UINT &virtual
     return virtualKey != 0;
 }
 #endif
+
+DetachedWindow *findDetachedToolWindow(const QString &toolId)
+{
+    if (auto *active = qobject_cast<DetachedWindow *>(QApplication::activeWindow())) {
+        if (active->hasTool(toolId))
+            return active;
+    }
+
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    for (QWidget *widget : windows) {
+        auto *window = qobject_cast<DetachedWindow *>(widget);
+        if (window && window->hasTool(toolId))
+            return window;
+    }
+    return nullptr;
+}
 
 class RootWidget : public QWidget {
 public:
@@ -460,13 +477,45 @@ void MainWindow::restoreFromTray()
 
 void MainWindow::showClipboardTab()
 {
-    restoreFromTray();
-    if (!m_workspace->activateTool(QStringLiteral("clipboard"))) {
-        openTool(QStringLiteral("clipboard"));
+    const QString toolId = QStringLiteral("clipboard");
+
+    // Main workspace first.
+    if (m_workspace->activateTool(toolId)) {
+        restoreFromTray();
+        if (Pane *pane = m_workspace->activePane())
+            pane->focusCurrentView();
+        QTimer::singleShot(0, this, [this, toolId] {
+            if (!m_workspace->activateTool(toolId))
+                return;
+            if (Pane *pane = m_workspace->activePane())
+                pane->focusCurrentView();
+        });
         return;
     }
-    if (Pane *pane = m_workspace->activePane())
-        pane->focusCurrentView();
+
+    // Otherwise focus the existing detached clipboard instead of creating a
+    // duplicate view in the main window.
+    if (DetachedWindow *detached = findDetachedToolWindow(toolId)) {
+        if (detached->isMinimized())
+            detached->showNormal();
+        else
+            detached->show();
+        detached->raise();
+        detached->activateWindow();
+        if (detached->activateTool(toolId))
+            detached->focusCurrentView();
+        // Window activation on Windows can finish after activateWindow()
+        // returns; focus again once the activation has settled.
+        QTimer::singleShot(150, detached, [detached, toolId] {
+            if (detached->activateTool(toolId))
+                detached->focusCurrentView();
+        });
+        return;
+    }
+
+    // Nothing open yet: create the tab in the main window.
+    restoreFromTray();
+    openTool(toolId);
 }
 
 bool MainWindow::applyHotkeys(const QKeySequence &showMain,

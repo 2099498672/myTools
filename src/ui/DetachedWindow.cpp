@@ -74,6 +74,32 @@ void DetachedWindow::showTabs(QVector<Pane::Tab> tabs, int activeIndex,
     activateWindow();
 }
 
+bool DetachedWindow::hasTool(const QString &toolId) const
+{
+    if (!m_workspace)
+        return false;
+
+    const QList<Pane *> panes = m_workspace->findChildren<Pane *>();
+    for (Pane *pane : panes) {
+        if (pane && pane->hasTool(toolId))
+            return true;
+    }
+    return false;
+}
+
+bool DetachedWindow::activateTool(const QString &toolId)
+{
+    return m_workspace && m_workspace->activateTool(toolId);
+}
+
+void DetachedWindow::focusCurrentView()
+{
+    if (!m_workspace)
+        return;
+    if (Pane *pane = m_workspace->activePane())
+        pane->focusCurrentView();
+}
+
 void DetachedWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
