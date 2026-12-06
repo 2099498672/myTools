@@ -13,7 +13,6 @@ public:
 
 protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
-    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void polishPopup();

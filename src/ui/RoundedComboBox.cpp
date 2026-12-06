@@ -19,8 +19,6 @@ RoundedComboBox::RoundedComboBox(QWidget *parent)
     // opt back into text input with setEditableInput(true).
     setEditable(true);
     setEditableInput(false);
-    if (QLineEdit *edit = lineEdit())
-        edit->installEventFilter(this);
 
     connect(this, &QComboBox::currentTextChanged, this, [this](const QString &) {
         QLineEdit *edit = lineEdit();
@@ -42,7 +40,7 @@ void RoundedComboBox::setEditableInput(bool editable)
     m_editableInput = editable;
     edit->setReadOnly(!editable);
     edit->setFocusPolicy(editable ? Qt::StrongFocus : Qt::NoFocus);
-    edit->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    edit->setAttribute(Qt::WA_TransparentForMouseEvents, !editable);
     if (!editable) {
         edit->setCursorPosition(0);
         edit->deselect();
@@ -62,23 +60,13 @@ void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
     QComboBox::mouseReleaseEvent(event);
 }
 
-bool RoundedComboBox::eventFilter(QObject *watched, QEvent *event)
-{
-    if (watched == lineEdit() && event->type() == QEvent::MouseButtonRelease
-        && !m_editableInput) {
-        auto *mouseEvent = static_cast<QMouseEvent *>(event);
-        if (mouseEvent->button() == Qt::LeftButton) {
-            showPopup();
-            return true;
-        }
-    }
-    return QComboBox::eventFilter(watched, event);
-}
-
 void RoundedComboBox::showPopup()
 {
     QComboBox::showPopup();
-    QTimer::singleShot(0, this, &RoundedComboBox::polishPopup);
+    // Apply geometry, mask and palette before the popup gets a chance to paint
+    // at its native position. Deferring this to the event loop caused a visible
+    // expand/retract/expand flicker.
+    polishPopup();
 }
 
 void RoundedComboBox::polishPopup()
@@ -101,6 +89,8 @@ void RoundedComboBox::polishPopup()
         " border: 1px solid rgba(255, 255, 255, 0.10);"
         "}"));
     itemView->setFrameShape(QFrame::NoFrame);
+    itemView->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    itemView->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     itemView->setStyleSheet(QStringLiteral(
         "QAbstractItemView { background-color: #171c1f; border: none; }"));
     itemView->viewport()->setStyleSheet(

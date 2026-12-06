@@ -106,6 +106,7 @@ SerialTool::SerialTool(QWidget *parent)
         m_baudCombo->addItem(baud);
     }
     m_baudCombo->setCurrentText(QStringLiteral("115200"));
+    m_baudCombo->setMaxVisibleItems(m_baudCombo->count());
     connect(m_baudCombo, QOverload<int>::of(&QComboBox::activated), this,
             [this](int) {
                 if (QLineEdit *edit = m_baudCombo->lineEdit()) {
