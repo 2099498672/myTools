@@ -444,6 +444,19 @@
         base.href = baseUrl;
     };
 
+    window.prepareHtmlExport = function () {
+        if (!window.chrome || !window.chrome.webview)
+            return;
+        const clone = document.body.cloneNode(true);
+        clone.querySelectorAll('script').forEach(function (script) {
+            script.remove();
+        });
+        window.chrome.webview.postMessage({
+            type: 'html-export',
+            html: clone.innerHTML
+        });
+    };
+
     let suppressScrollPost = false;
     let scrollPostPending = false;
 

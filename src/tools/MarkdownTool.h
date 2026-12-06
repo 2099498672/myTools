@@ -61,6 +61,10 @@ private:
     void updateFindHighlights();
     void clearFindHighlights();
     void onEditorScroll();
+    void exportHtml();
+    void exportPdf();
+    void printPreview();
+    bool writeHtmlExport(const QString &path, const QString &html);
     QString initialDirectory() const;
     QString displayName() const;
 
@@ -81,6 +85,7 @@ private:
     QTimer *m_findHighlightTimer = nullptr;
     bool m_syncScroll = true;
     bool m_scrollSyncGuard = false;
+    QString m_pendingHtmlExportPath;
     int m_coverHoldMs = 0;
     QList<int> m_editSizes;
     QString m_path;

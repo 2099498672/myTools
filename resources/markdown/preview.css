@@ -411,3 +411,84 @@ summary {
     background: rgba(239, 123, 123, 0.08);
     color: #ffb1b1;
 }
+
+@media print {
+    html,
+    body {
+        background: #fff !important;
+        color: #222 !important;
+    }
+
+    #content {
+        max-width: none;
+        padding: 0;
+    }
+
+    a {
+        color: #0b57d0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    dt,
+    summary {
+        color: #111 !important;
+    }
+
+    code {
+        background: #f2f4f7 !important;
+        color: #9a3412 !important;
+    }
+
+    pre,
+    .code-block {
+        background: #f6f8fa !important;
+        border-color: #d0d7de !important;
+    }
+
+    pre code {
+        color: #24292f !important;
+    }
+
+    blockquote {
+        color: #57606a !important;
+        background: #f6f8fa !important;
+        border-left-color: #d0d7de !important;
+    }
+
+    table th {
+        background: #f6f8fa !important;
+        color: #24292f !important;
+    }
+
+    tr:nth-child(even) td {
+        background: #fafbfc !important;
+    }
+
+    .md-toc {
+        border-color: #d0d7de !important;
+        background: #fafbfc !important;
+    }
+
+    .md-toc-title,
+    .md-alert-title {
+        color: #111 !important;
+    }
+
+    .md-alert {
+        background: #f6f8fa !important;
+        border-left-color: #8c959f !important;
+    }
+
+    .mermaid svg {
+        background: #fff !important;
+    }
+
+    mjx-container {
+        color: #000 !important;
+    }
+}

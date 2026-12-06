@@ -812,5 +812,16 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - “更多”菜单提供“同步滚动”开关，状态保存到 `QSettings` 的 `markdown/syncScroll`
 - 滚动同步基于比例而非源码行映射，复杂排版下是近似同步
 
+---
+
+## 2026-12-06 · Markdown 导出 HTML/PDF 与打印
+
+- “更多”菜单增加导出 HTML、导出 PDF、打印；快捷键为 `Ctrl+Shift+E`、`Ctrl+Shift+D`、`Ctrl+P`
+- 导出 HTML 通过预览页回传 `document.body.innerHTML`，移除脚本后与内置暗色 CSS 一起写成独立 HTML；同时写入 `<base>` 指向 Markdown 目录，本地相对图片可继续加载
+- 导出 HTML 会保留 MathJax 的全局 SVG 缓存、Mermaid SVG、代码高亮和目录，不再依赖预览运行时
+- 导出 PDF 使用 WebView2 `PrintToPdf`，打印使用 `ShowPrintUI(SYSTEM)`；失败时通过消息框提示
+- 预览页增加 `github-light.min.css`（仅 `media=print`）和 `@media print` 白底样式，PDF/打印不会输出暗色页面
+- HTML 导出目前不是完全自包含：本地图片仍引用原文件路径，换机器打开需要一起复制资源
+
 
 

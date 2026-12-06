@@ -25,6 +25,9 @@ public:
     void goBack();
     void goForward();
     void reload();
+    void printToPdf(const QString &path);
+    bool showPrintUi(QString *error);
+    void reportPdfExport(bool success, const QString &path, const QString &error);
     void findText(const QString &text, bool forward);
     void zoomIn();
     void zoomOut();
@@ -57,6 +60,7 @@ signals:
     void errorOccurred(const QString &message);
     void newWindowRequested(const QUrl &url);
     void webMessageReceived(const QString &json);
+    void pdfExportFinished(bool success, const QString &path, const QString &error);
     void findRequested();
     void bookmarkRequested();
     void downloadStarted(int id, const QString &fileName, qint64 totalBytes);

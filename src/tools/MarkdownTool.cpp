@@ -339,6 +339,14 @@ bool writeResourceFile(const QString &resourcePath, const QString &targetPath)
     return target.commit();
 }
 
+QString readBundledText(const QString &name)
+{
+    QFile file(QStringLiteral(":/markdown/") + name);
+    if (!file.open(QIODevice::ReadOnly))
+        return QString();
+    return QString::fromUtf8(file.readAll());
+}
+
 QString markdownFromMime(const QMimeData *mime)
 {
     if (!mime || !mime->hasUrls())
@@ -477,6 +485,17 @@ MarkdownTool::MarkdownTool(QWidget *parent)
         if (!checked)
             m_scrollSyncGuard = false;
     });
+
+    QAction *findAction = menu->addAction(QStringLiteral("查找/替换…"));
+    connect(findAction, &QAction::triggered, this, [this] { showFindBar(true); });
+
+    menu->addSeparator();
+    QAction *exportHtmlAction = menu->addAction(QStringLiteral("导出 HTML…"));
+    QAction *exportPdfAction = menu->addAction(QStringLiteral("导出 PDF…"));
+    QAction *printAction = menu->addAction(QStringLiteral("打印…"));
+    connect(exportHtmlAction, &QAction::triggered, this, &MarkdownTool::exportHtml);
+    connect(exportPdfAction, &QAction::triggered, this, &MarkdownTool::exportPdf);
+    connect(printAction, &QAction::triggered, this, &MarkdownTool::printPreview);
     connect(moreButton, &SvgButton::clicked, this, [this, moreButton, menu] {
         const int x = qMax(0, moreButton->width() - menu->sizeHint().width());
         menu->popup(moreButton->mapToGlobal(QPoint(x, moreButton->height() + 4)));
@@ -498,6 +517,9 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     addShortcut(QKeySequence::Replace, [this] { showFindBar(true); });
     addShortcut(QKeySequence(QStringLiteral("F3")), [this] { findNext(false); });
     addShortcut(QKeySequence(QStringLiteral("Shift+F3")), [this] { findNext(true); });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+E")), [this] { exportHtml(); });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+D")), [this] { exportPdf(); });
+    addShortcut(QKeySequence::Print, [this] { printPreview(); });
 
     auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escapeShortcut->setContext(Qt::WidgetWithChildrenShortcut);
@@ -598,6 +620,19 @@ void MarkdownTool::ensurePreviewHost()
             [](const QUrl &url) { QDesktopServices::openUrl(url); });
     connect(m_previewHost, &WebView2Host::webMessageReceived, this,
             &MarkdownTool::handlePreviewMessage);
+    connect(m_previewHost, &WebView2Host::pdfExportFinished, this,
+            [this](bool success, const QString &path, const QString &error) {
+                if (success) {
+                    QMessageBox::information(
+                        this, QStringLiteral("导出 PDF"),
+                        QStringLiteral("已导出到：\n%1")
+                            .arg(QDir::toNativeSeparators(path)));
+                } else {
+                    QMessageBox::warning(this, QStringLiteral("导出 PDF"),
+                                         error.isEmpty() ? QStringLiteral("导出失败")
+                                                         : error);
+                }
+            });
 
     m_previewHost->initialize(QUrl::fromLocalFile(htmlPath));
 }
@@ -881,6 +916,9 @@ bool MarkdownTool::ensurePreviewAssets(QString *htmlPath)
         QStringLiteral("github-dark.min.css"),
         QStringLiteral("preview.css")
     };
+    const QStringList printStyles = {
+        QStringLiteral("github-light.min.css")
+    };
     const QStringList scripts = {
         QStringLiteral("markdown-it.min.js"),
         QStringLiteral("markdown-it-task-lists.min.js"),
@@ -900,7 +938,7 @@ bool MarkdownTool::ensurePreviewAssets(QString *htmlPath)
         QStringLiteral("mermaid.min.js"),
         QStringLiteral("preview.js")
     };
-    const QStringList assets = styles + scripts;
+    const QStringList assets = styles + printStyles + scripts;
 
     const QString directory = previewAssetsDirectory();
     if (!QDir().mkpath(directory))
@@ -950,6 +988,8 @@ bool MarkdownTool::ensurePreviewAssets(QString *htmlPath)
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
     for (const QString &name : styles)
         html += QStringLiteral("<link rel=\"stylesheet\" href=\"%1\">").arg(name);
+    for (const QString &name : printStyles)
+        html += QStringLiteral("<link rel=\"stylesheet\" href=\"%1\" media=\"print\">").arg(name);
     html += QStringLiteral("</head><body><div id=\"content\"></div>");
     for (const QString &name : scripts)
         html += QStringLiteral("<script src=\"%1\"></script>").arg(name);
@@ -1015,6 +1055,12 @@ void MarkdownTool::handlePreviewMessage(const QString &json)
         m_scrollSyncGuard = true;
         bar->setValue(bar->minimum() + qRound(ratio * range));
         QTimer::singleShot(40, this, [this] { m_scrollSyncGuard = false; });
+    } else if (type == QStringLiteral("html-export")) {
+        if (m_pendingHtmlExportPath.isEmpty())
+            return;
+        const QString path = m_pendingHtmlExportPath;
+        m_pendingHtmlExportPath.clear();
+        writeHtmlExport(path, message.value(QStringLiteral("html")).toString());
     }
 }
 
@@ -1066,6 +1112,114 @@ void MarkdownTool::openPreviewLink(const QString &href)
         return;
     }
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+void MarkdownTool::exportHtml()
+{
+    if (!m_previewHost || !m_previewReady
+        || m_editor->toPlainText().trimmed().isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("导出 HTML"),
+                                 QStringLiteral("预览尚未就绪或没有可导出的内容。"));
+        return;
+    }
+
+    const QString directory = m_path.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+        : QFileInfo(m_path).absolutePath();
+    const QString name = m_path.isEmpty()
+        ? QStringLiteral("untitled.html")
+        : QFileInfo(m_path).completeBaseName() + QStringLiteral(".html");
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("导出 HTML"), QDir(directory).filePath(name),
+        QStringLiteral("HTML 文件 (*.html)"));
+    if (path.isEmpty())
+        return;
+    if (QFileInfo(path).suffix().isEmpty())
+        path += QStringLiteral(".html");
+
+    m_pendingHtmlExportPath = path;
+    m_previewHost->executeScript(QStringLiteral("window.prepareHtmlExport();"));
+}
+
+void MarkdownTool::exportPdf()
+{
+    if (!m_previewHost || !m_previewReady
+        || m_editor->toPlainText().trimmed().isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("导出 PDF"),
+                                 QStringLiteral("预览尚未就绪或没有可导出的内容。"));
+        return;
+    }
+
+    const QString directory = m_path.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+        : QFileInfo(m_path).absolutePath();
+    const QString name = m_path.isEmpty()
+        ? QStringLiteral("untitled.pdf")
+        : QFileInfo(m_path).completeBaseName() + QStringLiteral(".pdf");
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("导出 PDF"), QDir(directory).filePath(name),
+        QStringLiteral("PDF 文件 (*.pdf)"));
+    if (path.isEmpty())
+        return;
+    if (QFileInfo(path).suffix().isEmpty())
+        path += QStringLiteral(".pdf");
+
+    m_previewHost->printToPdf(path);
+}
+
+void MarkdownTool::printPreview()
+{
+    if (!m_previewHost || !m_previewReady) {
+        QMessageBox::information(this, QStringLiteral("打印"),
+                                 QStringLiteral("预览尚未就绪。"));
+        return;
+    }
+
+    QString error;
+    if (!m_previewHost->showPrintUi(&error))
+        QMessageBox::warning(this, QStringLiteral("打印"), error);
+}
+
+bool MarkdownTool::writeHtmlExport(const QString &path, const QString &html)
+{
+    if (html.isEmpty())
+        return false;
+
+    const QString darkCss = readBundledText(QStringLiteral("github-dark.min.css"));
+    const QString previewCss = readBundledText(QStringLiteral("preview.css"));
+    const QString title = m_path.isEmpty() ? QStringLiteral("Markdown")
+                                           : QFileInfo(m_path).completeBaseName();
+
+    QString page = QStringLiteral(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>%1</title>")
+                       .arg(title.toHtmlEscaped());
+    if (!m_path.isEmpty()) {
+        QString directory = QFileInfo(m_path).absolutePath();
+        if (!directory.endsWith(QLatin1Char('/')))
+            directory += QLatin1Char('/');
+        page += QStringLiteral("<base href=\"%1\">")
+                    .arg(QUrl::fromLocalFile(directory).toString().toHtmlEscaped());
+    }
+    page += QStringLiteral("<style>%1\n%2</style></head><body>")
+                .arg(darkCss, previewCss);
+    page += html;
+    page += QStringLiteral("</body></html>");
+
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, QStringLiteral("导出 HTML"), file.errorString());
+        return false;
+    }
+    const QByteArray data = page.toUtf8();
+    if (file.write(data) != data.size() || !file.commit()) {
+        QMessageBox::warning(this, QStringLiteral("导出 HTML"), file.errorString());
+        return false;
+    }
+
+    QMessageBox::information(
+        this, QStringLiteral("导出 HTML"),
+        QStringLiteral("已导出到：\n%1").arg(QDir::toNativeSeparators(path)));
+    return true;
 }
 
 void MarkdownTool::updateTitle()

@@ -22,6 +22,7 @@
         <file>markdown/mermaid.min.js</file>
         <file>markdown/preview.js</file>
         <file>markdown/github-dark.min.css</file>
+        <file>markdown/github-light.min.css</file>
         <file>markdown/preview.css</file>
         <file>markdown/LICENSE-markdown-it.txt</file>
         <file>markdown/LICENSE-markdown-it-footnote.txt</file>

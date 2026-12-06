@@ -153,6 +153,33 @@ private:
     QPointer<WebView2Host> m_host;
 };
 
+class PrintToPdfHandler
+    : public ComBase<PrintToPdfHandler, ICoreWebView2PrintToPdfCompletedHandler> {
+public:
+    PrintToPdfHandler(WebView2Host *host, const QString &path)
+        : m_host(host)
+        , m_path(path)
+    {
+    }
+
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT result, BOOL success) override
+    {
+        if (m_host) {
+            const bool ok = SUCCEEDED(result) && success;
+            const QString error = ok
+                ? QString()
+                : QStringLiteral("PDF 导出失败（0x%1）")
+                      .arg(quint32(result), 8, 16, QLatin1Char('0'));
+            m_host->reportPdfExport(ok, m_path, error);
+        }
+        return S_OK;
+    }
+
+private:
+    QPointer<WebView2Host> m_host;
+    QString m_path;
+};
+
 class WebMessageReceivedHandler
     : public ComBase<WebMessageReceivedHandler,
                      ICoreWebView2WebMessageReceivedEventHandler> {
@@ -618,6 +645,88 @@ void WebView2Host::reload()
 {
     if (m_webview)
         m_webview->Reload();
+}
+
+void WebView2Host::printToPdf(const QString &path)
+{
+    if (!m_webview) {
+        emit pdfExportFinished(false, path, QStringLiteral("预览尚未就绪"));
+        return;
+    }
+
+    ICoreWebView2_7 *webview7 = nullptr;
+    if (FAILED(m_webview->QueryInterface(IID_ICoreWebView2_7,
+                                         reinterpret_cast<void **>(&webview7)))
+        || !webview7) {
+        emit pdfExportFinished(false, path, QStringLiteral("当前 WebView2 不支持 PDF 导出"));
+        return;
+    }
+
+    ICoreWebView2PrintSettings *settings = nullptr;
+    if (g_environment) {
+        ICoreWebView2Environment6 *environment6 = nullptr;
+        if (SUCCEEDED(g_environment->QueryInterface(
+                IID_ICoreWebView2Environment6,
+                reinterpret_cast<void **>(&environment6)))
+            && environment6) {
+            environment6->CreatePrintSettings(&settings);
+            environment6->Release();
+        }
+    }
+    if (settings) {
+        settings->put_Orientation(COREWEBVIEW2_PRINT_ORIENTATION_PORTRAIT);
+        settings->put_ShouldPrintBackgrounds(TRUE);
+        settings->put_ShouldPrintHeaderAndFooter(FALSE);
+        settings->put_MarginTop(0.4);
+        settings->put_MarginBottom(0.4);
+        settings->put_MarginLeft(0.4);
+        settings->put_MarginRight(0.4);
+    }
+
+    auto *handler = new PrintToPdfHandler(this, path);
+    const std::wstring file = path.toStdWString();
+    const HRESULT result = webview7->PrintToPdf(file.c_str(), settings, handler);
+    handler->Release();
+    if (settings)
+        settings->Release();
+    webview7->Release();
+
+    if (FAILED(result))
+        emit pdfExportFinished(false, path, QStringLiteral("无法开始 PDF 导出"));
+}
+
+bool WebView2Host::showPrintUi(QString *error)
+{
+    if (!m_webview) {
+        if (error)
+            *error = QStringLiteral("预览尚未就绪");
+        return false;
+    }
+
+    ICoreWebView2_16 *webview16 = nullptr;
+    if (FAILED(m_webview->QueryInterface(IID_ICoreWebView2_16,
+                                         reinterpret_cast<void **>(&webview16)))
+        || !webview16) {
+        if (error)
+            *error = QStringLiteral("当前 WebView2 不支持打印");
+        return false;
+    }
+
+    const HRESULT result =
+        webview16->ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_SYSTEM);
+    webview16->Release();
+    if (FAILED(result)) {
+        if (error)
+            *error = QStringLiteral("无法打开打印对话框");
+        return false;
+    }
+    return true;
+}
+
+void WebView2Host::reportPdfExport(bool success, const QString &path,
+                                   const QString &error)
+{
+    emit pdfExportFinished(success, path, error);
 }
 
 void WebView2Host::findText(const QString &text, bool forward)
