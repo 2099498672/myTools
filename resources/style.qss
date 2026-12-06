@@ -498,6 +498,12 @@ QLabel#PdfEmptyHint {
     font-size: 11px;
 }
 
+QWidget#MarkdownTool,
+QWidget#MarkdownPreviewPane,
+QSplitter#MarkdownSplit {
+    background: #10151c;
+}
+
 QPlainTextEdit#MarkdownEditor {
     background: #11161a;
     border: none;

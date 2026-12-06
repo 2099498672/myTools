@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QWidget>
 #include <QUrl>
 #include <QString>
@@ -21,6 +22,7 @@ public:
     void navigate(const QUrl &url);
     void setHtml(const QString &html);
     void executeScript(const QString &script);
+    void setBackgroundColor(const QColor &color);
     void goBack();
     void goForward();
     void reload();
@@ -79,4 +81,6 @@ private:
     int m_nextDownloadId = 1;
     QString m_source;
     QString m_title;
+    QColor m_backgroundColor;
+    bool m_hasBackgroundColor = false;
 };

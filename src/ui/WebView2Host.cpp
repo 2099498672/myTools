@@ -482,6 +482,21 @@ void WebView2Host::onControllerCreated(long result, ICoreWebView2Controller *con
     m_controller->AddRef();
     m_controller->put_IsVisible(TRUE);
 
+    if (m_hasBackgroundColor) {
+        ICoreWebView2Controller2 *controller2 = nullptr;
+        if (SUCCEEDED(m_controller->QueryInterface(
+                IID_ICoreWebView2Controller2, reinterpret_cast<void **>(&controller2)))
+            && controller2) {
+            COREWEBVIEW2_COLOR background{};
+            background.A = m_backgroundColor.alpha();
+            background.R = m_backgroundColor.red();
+            background.G = m_backgroundColor.green();
+            background.B = m_backgroundColor.blue();
+            controller2->put_DefaultBackgroundColor(background);
+            controller2->Release();
+        }
+    }
+
     if (FAILED(m_controller->get_CoreWebView2(&m_webview)) || !m_webview) {
         emit errorOccurred(QStringLiteral("无法获取 WebView2 页面"));
         return;
@@ -538,6 +553,12 @@ void WebView2Host::navigate(const QUrl &url)
 
     const std::wstring address = url.toString().toStdWString();
     m_webview->Navigate(address.c_str());
+}
+
+void WebView2Host::setBackgroundColor(const QColor &color)
+{
+    m_backgroundColor = color;
+    m_hasBackgroundColor = color.isValid();
 }
 
 void WebView2Host::setHtml(const QString &html)

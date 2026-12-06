@@ -73,6 +73,8 @@ QString escapeScript(const QString &js)
 MarkdownTool::MarkdownTool(QWidget *parent)
     : QWidget(parent)
 {
+    setObjectName(QStringLiteral("MarkdownTool"));
+    setAttribute(Qt::WA_StyledBackground, true);
     setAcceptDrops(true);
 
     auto *layout = new QVBoxLayout(this);
@@ -124,6 +126,8 @@ MarkdownTool::MarkdownTool(QWidget *parent)
                                  * 4);
 
     m_previewPane = new QWidget(this);
+    m_previewPane->setObjectName(QStringLiteral("MarkdownPreviewPane"));
+    m_previewPane->setAttribute(Qt::WA_StyledBackground, true);
     auto *previewLayout = new QVBoxLayout(m_previewPane);
     previewLayout->setContentsMargins(0, 0, 0, 0);
     previewLayout->setSpacing(0);
@@ -136,6 +140,7 @@ MarkdownTool::MarkdownTool(QWidget *parent)
 
     m_splitter = new QSplitter(Qt::Horizontal, this);
     m_splitter->setObjectName(QStringLiteral("MarkdownSplit"));
+    m_splitter->setAttribute(Qt::WA_StyledBackground, true);
     m_splitter->setChildrenCollapsible(false);
     m_splitter->setHandleWidth(6);
     m_splitter->addWidget(m_editor);
@@ -240,6 +245,7 @@ void MarkdownTool::ensurePreviewHost()
 
     m_previewHost = new WebView2Host(m_previewPane);
     m_previewHost->setInterceptShortcuts(false);
+    m_previewHost->setBackgroundColor(QColor(QStringLiteral("#10151c")));
     if (auto *layout = qobject_cast<QVBoxLayout *>(m_previewPane->layout()))
         layout->addWidget(m_previewHost, 1);
     m_previewPlaceholder->hide();
@@ -534,22 +540,34 @@ bool MarkdownTool::maybeSave()
 void MarkdownTool::setReadMode(bool read)
 {
     m_readMode = read;
-    m_editor->setVisible(!read);
     if (m_readButton) {
         m_readButton->setToolTip(read ? QStringLiteral("切换到编辑模式")
                                       : QStringLiteral("切换到阅读模式"));
     }
 
     if (read) {
+        // Expand the preview before hiding the editor. This gives the native
+        // WebView2 surface its final geometry before the splitter hole exists.
+        if (m_splitter->width() > 0)
+            m_splitter->setSizes({0, m_splitter->width()});
+        m_editor->hide();
         if (!m_editor->toPlainText().isEmpty()) {
             ensurePreviewHost();
             schedulePreview();
         }
-        if (m_previewHost)
+        m_previewPane->update();
+        if (m_previewHost) {
+            m_previewHost->raise();
+            m_previewHost->update();
             m_previewHost->setFocus(Qt::OtherFocusReason);
+        }
     } else {
         m_editor->show();
-        m_splitter->setSizes({640, 640});
+        const int total = qMax(1, m_splitter->width());
+        m_splitter->setSizes({total / 2, total - total / 2});
+        m_previewPane->update();
+        if (m_previewHost)
+            m_previewHost->update();
         m_editor->setFocus(Qt::OtherFocusReason);
     }
 }
