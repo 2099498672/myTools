@@ -3,11 +3,14 @@
 #include "core/SshSession.h"
 #include "core/ToolRegistry.h"
 #include "ui/RoundedComboBox.h"
+#include "ui/SvgButton.h"
 #include "ui/TerminalWidget.h"
 #include "ui/ToolScaffold.h"
 #include "ui/UiKit.h"
 
+#include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -15,17 +18,107 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <wincrypt.h>
+#endif
+
 namespace {
+
+#ifdef Q_OS_WIN
+QByteArray protectSshSecret(const QString &secret)
+{
+    if (secret.isEmpty())
+        return {};
+
+    QByteArray input = secret.toUtf8();
+    QByteArray entropy = QByteArrayLiteral("mTools/ssh/saved-credential/v1");
+
+    DATA_BLOB inputBlob;
+    inputBlob.pbData = reinterpret_cast<BYTE *>(input.data());
+    inputBlob.cbData = DWORD(input.size());
+
+    DATA_BLOB entropyBlob;
+    entropyBlob.pbData = reinterpret_cast<BYTE *>(entropy.data());
+    entropyBlob.cbData = DWORD(entropy.size());
+
+    DATA_BLOB outputBlob{};
+    if (!CryptProtectData(&inputBlob, L"mTools SSH credential", &entropyBlob,
+                          nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN,
+                          &outputBlob)) {
+        return {};
+    }
+
+    QByteArray result(reinterpret_cast<const char *>(outputBlob.pbData),
+                      int(outputBlob.cbData));
+    LocalFree(outputBlob.pbData);
+    return result;
+}
+
+QString unprotectSshSecret(const QByteArray &blob)
+{
+    if (blob.isEmpty())
+        return {};
+
+    QByteArray entropy = QByteArrayLiteral("mTools/ssh/saved-credential/v1");
+
+    DATA_BLOB inputBlob;
+    inputBlob.pbData = reinterpret_cast<BYTE *>(const_cast<char *>(blob.constData()));
+    inputBlob.cbData = DWORD(blob.size());
+
+    DATA_BLOB entropyBlob;
+    entropyBlob.pbData = reinterpret_cast<BYTE *>(entropy.data());
+    entropyBlob.cbData = DWORD(entropy.size());
+
+    DATA_BLOB outputBlob{};
+    if (!CryptUnprotectData(&inputBlob, nullptr, &entropyBlob, nullptr, nullptr,
+                            CRYPTPROTECT_UI_FORBIDDEN, &outputBlob)) {
+        return {};
+    }
+
+    QString result = QString::fromUtf8(
+        reinterpret_cast<const char *>(outputBlob.pbData), int(outputBlob.cbData));
+    LocalFree(outputBlob.pbData);
+    return result;
+}
+#else
+QByteArray protectSshSecret(const QString &) { return {}; }
+QString unprotectSshSecret(const QByteArray &) { return {}; }
+#endif
+
+QString encodeSshSecret(const QString &secret)
+{
+    const QByteArray encrypted = protectSshSecret(secret);
+    return encrypted.isEmpty() ? QString()
+                               : QString::fromLatin1(encrypted.toBase64());
+}
+
+QString decodeSshSecret(const QString &encoded)
+{
+    if (encoded.isEmpty())
+        return {};
+    return unprotectSshSecret(QByteArray::fromBase64(encoded.toLatin1()));
+}
 
 QString expandSshPath(const QString &path)
 {
@@ -52,9 +145,6 @@ SshTool::SshTool(QWidget *parent)
     layout->addWidget(m_scaffold);
 
     auto *toolbar = m_scaffold->toolbar();
-    auto *title = new QLabel(QStringLiteral("SSH 会话"), this);
-    title->setObjectName(QStringLiteral("ToolTitle"));
-    toolbar->addWidget(title);
     toolbar->addStretch(1);
 
     m_disconnectButton = new QPushButton(QStringLiteral("断开"), this);
@@ -95,6 +185,19 @@ SshTool::SshTool(QWidget *parent)
     m_formLayout->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_formLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
+    m_savedConnections = new RoundedComboBox(card);
+    m_savedConnections->setObjectName(QStringLiteral("SshSavedCombo"));
+    m_savedConnections->setToolTip(QStringLiteral("选择连接成功过的 SSH 会话"));
+    m_deleteSaved = UiKit::iconButton(QStringLiteral("trash"),
+                                      QStringLiteral("删除已保存的连接"), card, 26, 14);
+    auto *savedRow = new QWidget(card);
+    auto *savedRowLayout = new QHBoxLayout(savedRow);
+    savedRowLayout->setContentsMargins(0, 0, 0, 0);
+    savedRowLayout->setSpacing(6);
+    savedRowLayout->addWidget(m_savedConnections, 1);
+    savedRowLayout->addWidget(m_deleteSaved);
+    m_formLayout->addRow(QStringLiteral("快速连接"), savedRow);
+
     m_host = new QLineEdit(card);
     m_host->setObjectName(QStringLiteral("DialogInput"));
     m_host->setPlaceholderText(QStringLiteral("192.168.1.100"));
@@ -103,6 +206,7 @@ SshTool::SshTool(QWidget *parent)
     m_port = new QSpinBox(card);
     m_port->setRange(1, 65535);
     m_port->setValue(22);
+    m_port->setButtonSymbols(QAbstractSpinBox::NoButtons);
     m_formLayout->addRow(QStringLiteral("端口"), m_port);
 
     m_user = new QLineEdit(card);
@@ -147,15 +251,54 @@ SshTool::SshTool(QWidget *parent)
 
     cardLayout->addLayout(m_formLayout);
 
+    m_savedHint =
+        new QLabel(QStringLiteral("连接成功后会加入「快速连接」。"), card);
+    m_savedHint->setObjectName(QStringLiteral("FormHint"));
+    m_savedHint->setWordWrap(false);
+    cardLayout->addWidget(m_savedHint);
+
+    cardLayout->addStretch(1);
+
+    auto *bottomRow = new QHBoxLayout;
+    bottomRow->setContentsMargins(0, 2, 0, 0);
+    bottomRow->setSpacing(10);
+
+    m_rememberSecret = new QCheckBox(QStringLiteral("记住密码/口令"), card);
+    m_rememberSecret->setToolTip(
+        QStringLiteral("使用 Windows DPAPI 加密保存在当前用户下；取消勾选会清除已保存的凭据。"));
+    bottomRow->addWidget(m_rememberSecret);
+    bottomRow->addStretch(1);
+
     m_connectButton = new QPushButton(QStringLiteral("连接"), card);
     m_connectButton->setObjectName(QStringLiteral("Primary"));
     m_connectButton->setCursor(Qt::PointingHandCursor);
     m_connectButton->setDefault(true);
-    cardLayout->addWidget(m_connectButton, 0, Qt::AlignRight);
+    bottomRow->addWidget(m_connectButton);
+    cardLayout->addLayout(bottomRow);
 
     formOuter->addWidget(card, 0, Qt::AlignHCenter);
     formOuter->addStretch(1);
     m_stack->addWidget(m_formPage);
+
+    // Keep the card tall enough for both authentication modes so switching
+    // between them does not resize the page.
+    card->ensurePolished();
+
+    m_formLayout->setRowVisible(m_passwordRow, true);
+    m_formLayout->setRowVisible(m_keyPathRowIndex, false);
+    m_formLayout->setRowVisible(m_passphraseRowIndex, false);
+    m_savedHint->show();
+    card->layout()->activate();
+    const int passwordHeight = card->sizeHint().height();
+
+    m_formLayout->setRowVisible(m_passwordRow, false);
+    m_formLayout->setRowVisible(m_keyPathRowIndex, true);
+    m_formLayout->setRowVisible(m_passphraseRowIndex, true);
+    m_savedHint->hide();
+    card->layout()->activate();
+    const int keyHeight = card->sizeHint().height();
+
+    card->setMinimumHeight(qMax(passwordHeight, keyHeight) + 6);
 
     m_terminalPage = new QWidget(this);
     auto *terminalLayout = new QVBoxLayout(m_terminalPage);
@@ -168,6 +311,9 @@ SshTool::SshTool(QWidget *parent)
     m_stack->addWidget(m_terminalPage);
 
     QSettings settings;
+    m_rememberSecret->setChecked(
+        settings.value(QStringLiteral("ssh/rememberSecret"), true).toBool());
+
     m_host->setText(settings.value(QStringLiteral("ssh/host")).toString());
     m_port->setValue(settings.value(QStringLiteral("ssh/port"), 22).toInt());
     m_user->setText(settings.value(QStringLiteral("ssh/user"), QStringLiteral("root")).toString());
@@ -196,7 +342,43 @@ SshTool::SshTool(QWidget *parent)
     m_keyPath->setText(keyPath);
     m_keyPath->setCursorPosition(0);
     m_keyPath->setToolTip(keyPath);
-    updateAuthRows();
+
+    loadSavedSessions();
+    if (!m_rememberSecret->isChecked()) {
+        bool changed = false;
+        for (SavedSession &session : m_savedSessions) {
+            if (!session.secret.isEmpty()) {
+                session.secret.clear();
+                changed = true;
+            }
+        }
+        if (changed)
+            storeSavedSessions();
+    }
+
+    reloadSavedCombo();
+    if (!m_savedSessions.isEmpty()) {
+        reloadSavedCombo(1);
+        loadSavedSessionAt(1);
+    } else {
+        updateAuthRows();
+        m_scaffold->setFooterText(QStringLiteral("尚未连接"));
+    }
+
+    connect(m_rememberSecret, &QCheckBox::toggled, this, [this](bool checked) {
+        QSettings().setValue(QStringLiteral("ssh/rememberSecret"), checked);
+        if (checked)
+            return;
+        bool changed = false;
+        for (SavedSession &session : m_savedSessions) {
+            if (!session.secret.isEmpty()) {
+                session.secret.clear();
+                changed = true;
+            }
+        }
+        if (changed)
+            storeSavedSessions();
+    });
 
     connect(m_connectButton, &QPushButton::clicked, this, &SshTool::connectSession);
     connect(m_password, &QLineEdit::returnPressed, this, &SshTool::connectSession);
@@ -204,6 +386,12 @@ SshTool::SshTool(QWidget *parent)
     connect(m_passphrase, &QLineEdit::returnPressed, this, &SshTool::connectSession);
     connect(m_disconnectButton, &QPushButton::clicked, this, &SshTool::disconnectSession);
     connect(m_auth, &QComboBox::currentIndexChanged, this, [this] { updateAuthRows(); });
+    connect(m_savedConnections, QOverload<int>::of(&QComboBox::activated),
+            this, &SshTool::loadSavedSessionAt);
+    connect(m_savedConnections, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this] { updateSavedSelectionState(); });
+    connect(m_deleteSaved, &SvgButton::clicked, this,
+            &SshTool::deleteSelectedSavedSession);
     connect(m_browseKey, &QPushButton::clicked, this, [this] {
         QString start = expandSshPath(m_keyPath->text());
         if (start.isEmpty())
@@ -225,6 +413,7 @@ SshTool::SshTool(QWidget *parent)
     m_session = new SshSession(this);
     connect(m_session, &SshSession::connected, this, [this](const QString &fingerprint) {
         m_fingerprint = fingerprint;
+        saveSuccessfulSession();
         showTerminal();
         setFormEnabled(true);
         m_scaffold->setFooterText(
@@ -266,7 +455,7 @@ SshTool::SshTool(QWidget *parent)
     connect(m_terminal, &TerminalWidget::input, m_session, &SshSession::write);
     connect(m_terminal, &TerminalWidget::gridResized, m_session, &SshSession::resize);
 
-    m_scaffold->setFooterText(QStringLiteral("尚未连接"));
+    m_scaffold->setToolbarVisible(false);
 }
 
 SshTool::~SshTool()
@@ -283,6 +472,240 @@ void SshTool::updateAuthRows()
     m_formLayout->setRowVisible(m_passwordRow, !keyAuth);
     m_formLayout->setRowVisible(m_keyPathRowIndex, keyAuth);
     m_formLayout->setRowVisible(m_passphraseRowIndex, keyAuth);
+    if (m_savedHint)
+        m_savedHint->setVisible(!keyAuth);
+}
+
+void SshTool::loadSavedSessions()
+{
+    m_savedSessions.clear();
+
+    QSettings settings;
+    const QByteArray json =
+        settings.value(QStringLiteral("ssh/savedSessions")).toString().toUtf8();
+    const QJsonDocument document = QJsonDocument::fromJson(json);
+    if (!document.isArray())
+        return;
+
+    for (const QJsonValue &value : document.array()) {
+        const QJsonObject object = value.toObject();
+        SavedSession session;
+        session.host = object.value(QStringLiteral("host")).toString();
+        session.port = object.value(QStringLiteral("port")).toInt(22);
+        session.user = object.value(QStringLiteral("user")).toString();
+        session.auth =
+            object.value(QStringLiteral("auth")).toString(QStringLiteral("password"));
+        session.keyPath = object.value(QStringLiteral("keyPath")).toString();
+        session.lastUsed = qint64(object.value(QStringLiteral("lastUsed")).toDouble());
+        const QString secret = object.value(QStringLiteral("secret")).toString();
+        if (!secret.isEmpty())
+            session.secret = decodeSshSecret(secret);
+
+        if (session.host.isEmpty() || session.user.isEmpty())
+            continue;
+        if (session.port < 1 || session.port > 65535)
+            session.port = 22;
+        m_savedSessions.append(session);
+    }
+
+    std::sort(m_savedSessions.begin(), m_savedSessions.end(),
+              [](const SavedSession &left, const SavedSession &right) {
+                  return left.lastUsed > right.lastUsed;
+              });
+}
+
+void SshTool::storeSavedSessions()
+{
+    QJsonArray array;
+    for (const SavedSession &session : m_savedSessions) {
+        QJsonObject object;
+        object.insert(QStringLiteral("host"), session.host);
+        object.insert(QStringLiteral("port"), session.port);
+        object.insert(QStringLiteral("user"), session.user);
+        object.insert(QStringLiteral("auth"), session.auth);
+        object.insert(QStringLiteral("keyPath"), session.keyPath);
+        object.insert(QStringLiteral("lastUsed"), double(session.lastUsed));
+
+        if (!session.secret.isEmpty()) {
+            const QString encoded = encodeSshSecret(session.secret);
+            if (!encoded.isEmpty())
+                object.insert(QStringLiteral("secret"), encoded);
+        }
+        array.append(object);
+    }
+
+    QSettings().setValue(
+        QStringLiteral("ssh/savedSessions"),
+        QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact)));
+}
+
+void SshTool::reloadSavedCombo(int selectIndex)
+{
+    if (!m_savedConnections)
+        return;
+
+    const QSignalBlocker blocker(m_savedConnections);
+    m_savedConnections->clear();
+
+    if (m_savedSessions.isEmpty()) {
+        m_savedConnections->addItem(QStringLiteral("暂无保存的连接"), -1);
+        m_savedConnections->setCurrentIndex(0);
+    } else {
+        m_savedConnections->addItem(QStringLiteral("选择已保存的连接…"), -1);
+        for (int i = 0; i < m_savedSessions.size(); ++i) {
+            const SavedSession &session = m_savedSessions[i];
+            m_savedConnections->addItem(
+                QStringLiteral("%1@%2:%3")
+                    .arg(session.user, session.host)
+                    .arg(session.port),
+                i);
+
+            const QString authText = session.auth == QStringLiteral("key")
+                ? QStringLiteral("私钥")
+                : QStringLiteral("密码");
+            QString tooltip = QStringLiteral("%1 · %2").arg(authText, session.host);
+            if (session.auth == QStringLiteral("key") && !session.keyPath.isEmpty())
+                tooltip += QStringLiteral("\n%1").arg(session.keyPath);
+            m_savedConnections->setItemData(i + 1, tooltip, Qt::ToolTipRole);
+        }
+
+        int index = selectIndex;
+        if (index < 0 || index >= m_savedConnections->count())
+            index = 1;
+        m_savedConnections->setCurrentIndex(index);
+    }
+
+    m_savedConnections->setEnabled(!m_savedSessions.isEmpty());
+    updateSavedSelectionState();
+}
+
+void SshTool::loadSavedSessionAt(int comboIndex)
+{
+    if (!m_savedConnections)
+        return;
+
+    const int index = m_savedConnections->itemData(comboIndex).toInt();
+    if (index < 0 || index >= m_savedSessions.size())
+        return;
+
+    const SavedSession &session = m_savedSessions[index];
+    m_host->setText(session.host);
+    m_port->setValue(session.port);
+    m_user->setText(session.user);
+
+    {
+        const QSignalBlocker blocker(m_auth);
+        int authIndex = m_auth->findData(session.auth);
+        if (authIndex < 0)
+            authIndex = 0;
+        m_auth->setCurrentIndex(authIndex);
+    }
+
+    m_keyPath->setText(session.keyPath);
+    m_keyPath->setCursorPosition(0);
+    m_keyPath->setToolTip(session.keyPath);
+
+    if (session.auth == QStringLiteral("key")) {
+        m_password->clear();
+        m_passphrase->setText(session.secret);
+    } else {
+        m_passphrase->clear();
+        m_password->setText(session.secret);
+    }
+
+    updateAuthRows();
+    updateSavedSelectionState();
+    m_scaffold->setFooterText(
+        QStringLiteral("已载入 %1@%2:%3")
+            .arg(session.user, session.host)
+            .arg(session.port));
+    m_connectButton->setFocus(Qt::OtherFocusReason);
+}
+
+void SshTool::saveSuccessfulSession()
+{
+    const QString host = m_host->text().trimmed();
+    const QString user = m_user->text().trimmed();
+    if (host.isEmpty() || user.isEmpty())
+        return;
+
+    const bool keyAuth = m_auth->currentData().toString() == QStringLiteral("key");
+    const int port = m_port->value();
+    const QString keyPath = keyAuth ? expandSshPath(m_keyPath->text()) : QString();
+    const QString secret = m_rememberSecret->isChecked()
+        ? (keyAuth ? m_passphrase->text() : m_password->text())
+        : QString();
+
+    int index = sessionIndexFor(host, port, user);
+    SavedSession session;
+    session.host = host;
+    session.port = port;
+    session.user = user;
+    session.auth = keyAuth ? QStringLiteral("key") : QStringLiteral("password");
+    session.keyPath = keyPath;
+    session.secret = secret;
+    session.lastUsed = QDateTime::currentMSecsSinceEpoch();
+
+    if (index >= 0)
+        m_savedSessions[index] = session;
+    else
+        m_savedSessions.append(session);
+
+    std::sort(m_savedSessions.begin(), m_savedSessions.end(),
+              [](const SavedSession &left, const SavedSession &right) {
+                  return left.lastUsed > right.lastUsed;
+              });
+    storeSavedSessions();
+
+    const int savedIndex = sessionIndexFor(host, port, user);
+    reloadSavedCombo(savedIndex + 1);
+}
+
+void SshTool::deleteSelectedSavedSession()
+{
+    if (!m_savedConnections)
+        return;
+
+    const int index = m_savedConnections->currentData().toInt();
+    if (index < 0 || index >= m_savedSessions.size())
+        return;
+
+    const SavedSession session = m_savedSessions[index];
+    if (!UiKit::confirm(
+            this, QStringLiteral("删除已保存的连接"),
+            QStringLiteral("确定删除 %1@%2:%3 的保存记录？\n已保存的密码或口令也会一并删除。")
+                .arg(session.user, session.host)
+                .arg(session.port),
+            QStringLiteral("删除"))) {
+        return;
+    }
+
+    m_savedSessions.removeAt(index);
+    storeSavedSessions();
+    reloadSavedCombo(0);
+    m_scaffold->setFooterText(QStringLiteral("已删除保存的连接"));
+}
+
+void SshTool::updateSavedSelectionState()
+{
+    if (!m_deleteSaved || !m_savedConnections)
+        return;
+
+    const int index = m_savedConnections->currentData().toInt();
+    m_deleteSaved->setEnabled(m_savedConnections->isEnabled() && index >= 0
+                              && index < m_savedSessions.size());
+}
+
+int SshTool::sessionIndexFor(const QString &host, int port, const QString &user) const
+{
+    for (int i = 0; i < m_savedSessions.size(); ++i) {
+        const SavedSession &session = m_savedSessions[i];
+        if (session.port == port && session.user == user
+            && session.host.compare(host, Qt::CaseInsensitive) == 0) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 void SshTool::connectSession()
@@ -361,12 +784,14 @@ void SshTool::showForm()
 {
     m_stack->setCurrentWidget(m_formPage);
     m_disconnectButton->hide();
+    m_scaffold->setToolbarVisible(false);
 }
 
 void SshTool::showTerminal()
 {
     m_stack->setCurrentWidget(m_terminalPage);
     m_disconnectButton->show();
+    m_scaffold->setToolbarVisible(true);
 }
 
 void SshTool::setFormEnabled(bool enabled)
@@ -379,6 +804,9 @@ void SshTool::setFormEnabled(bool enabled)
     m_keyPath->setEnabled(enabled);
     m_browseKey->setEnabled(enabled);
     m_passphrase->setEnabled(enabled);
+    m_savedConnections->setEnabled(enabled && !m_savedSessions.isEmpty());
+    m_rememberSecret->setEnabled(enabled);
+    updateSavedSelectionState();
     m_connectButton->setEnabled(enabled);
 }
 

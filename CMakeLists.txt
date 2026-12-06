@@ -88,7 +88,7 @@ target_link_libraries(MyTool PRIVATE
 
 if(WIN32)
     target_sources(MyTool PRIVATE resources/app.rc)
-    target_link_libraries(MyTool PRIVATE dwmapi)
+    target_link_libraries(MyTool PRIVATE dwmapi crypt32)
 endif()
 
 if(MSVC)
