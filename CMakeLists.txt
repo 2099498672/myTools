@@ -56,6 +56,7 @@ qt_add_executable(MyTool WIN32
     src/tools/TimestampTool.cpp
     src/tools/UuidTool.cpp
     src/tools/FileExplorerTool.cpp
+    src/tools/PdfTool.cpp
     src/tools/CalculatorTool.cpp
     src/tools/ClipboardTool.cpp
     src/tools/SerialTool.cpp

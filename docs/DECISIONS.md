@@ -702,6 +702,17 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - `DetachedWindow`、`WorkspaceView::shouldTearOffAt/tearOffTab/tearOffPane` 等实现保留，由 `Pane.cpp` 的 `kAllowTearOff = false` 统一关闭
 - 后续需要恢复时，将该常量改为 `true` 即可；独立窗口的焦点、会话迁移和快捷键定位暂时不再参与新增功能设计
 
+---
+
+## 2026-12-06 · PDF 预览工具采用 WebView2 / PDFium
+
+- 本机 Qt PDF 模块为 6.14，而应用基于 Qt 6.12.1，直接引入存在 ABI 风险，因此不复用 Qt PDF
+- 复用已有 WebView2 + Chromium PDFium：GPU 加速滚动 / 缩放，内置页码、查找、打印和文本选择
+- `PdfTool` 只负责打开、拖放、页签标题和状态显示，实际渲染交给 Edge PDF viewer
+- PDF 首次打开时才按需初始化 WebView2，后续切换文件直接 `navigate`，避免影响其它工具启动
+- 240 页样本实测可立即打开并流畅滚动；PDF 工具注册为 `pdf`，归入「文件」分类
+- PDF 查看器内 Ctrl+F、Ctrl+加减/0 缩放等快捷键透传给 Chromium，不由应用拦截
+
 
 
 

@@ -28,6 +28,8 @@ public:
     void resetZoom();
     void setZoom(double factor);
     double zoomFactor() const { return m_zoom; }
+    void setInterceptShortcuts(bool intercept);
+    bool interceptsShortcuts() const { return m_interceptShortcuts; }
     void attachDownload(ICoreWebView2DownloadOperation *operation);
     void cancelDownload(int id);
     void reportDownloadProgress(int id, qint64 received, qint64 total);
@@ -68,6 +70,7 @@ private:
     QUrl m_pendingUrl;
     bool m_initializing = false;
     bool m_loading = false;
+    bool m_interceptShortcuts = true;
     double m_zoom = 1.0;
     QHash<int, ICoreWebView2DownloadOperation *> m_downloads;
     QSet<int> m_cancelledDownloads;

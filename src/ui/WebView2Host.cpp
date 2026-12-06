@@ -240,6 +240,9 @@ public:
             return S_OK;
         }
 
+        if (m_host && !m_host->interceptsShortcuts())
+            return S_OK;
+
         UINT key = 0;
         args->get_VirtualKey(&key);
         const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -587,6 +590,11 @@ void WebView2Host::zoomOut()
 void WebView2Host::resetZoom()
 {
     setZoom(1.0);
+}
+
+void WebView2Host::setInterceptShortcuts(bool intercept)
+{
+    m_interceptShortcuts = intercept;
 }
 
 void WebView2Host::setZoom(double factor)
