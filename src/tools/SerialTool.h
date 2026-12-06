@@ -12,6 +12,7 @@ class QSerialPort;
 class QLabel;
 class QStackedWidget;
 class QTextDecoder;
+class RoundedComboBox;
 class SvgButton;
 class ToolScaffold;
 class TerminalWidget;
@@ -50,7 +51,7 @@ private:
     ToolScaffold *m_scaffold = nullptr;
     QSerialPort *m_port = nullptr;
     QComboBox *m_portCombo = nullptr;
-    QComboBox *m_baudCombo = nullptr;
+    RoundedComboBox *m_baudCombo = nullptr;
     QComboBox *m_encodingCombo = nullptr;
     QComboBox *m_lineEndingCombo = nullptr;
     QPushButton *m_logModeButton = nullptr;

@@ -96,7 +96,7 @@ SerialTool::SerialTool(QWidget *parent)
 
     m_baudCombo = new RoundedComboBox(this);
     m_baudCombo->setObjectName(QStringLiteral("ToolCombo"));
-    m_baudCombo->setEditable(true);
+    m_baudCombo->setEditableInput(true);
     m_baudCombo->setFixedWidth(104);
     for (const QString &baud : {QStringLiteral("9600"), QStringLiteral("19200"),
                                 QStringLiteral("38400"), QStringLiteral("57600"),
@@ -127,7 +127,8 @@ SerialTool::SerialTool(QWidget *parent)
     m_encodingCombo->setObjectName(QStringLiteral("ToolCombo"));
     m_encodingCombo->addItem(QStringLiteral("UTF-8"), QStringLiteral("UTF-8"));
     m_encodingCombo->addItem(QStringLiteral("GBK"), QStringLiteral("GBK"));
-    m_encodingCombo->setFixedWidth(78);
+    m_encodingCombo->setFixedWidth(96);
+    m_encodingCombo->setCurrentIndex(0);
     toolbar->addWidget(m_encodingCombo);
 
     m_connectButton = new QPushButton(QStringLiteral("连接"), this);
@@ -189,6 +190,7 @@ SerialTool::SerialTool(QWidget *parent)
     m_lineEndingCombo->addItem(QStringLiteral("CR"), QStringLiteral("\r"));
     m_lineEndingCombo->addItem(QStringLiteral("无"), QString());
     m_lineEndingCombo->setFixedWidth(90);
+    m_lineEndingCombo->setCurrentIndex(0);
     sendRow->addWidget(m_lineEndingCombo);
 
     auto *sendButton = new QPushButton(QStringLiteral("发送"), m_sendRow);
@@ -304,6 +306,8 @@ void SerialTool::refreshPorts()
         if (index >= 0)
             m_portCombo->setCurrentIndex(index);
     }
+    if (m_portCombo->currentIndex() < 0 && m_portCombo->count() > 0)
+        m_portCombo->setCurrentIndex(0);
 
     m_connectButton->setEnabled(m_portCombo->count() > 0
                                 && !m_portCombo->currentData().toString().isEmpty());

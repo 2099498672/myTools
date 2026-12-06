@@ -2,6 +2,8 @@
 
 #include <QAbstractItemView>
 #include <QFrame>
+#include <QLineEdit>
+#include <QMouseEvent>
 #include <QPainterPath>
 #include <QPalette>
 #include <QRegion>
@@ -12,6 +14,65 @@
 RoundedComboBox::RoundedComboBox(QWidget *parent)
     : QComboBox(parent)
 {
+    // Render every selector through an editable-field line edit so fixed-value
+    // dropdowns look exactly like the editable baud-rate dropdown. Callers can
+    // opt back into text input with setEditableInput(true).
+    setEditable(true);
+    setEditableInput(false);
+    if (QLineEdit *edit = lineEdit())
+        edit->installEventFilter(this);
+
+    connect(this, &QComboBox::currentTextChanged, this, [this](const QString &) {
+        QLineEdit *edit = lineEdit();
+        if (!edit || !edit->isReadOnly())
+            return;
+        QTimer::singleShot(0, edit, [edit] {
+            edit->setCursorPosition(0);
+            edit->deselect();
+        });
+    });
+}
+
+void RoundedComboBox::setEditableInput(bool editable)
+{
+    QLineEdit *edit = lineEdit();
+    if (!edit)
+        return;
+
+    m_editableInput = editable;
+    edit->setReadOnly(!editable);
+    edit->setFocusPolicy(editable ? Qt::StrongFocus : Qt::NoFocus);
+    edit->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+    if (!editable) {
+        edit->setCursorPosition(0);
+        edit->deselect();
+    }
+}
+
+void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
+{
+    // Fixed-value selectors behave like a menu button: clicking anywhere in
+    // the field opens the list. Open on release so the same click cannot close
+    // the popup immediately. The editable baud-rate field keeps text editing.
+    if (!m_editableInput && event->button() == Qt::LeftButton) {
+        showPopup();
+        event->accept();
+        return;
+    }
+    QComboBox::mouseReleaseEvent(event);
+}
+
+bool RoundedComboBox::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == lineEdit() && event->type() == QEvent::MouseButtonRelease
+        && !m_editableInput) {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            showPopup();
+            return true;
+        }
+    }
+    return QComboBox::eventFilter(watched, event);
 }
 
 void RoundedComboBox::showPopup()

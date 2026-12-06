@@ -738,6 +738,7 @@ ClipboardTool::ClipboardTool(QWidget *parent)
     m_filter->addItem(QStringLiteral("文件"), int(Filter::Files));
     m_filter->setFixedWidth(102);
     m_filter->setFixedHeight(26);
+    m_filter->setCurrentIndex(0);
     toolbar->addWidget(m_filter);
 
     m_feedback = new QLabel(this);

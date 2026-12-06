@@ -703,6 +703,7 @@ CalculatorTool::CalculatorTool(QWidget *parent)
     m_wordCombo->addItem(QStringLiteral("DWORD"), 32);
     m_wordCombo->addItem(QStringLiteral("WORD"), 16);
     m_wordCombo->addItem(QStringLiteral("BYTE"), 8);
+    m_wordCombo->setCurrentIndex(0);
     m_wordCombo->setCursor(Qt::PointingHandCursor);
 
     optionsLayout->addWidget(m_bitToggle);
