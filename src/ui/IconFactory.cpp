@@ -156,6 +156,13 @@ const QHash<QString, QString> &icons()
          SVG("<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/>"
              "<path d=\"M14 3v5h5\"/>"
              "<path d=\"M9 13h6M9 16h4\"/>")},
+        {QStringLiteral("markdown"),
+         SVG("<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/>"
+             "<path d=\"M6 16V8l3 4 3-4v8\"/>"
+             "<path d=\"M15 8v6M13 12l2 2 2-2\"/>")},
+        {QStringLiteral("eye"),
+         SVG("<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z\"/>"
+             "<circle cx=\"12\" cy=\"12\" r=\"3\"/>")},
         {QStringLiteral("clipboard"),
          SVG("<rect x=\"4.5\" y=\"4\" width=\"15\" height=\"17.5\" rx=\"2.2\"/>"
              "<path d=\"M9 4V3.2A1.2 1.2 0 0 1 10.2 2h3.6A1.2 1.2 0 0 1 15 3.2V4\"/>"

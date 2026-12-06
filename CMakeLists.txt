@@ -53,6 +53,7 @@ qt_add_executable(MyTool WIN32
     src/ui/FilePickerDialog.cpp
     src/ui/UiKit.cpp
     src/tools/JsonTool.cpp
+    src/tools/MarkdownTool.cpp
     src/tools/Base64Tool.cpp
     src/tools/TimestampTool.cpp
     src/tools/UuidTool.cpp

@@ -540,6 +540,24 @@ void WebView2Host::navigate(const QUrl &url)
     m_webview->Navigate(address.c_str());
 }
 
+void WebView2Host::setHtml(const QString &html)
+{
+    if (!m_webview)
+        return;
+
+    const std::wstring content = html.toStdWString();
+    m_webview->NavigateToString(content.c_str());
+}
+
+void WebView2Host::executeScript(const QString &script)
+{
+    if (!m_webview)
+        return;
+
+    const std::wstring code = script.toStdWString();
+    m_webview->ExecuteScript(code.c_str(), nullptr);
+}
+
 void WebView2Host::goBack()
 {
     if (m_webview)

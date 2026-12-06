@@ -4,5 +4,12 @@
         <file>style.qss</file>
         <file>icons/chevron-down.svg</file>
         <file>icons/chevron-right.svg</file>
+        <file>markdown/markdown-it.min.js</file>
+        <file>markdown/markdown-it-task-lists.min.js</file>
+        <file>markdown/highlight.min.js</file>
+        <file>markdown/github-dark.min.css</file>
+        <file>markdown/preview.css</file>
+        <file>markdown/LICENSE-markdown-it.txt</file>
+        <file>markdown/LICENSE-highlight.js.txt</file>
     </qresource>
 </RCC>

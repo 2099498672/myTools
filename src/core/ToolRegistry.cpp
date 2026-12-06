@@ -4,6 +4,7 @@
 #include "tools/CalculatorTool.h"
 #include "tools/FileExplorerTool.h"
 #include "tools/JsonTool.h"
+#include "tools/MarkdownTool.h"
 #include "tools/PdfTool.h"
 #include "tools/SerialTool.h"
 #include "tools/SshTool.h"
@@ -30,6 +31,7 @@ ToolRegistry::ToolRegistry()
     add(makeBrowserTool());
     add(makeCalculatorTool());
     add(makeJsonTool());
+    add(makeMarkdownTool());
     add(makeBase64Tool());
     add(makeTimestampTool());
     add(makeUuidTool());

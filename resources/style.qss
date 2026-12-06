@@ -498,6 +498,19 @@ QLabel#PdfEmptyHint {
     font-size: 11px;
 }
 
+QPlainTextEdit#MarkdownEditor {
+    background: #11161a;
+    border: none;
+    color: #d6deda;
+    selection-background-color: #2d5f9e;
+    padding: 12px 14px;
+}
+
+QLabel#MarkdownPlaceholder {
+    color: #6f7975;
+    font-size: 12px;
+}
+
 QDialog#FilePickerDialog {
     background: #10151c;
 }
