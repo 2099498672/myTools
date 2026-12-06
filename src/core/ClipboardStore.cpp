@@ -38,6 +38,23 @@ QString hashBytes(const QByteArray &data)
                                    .toHex());
 }
 
+QString exportedImagePath(const ClipboardEntry &entry)
+{
+    const QString dir =
+        QStandardPaths::writableLocation(QStandardPaths::TempLocation)
+        + QStringLiteral("/mTools/clipboard");
+    if (!QDir().mkpath(dir))
+        return QString();
+
+    const QDateTime stamp = entry.createdAt.isValid()
+        ? entry.createdAt
+        : QDateTime::currentDateTime();
+    return dir
+        + QStringLiteral("/图片-%1-%2.png")
+              .arg(stamp.toString(QStringLiteral("yyyyMMdd-HHmmss")),
+                   entry.id.left(8));
+}
+
 QString typeName(ClipboardEntry::Type type)
 {
     switch (type) {
@@ -343,8 +360,28 @@ bool ClipboardStore::restore(const QString &id)
             emit changed();
             return false;
         }
-        m_suppressFingerprint = entry.fingerprint;
-        clipboard->setImage(image);
+
+        // Keep the bitmap for image editors, but also expose it as a real PNG
+        // file so Explorer/Desktop can paste it (CF_HDROP / text/uri-list).
+        QString exportPath = exportedImagePath(entry);
+        if (!exportPath.isEmpty()) {
+            if (!QFileInfo::exists(exportPath)
+                && !QFile::copy(entry.imagePath, exportPath)) {
+                exportPath.clear();
+            } else if (!QFileInfo::exists(exportPath)) {
+                exportPath.clear();
+            }
+        }
+
+        auto *mime = new QMimeData;
+        mime->setImageData(QVariant::fromValue(image));
+        if (!exportPath.isEmpty())
+            mime->setUrls({QUrl::fromLocalFile(exportPath)});
+
+        m_suppressFingerprint = exportPath.isEmpty()
+            ? entry.fingerprint
+            : fingerprintPaths({exportPath});
+        clipboard->setMimeData(mime);
         return true;
     }
 
