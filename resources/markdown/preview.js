@@ -444,6 +444,37 @@
         base.href = baseUrl;
     };
 
+    let suppressScrollPost = false;
+    let scrollPostPending = false;
+
+    window.setScrollRatio = function (ratio) {
+        suppressScrollPost = true;
+        const max = Math.max(0,
+            document.documentElement.scrollHeight - window.innerHeight);
+        const value = Math.max(0, Math.min(1, Number(ratio) || 0));
+        window.scrollTo(0, value * max);
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () { suppressScrollPost = false; });
+        });
+    };
+
+    window.addEventListener('scroll', function () {
+        if (suppressScrollPost || scrollPostPending)
+            return;
+        scrollPostPending = true;
+        requestAnimationFrame(function () {
+            scrollPostPending = false;
+            if (suppressScrollPost || !window.chrome || !window.chrome.webview)
+                return;
+            const max = Math.max(0,
+                document.documentElement.scrollHeight - window.innerHeight);
+            window.chrome.webview.postMessage({
+                type: 'preview-scroll',
+                ratio: max > 0 ? window.scrollY / max : 0
+            });
+        });
+    }, { passive: true });
+
     window.renderMarkdown = function (text) {
         const generation = ++renderGeneration;
         const scrollY = window.scrollY;

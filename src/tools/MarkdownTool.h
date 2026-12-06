@@ -6,7 +6,9 @@
 class QDragEnterEvent;
 class QDropEvent;
 class QLabel;
+class QLineEdit;
 class QPlainTextEdit;
+class QPushButton;
 class QShowEvent;
 class QSplitter;
 class QTimer;
@@ -49,6 +51,16 @@ private:
     void handlePreviewMessage(const QString &json);
     void setTaskChecked(int line, bool checked);
     void openPreviewLink(const QString &href);
+    void setupFindBar();
+    void showFindBar(bool replaceMode);
+    void hideFindBar();
+    void findNext(bool backward);
+    bool findNextMatch(bool backward);
+    void replaceCurrent();
+    void replaceAll();
+    void updateFindHighlights();
+    void clearFindHighlights();
+    void onEditorScroll();
     QString initialDirectory() const;
     QString displayName() const;
 
@@ -61,6 +73,14 @@ private:
     SvgButton *m_readButton = nullptr;
     QTimer *m_previewTimer = nullptr;
     QWidget *m_cover = nullptr;
+    QWidget *m_findBar = nullptr;
+    QWidget *m_replaceRow = nullptr;
+    QLineEdit *m_findInput = nullptr;
+    QLineEdit *m_replaceInput = nullptr;
+    QLabel *m_findStatus = nullptr;
+    QTimer *m_findHighlightTimer = nullptr;
+    bool m_syncScroll = true;
+    bool m_scrollSyncGuard = false;
     int m_coverHoldMs = 0;
     QList<int> m_editSizes;
     QString m_path;

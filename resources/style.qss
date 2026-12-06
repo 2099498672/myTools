@@ -517,6 +517,43 @@ QLabel#MarkdownPlaceholder {
     font-size: 12px;
 }
 
+QWidget#MarkdownFindBar {
+    background: #141a1f;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+}
+
+QLineEdit#MarkdownFindInput {
+    background: #1b2228;
+    border: 1px solid #2c363d;
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: #d6deda;
+    min-height: 20px;
+}
+
+QLineEdit#MarkdownFindInput:focus {
+    border-color: #4cc2ff;
+}
+
+QPushButton#MarkdownFindButton {
+    background: #202830;
+    border: 1px solid #2c363d;
+    border-radius: 5px;
+    padding: 4px 9px;
+    color: #c6d0d6;
+}
+
+QPushButton#MarkdownFindButton:hover {
+    background: #28343d;
+    border-color: #3d4b55;
+}
+
+QLabel#MarkdownFindStatus {
+    color: #8fae9b;
+    font-size: 11px;
+}
+
 QDialog#FilePickerDialog {
     background: #10151c;
 }

@@ -29,13 +29,16 @@
 #include <QJsonObject>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QPushButton>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QScrollBar>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
@@ -45,6 +48,7 @@
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
+#include <QTextEdit>
 #include <QTextDocument>
 #include <QTimer>
 #include <QUrl>
@@ -361,6 +365,9 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     setAttribute(Qt::WA_StyledBackground, true);
     setAcceptDrops(true);
 
+    QSettings settings;
+    m_syncScroll = settings.value(QStringLiteral("markdown/syncScroll"), true).toBool();
+
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
@@ -409,6 +416,8 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_editor->setTabStopDistance(QFontMetricsF(editorFont).horizontalAdvance(QLatin1Char(' '))
                                  * 4);
     new MarkdownHighlighter(m_editor->document());
+    connect(m_editor->verticalScrollBar(), &QScrollBar::valueChanged,
+            this, [this](int) { onEditorScroll(); });
 
     m_previewPane = new QWidget(this);
     m_previewPane->setObjectName(QStringLiteral("MarkdownPreviewPane"));
@@ -434,6 +443,8 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     m_splitter->setStretchFactor(1, 1);
     m_splitter->setSizes({640, 640});
     m_scaffold->content()->addWidget(m_splitter, 1);
+    setupFindBar();
+    m_scaffold->content()->insertWidget(0, m_findBar);
 
     m_previewTimer = new QTimer(this);
     m_previewTimer->setSingleShot(true);
@@ -455,6 +466,17 @@ MarkdownTool::MarkdownTool(QWidget *parent)
             return;
         QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(m_path).absolutePath()));
     });
+
+    menu->addSeparator();
+    QAction *syncScrollAction = menu->addAction(QStringLiteral("同步滚动"));
+    syncScrollAction->setCheckable(true);
+    syncScrollAction->setChecked(m_syncScroll);
+    connect(syncScrollAction, &QAction::toggled, this, [this](bool checked) {
+        m_syncScroll = checked;
+        QSettings().setValue(QStringLiteral("markdown/syncScroll"), checked);
+        if (!checked)
+            m_scrollSyncGuard = false;
+    });
     connect(moreButton, &SvgButton::clicked, this, [this, moreButton, menu] {
         const int x = qMax(0, moreButton->width() - menu->sizeHint().width());
         menu->popup(moreButton->mapToGlobal(QPoint(x, moreButton->height() + 4)));
@@ -472,6 +494,17 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     addShortcut(QKeySequence(QStringLiteral("Ctrl+E")), [this] {
         setReadMode(!m_readMode);
     });
+    addShortcut(QKeySequence::Find, [this] { showFindBar(false); });
+    addShortcut(QKeySequence::Replace, [this] { showFindBar(true); });
+    addShortcut(QKeySequence(QStringLiteral("F3")), [this] { findNext(false); });
+    addShortcut(QKeySequence(QStringLiteral("Shift+F3")), [this] { findNext(true); });
+
+    auto *escapeShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    escapeShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(escapeShortcut, &QShortcut::activated, this, [this] {
+        if (m_findBar && m_findBar->isVisible())
+            hideFindBar();
+    });
 
     connect(m_editor, &QPlainTextEdit::textChanged, this, [this] {
         if (m_loading)
@@ -480,6 +513,8 @@ MarkdownTool::MarkdownTool(QWidget *parent)
         setDirty(true);
         updateFooter();
         schedulePreview();
+        if (m_findBar && m_findBar->isVisible() && m_findHighlightTimer)
+            m_findHighlightTimer->start();
     });
 
     setDirty(false);
@@ -565,6 +600,245 @@ void MarkdownTool::ensurePreviewHost()
             &MarkdownTool::handlePreviewMessage);
 
     m_previewHost->initialize(QUrl::fromLocalFile(htmlPath));
+}
+
+void MarkdownTool::setupFindBar()
+{
+    m_findBar = new QWidget(this);
+    m_findBar->setObjectName(QStringLiteral("MarkdownFindBar"));
+    auto *layout = new QVBoxLayout(m_findBar);
+    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setSpacing(6);
+
+    auto *findRow = new QHBoxLayout;
+    findRow->setContentsMargins(0, 0, 0, 0);
+    findRow->setSpacing(6);
+    m_findInput = new QLineEdit(m_findBar);
+    m_findInput->setObjectName(QStringLiteral("MarkdownFindInput"));
+    m_findInput->setPlaceholderText(QStringLiteral("查找"));
+    m_findInput->setClearButtonEnabled(true);
+    m_findInput->setMinimumWidth(180);
+    findRow->addWidget(m_findInput, 1);
+
+    auto makeButton = [this](const QString &text) {
+        auto *button = new QPushButton(text, m_findBar);
+        button->setObjectName(QStringLiteral("MarkdownFindButton"));
+        button->setCursor(Qt::PointingHandCursor);
+        return button;
+    };
+    auto *prevButton = makeButton(QStringLiteral("上一个"));
+    auto *nextButton = makeButton(QStringLiteral("下一个"));
+    auto *closeButton = makeButton(QStringLiteral("×"));
+    closeButton->setFixedWidth(30);
+    findRow->addWidget(prevButton);
+    findRow->addWidget(nextButton);
+    findRow->addWidget(closeButton);
+
+    m_findStatus = new QLabel(m_findBar);
+    m_findStatus->setObjectName(QStringLiteral("MarkdownFindStatus"));
+    m_findStatus->setMinimumWidth(60);
+    findRow->addWidget(m_findStatus);
+    layout->addLayout(findRow);
+
+    m_replaceRow = new QWidget(m_findBar);
+    auto *replaceLayout = new QHBoxLayout(m_replaceRow);
+    replaceLayout->setContentsMargins(0, 0, 0, 0);
+    replaceLayout->setSpacing(6);
+    m_replaceInput = new QLineEdit(m_replaceRow);
+    m_replaceInput->setObjectName(QStringLiteral("MarkdownFindInput"));
+    m_replaceInput->setPlaceholderText(QStringLiteral("替换为"));
+    replaceLayout->addWidget(m_replaceInput, 1);
+    auto *replaceButton = makeButton(QStringLiteral("替换"));
+    auto *replaceAllButton = makeButton(QStringLiteral("全部替换"));
+    replaceLayout->addWidget(replaceButton);
+    replaceLayout->addWidget(replaceAllButton);
+    layout->addWidget(m_replaceRow);
+
+    m_findBar->hide();
+
+    m_findHighlightTimer = new QTimer(this);
+    m_findHighlightTimer->setSingleShot(true);
+    m_findHighlightTimer->setInterval(120);
+    connect(m_findHighlightTimer, &QTimer::timeout,
+            this, &MarkdownTool::updateFindHighlights);
+
+    connect(m_findInput, &QLineEdit::textChanged, this, [this] {
+        m_findStatus->clear();
+        m_findHighlightTimer->start();
+    });
+    connect(m_findInput, &QLineEdit::returnPressed, this, [this] { findNext(false); });
+    connect(prevButton, &QPushButton::clicked, this, [this] { findNext(true); });
+    connect(nextButton, &QPushButton::clicked, this, [this] { findNext(false); });
+    connect(closeButton, &QPushButton::clicked, this, &MarkdownTool::hideFindBar);
+    connect(m_replaceInput, &QLineEdit::returnPressed, this, &MarkdownTool::replaceCurrent);
+    connect(replaceButton, &QPushButton::clicked, this, &MarkdownTool::replaceCurrent);
+    connect(replaceAllButton, &QPushButton::clicked, this, &MarkdownTool::replaceAll);
+}
+
+void MarkdownTool::showFindBar(bool replaceMode)
+{
+    if (m_readMode)
+        setReadMode(false);
+    if (!m_findBar)
+        return;
+
+    m_replaceRow->setVisible(replaceMode);
+    m_findBar->show();
+    const QString selected = m_editor->textCursor().selectedText();
+    if (!selected.isEmpty() && !selected.contains(QChar::ParagraphSeparator))
+        m_findInput->setText(selected);
+    m_findInput->setFocus(Qt::ShortcutFocusReason);
+    m_findInput->selectAll();
+    m_findStatus->clear();
+    updateFindHighlights();
+}
+
+void MarkdownTool::hideFindBar()
+{
+    if (!m_findBar)
+        return;
+    m_findBar->hide();
+    clearFindHighlights();
+    m_editor->setFocus(Qt::OtherFocusReason);
+}
+
+void MarkdownTool::findNext(bool backward)
+{
+    if (!m_findBar)
+        return;
+    if (!m_findBar->isVisible()) {
+        showFindBar(false);
+        return;
+    }
+    findNextMatch(backward);
+}
+
+bool MarkdownTool::findNextMatch(bool backward)
+{
+    const QString query = m_findInput->text();
+    if (query.isEmpty()) {
+        clearFindHighlights();
+        return false;
+    }
+
+    QTextDocument::FindFlags flags;
+    if (backward)
+        flags |= QTextDocument::FindBackward;
+
+    bool found = m_editor->find(query, flags);
+    if (!found) {
+        QTextCursor cursor = m_editor->textCursor();
+        cursor.movePosition(backward ? QTextCursor::End : QTextCursor::Start);
+        m_editor->setTextCursor(cursor);
+        found = m_editor->find(query, flags);
+    }
+    if (!found) {
+        m_findStatus->setText(QStringLiteral("未找到"));
+        return false;
+    }
+
+    m_findStatus->clear();
+    updateFindHighlights();
+    return true;
+}
+
+void MarkdownTool::replaceCurrent()
+{
+    if (!m_findInput || !m_replaceInput)
+        return;
+    const QString query = m_findInput->text();
+    if (query.isEmpty())
+        return;
+
+    QTextCursor cursor = m_editor->textCursor();
+    if (!cursor.hasSelection()
+        || cursor.selectedText().compare(query, Qt::CaseInsensitive) != 0) {
+        if (!findNextMatch(false))
+            return;
+        cursor = m_editor->textCursor();
+    }
+    cursor.insertText(m_replaceInput->text());
+    findNextMatch(false);
+}
+
+void MarkdownTool::replaceAll()
+{
+    if (!m_findInput || !m_replaceInput)
+        return;
+    const QString query = m_findInput->text();
+    if (query.isEmpty())
+        return;
+
+    const QString replacement = m_replaceInput->text();
+    QTextCursor cursor(m_editor->document());
+    cursor.beginEditBlock();
+    int count = 0;
+    while (count < 50000) {
+        QTextCursor found = m_editor->document()->find(query, cursor);
+        if (found.isNull())
+            break;
+        found.insertText(replacement);
+        cursor = found;
+        ++count;
+    }
+    cursor.endEditBlock();
+    m_findStatus->setText(QStringLiteral("已替换 %1 处").arg(count));
+    updateFindHighlights();
+}
+
+void MarkdownTool::updateFindHighlights()
+{
+    if (!m_editor || !m_findBar || !m_findBar->isVisible()
+        || !m_findInput || m_findInput->text().isEmpty()) {
+        clearFindHighlights();
+        return;
+    }
+
+    const QString query = m_findInput->text();
+    QList<QTextEdit::ExtraSelection> selections;
+    QTextCharFormat format;
+    format.setBackground(QColor(138, 180, 248, 48));
+    QTextCursor cursor(m_editor->document());
+    for (int count = 0; count < 500; ++count) {
+        const QTextCursor found = m_editor->document()->find(query, cursor);
+        if (found.isNull())
+            break;
+        QTextEdit::ExtraSelection selection;
+        selection.cursor = found;
+        selection.format = format;
+        selections.append(selection);
+        cursor.setPosition(found.selectionEnd());
+    }
+    m_editor->setExtraSelections(selections);
+    if (selections.isEmpty())
+        m_findStatus->setText(QStringLiteral("未找到"));
+}
+
+void MarkdownTool::clearFindHighlights()
+{
+    if (m_editor)
+        m_editor->setExtraSelections({});
+    if (m_findStatus)
+        m_findStatus->clear();
+}
+
+void MarkdownTool::onEditorScroll()
+{
+    if (!m_syncScroll || m_scrollSyncGuard || m_readMode
+        || !m_previewReady || !m_previewHost) {
+        return;
+    }
+
+    QScrollBar *bar = m_editor->verticalScrollBar();
+    const int range = bar->maximum() - bar->minimum();
+    if (range <= 0)
+        return;
+
+    const double ratio = double(bar->value() - bar->minimum()) / range;
+    m_scrollSyncGuard = true;
+    m_previewHost->executeScript(
+        QStringLiteral("window.setScrollRatio(%1);").arg(ratio, 0, 'f', 6));
+    QTimer::singleShot(40, this, [this] { m_scrollSyncGuard = false; });
 }
 
 void MarkdownTool::schedulePreview()
@@ -728,6 +1002,19 @@ void MarkdownTool::handlePreviewMessage(const QString &json)
             setTaskChecked(line, checked);
     } else if (type == QStringLiteral("open-link")) {
         openPreviewLink(message.value(QStringLiteral("href")).toString());
+    } else if (type == QStringLiteral("preview-scroll")) {
+        if (!m_syncScroll || m_scrollSyncGuard)
+            return;
+        const double ratio = qBound(0.0,
+                                    message.value(QStringLiteral("ratio")).toDouble(),
+                                    1.0);
+        QScrollBar *bar = m_editor->verticalScrollBar();
+        const int range = bar->maximum() - bar->minimum();
+        if (range <= 0)
+            return;
+        m_scrollSyncGuard = true;
+        bar->setValue(bar->minimum() + qRound(ratio * range));
+        QTimer::singleShot(40, this, [this] { m_scrollSyncGuard = false; });
     }
 }
 
