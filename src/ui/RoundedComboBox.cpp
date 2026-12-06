@@ -37,9 +37,13 @@ void RoundedComboBox::polishPopup()
     popup->setStyleSheet(QStringLiteral(
         "QWidget[roundedPopup=\"true\"] {"
         " background-color: #171c1f;"
-        " border: none;"
+        " border: 1px solid rgba(255, 255, 255, 0.10);"
         "}"));
     itemView->setFrameShape(QFrame::NoFrame);
+    itemView->setStyleSheet(QStringLiteral(
+        "QAbstractItemView { background-color: #171c1f; border: none; }"));
+    itemView->viewport()->setStyleSheet(
+        QStringLiteral("background-color: #171c1f;"));
 
     // QComboBox's private popup container can still paint a 1px rectangular
     // frame around the rounded list, most visible when there is only one item.
@@ -86,9 +90,7 @@ void RoundedComboBox::polishPopup()
         popup->move(x, below.y());
     }
 
-    // Clip the private popup frame: the QComboBox drop-down container draws a
-    // 1 px rectangular outline around the rounded list on some styles.
-    const QRect clip = popup->rect().adjusted(1, 1, -1, -1);
+    const QRect clip = popup->rect();
     if (clip.width() <= 0 || clip.height() <= 0)
         return;
 

@@ -1131,8 +1131,8 @@ QComboBox QAbstractItemView::item:hover {
 }
 
 QComboBox QAbstractItemView::item:selected {
-    background-color: transparent;
-    color: #8ab4f8;
+    background-color: rgba(138, 180, 248, 0.14);
+    color: #e6f0ff;
 }
 
 QComboBox QLineEdit {
