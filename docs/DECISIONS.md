@@ -767,7 +767,19 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 遮罩只覆盖分栏区域，工具栏和状态栏保持可见；退出阅读模式时恢复进入前的编辑/预览分栏比例
 - `WebView2Host` 绘制不透明底色作为原生表面 resize 期间的后备，避免短暂露出桌面
 
+---
 
+## 2026-12-06 · Markdown 全语法渲染
+
+- 预览目标定为 CommonMark/GFM 全量 + 常用扩展：脚注、定义列表、缩写、`==高亮==`、上下标、Emoji、表格、任务列表、数学公式、Mermaid、GitHub 提示块、`::: note` 容器、标题锚点和 `[TOC]`
+- 数学公式使用 MathJax SVG 输出，支持 `$...$` 和 `$$...$$`；自定义 markdown-it 规则先于 sup/sub 消费数学内容，避免 TeX 的 `x^2` 被解析成 HTML 上标
+- Mermaid 使用内置的 `mermaid.min.js`，暗色主题、`securityLevel: strict`；在预览更新后异步渲染
+- 内嵌 HTML 由 markdown-it 放行，再经 DOMPurify 清洗；禁止 `script/iframe/object/embed/form/style`，保留 `details/summary`、`img`、表格等安全标签
+- 标题 ID 由 `markdown-it-anchor` 生成，`[TOC]` 自动替换为目录；预览内 `#anchor` 链接在页面内滚动，外部链接仍交给系统浏览器
+- 预览资源不再拼成超大 `NavigateToString` 字符串（WebView2 有 2MB 限制），而是首次使用时从 qrc 解压到应用数据目录，再加载本地 `preview.html` 和外部 JS/CSS
+- 打开文件时把 `<base>` 指向 Markdown 所在目录，本地相对图片可通过 `file://` 正常加载；YAML Front Matter 在预览中隐藏
+- 预览资源签名基于内容哈希，更新资源后会自动重新解压；代码块继续使用 highlight.js
+- 仍待补齐：编辑器 Markdown 语法高亮、相对 `.md` 链接在工具内跳转、任务列表勾选回写、导出 HTML/PDF
 
 
 

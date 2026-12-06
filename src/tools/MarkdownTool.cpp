@@ -11,6 +11,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -36,6 +37,7 @@
 #include <QShortcut>
 #include <QSplitter>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QTextCursor>
 #include <QTimer>
 #include <QUrl>
@@ -84,6 +86,30 @@ private:
     QTimer m_hold;
 };
 
+constexpr int kPreviewAssetsVersion = 1;
+
+QString previewAssetsDirectory()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/markdown-preview");
+}
+
+bool writeResourceFile(const QString &resourcePath, const QString &targetPath)
+{
+    QFile source(resourcePath);
+    if (!source.open(QIODevice::ReadOnly))
+        return false;
+
+    QSaveFile target(targetPath);
+    if (!target.open(QIODevice::WriteOnly))
+        return false;
+
+    const QByteArray data = source.readAll();
+    if (target.write(data) != data.size())
+        return false;
+    return target.commit();
+}
+
 QString markdownFromMime(const QMimeData *mime)
 {
     if (!mime || !mime->hasUrls())
@@ -99,14 +125,6 @@ QString markdownFromMime(const QMimeData *mime)
         }
     }
     return QString();
-}
-
-QString escapeScript(const QString &js)
-{
-    QString escaped = js;
-    escaped.replace(QStringLiteral("</script"), QStringLiteral("<\\/script"),
-                    Qt::CaseInsensitive);
-    return escaped;
 }
 
 } // namespace
@@ -284,6 +302,14 @@ void MarkdownTool::ensurePreviewHost()
     if (m_previewHost)
         return;
 
+    QString htmlPath;
+    if (!ensurePreviewAssets(&htmlPath)) {
+        m_previewPlaceholder->setText(
+            QStringLiteral("Markdown 预览资源初始化失败"));
+        m_previewPlaceholder->show();
+        return;
+    }
+
     m_previewHost = new WebView2Host(m_previewPane);
     m_previewHost->setInterceptShortcuts(false);
     m_previewHost->setBackgroundColor(QColor(QStringLiteral("#10151c")));
@@ -291,14 +317,11 @@ void MarkdownTool::ensurePreviewHost()
         layout->addWidget(m_previewHost, 1);
     m_previewPlaceholder->hide();
 
-    connect(m_previewHost, &WebView2Host::ready, this,
-            [this] { m_previewHost->setHtml(previewShell()); });
     connect(m_previewHost, &WebView2Host::loadingChanged, this, [this](bool loading) {
         if (loading)
             return;
-        // The initial about:blank and the real preview shell both finish here.
-        // Re-render on every completion so the shell load cannot be missed.
         m_previewReady = true;
+        updatePreviewBase();
         if (!m_editor->toPlainText().isEmpty())
             renderPreview();
     });
@@ -313,7 +336,7 @@ void MarkdownTool::ensurePreviewHost()
     connect(m_previewHost, &WebView2Host::newWindowRequested, this,
             [](const QUrl &url) { QDesktopServices::openUrl(url); });
 
-    m_previewHost->initialize(QUrl(QStringLiteral("about:blank")));
+    m_previewHost->initialize(QUrl::fromLocalFile(htmlPath));
 }
 
 void MarkdownTool::schedulePreview()
@@ -350,61 +373,116 @@ void MarkdownTool::renderPreview()
         QStringLiteral("window.renderMarkdown(%1);").arg(literal));
 }
 
-QString MarkdownTool::previewShell()
+bool MarkdownTool::ensurePreviewAssets(QString *htmlPath)
 {
-    if (!m_previewShell.isEmpty())
-        return m_previewShell;
+    const QStringList styles = {
+        QStringLiteral("github-dark.min.css"),
+        QStringLiteral("preview.css")
+    };
+    const QStringList scripts = {
+        QStringLiteral("markdown-it.min.js"),
+        QStringLiteral("markdown-it-task-lists.min.js"),
+        QStringLiteral("markdown-it-footnote.min.js"),
+        QStringLiteral("markdown-it-deflist.min.js"),
+        QStringLiteral("markdown-it-abbr.min.js"),
+        QStringLiteral("markdown-it-mark.min.js"),
+        QStringLiteral("markdown-it-sub.min.js"),
+        QStringLiteral("markdown-it-sup.min.js"),
+        QStringLiteral("markdown-it-emoji.min.js"),
+        QStringLiteral("markdown-it-anchor.js"),
+        QStringLiteral("markdown-it-container.min.js"),
+        QStringLiteral("highlight.min.js"),
+        QStringLiteral("dompurify.min.js"),
+        QStringLiteral("mathjax-config.js"),
+        QStringLiteral("mathjax-tex-svg.js"),
+        QStringLiteral("mermaid.min.js"),
+        QStringLiteral("preview.js")
+    };
+    const QStringList assets = styles + scripts;
 
-    const QString markdownIt = readResource(QStringLiteral(":/markdown/markdown-it.min.js"));
-    const QString taskLists =
-        readResource(QStringLiteral(":/markdown/markdown-it-task-lists.min.js"));
-    const QString highlightJs = readResource(QStringLiteral(":/markdown/highlight.min.js"));
-    const QString highlightCss =
-        readResource(QStringLiteral(":/markdown/github-dark.min.css"));
-    const QString previewCss = readResource(QStringLiteral(":/markdown/preview.css"));
+    const QString directory = previewAssetsDirectory();
+    if (!QDir().mkpath(directory))
+        return false;
 
-    m_previewShell = QStringLiteral(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><style>");
-    m_previewShell += highlightCss;
-    m_previewShell += previewCss;
-    m_previewShell += QStringLiteral(
-        "</style></head><body><div id=\"content\"></div><script>");
-    m_previewShell += escapeScript(markdownIt);
-    m_previewShell += QLatin1Char('\n');
-    m_previewShell += escapeScript(taskLists);
-    m_previewShell += QLatin1Char('\n');
-    m_previewShell += escapeScript(highlightJs);
-    m_previewShell += QStringLiteral(
-        "</script><script>\n"
-        "try {\n"
-        "  const md = window.markdownit({html:false, linkify:true, breaks:false});\n"
-        "  if (window.markdownitTaskLists) md.use(window.markdownitTaskLists, {enabled:false});\n"
-        "  md.renderer.rules.link_open = function(tokens, idx, options, env, self) {\n"
-        "    tokens[idx].attrSet('target', '_blank');\n"
-        "    tokens[idx].attrSet('rel', 'noreferrer');\n"
-        "    return self.renderToken(tokens, idx, options);\n"
-        "  };\n"
-        "  const content = document.getElementById('content');\n"
-        "  window.renderMarkdown = function(text) {\n"
-        "    try {\n"
-        "      const y = window.scrollY;\n"
-        "      content.innerHTML = md.render(text || '');\n"
-        "      content.querySelectorAll('pre code').forEach(function(el) {\n"
-        "        if (window.hljs) hljs.highlightElement(el);\n"
-        "      });\n"
-        "      window.scrollTo(0, y);\n"
-        "    } catch (e) {\n"
-        "      window.__mdError = String(e);\n"
-        "      document.title = 'MDRENDER:' + e;\n"
-        "    }\n"
-        "  };\n"
-        "  window.renderMarkdown('');\n"
-        "} catch (e) {\n"
-        "  window.__mdError = String(e);\n"
-        "  document.title = 'MDINIT:' + e;\n"
-        "}\n"
-        "</script></body></html>");
-    return m_previewShell;
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    hash.addData(QByteArray::number(kPreviewAssetsVersion));
+    for (const QString &name : assets) {
+        QFile file(QStringLiteral(":/markdown/") + name);
+        if (!file.open(QIODevice::ReadOnly))
+            return false;
+        hash.addData(file.readAll());
+    }
+    const QString signature = QString::fromLatin1(hash.result().toHex());
+
+    bool current = true;
+    QFile marker(directory + QStringLiteral("/version.txt"));
+    if (!marker.open(QIODevice::ReadOnly)
+        || QString::fromLatin1(marker.readAll()).trimmed() != signature) {
+        current = false;
+    }
+    if (current) {
+        for (const QString &name : assets) {
+            if (!QFileInfo::exists(directory + QLatin1Char('/') + name)) {
+                current = false;
+                break;
+            }
+        }
+    }
+
+    if (!current) {
+        for (const QString &name : assets) {
+            if (!writeResourceFile(QStringLiteral(":/markdown/") + name,
+                                   directory + QLatin1Char('/') + name)) {
+                return false;
+            }
+        }
+        QSaveFile version(directory + QStringLiteral("/version.txt"));
+        if (version.open(QIODevice::WriteOnly)) {
+            version.write(signature.toLatin1());
+            version.commit();
+        }
+    }
+
+    QString html = QStringLiteral(
+        "<!doctype html><html><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
+    for (const QString &name : styles)
+        html += QStringLiteral("<link rel=\"stylesheet\" href=\"%1\">").arg(name);
+    html += QStringLiteral("</head><body><div id=\"content\"></div>");
+    for (const QString &name : scripts)
+        html += QStringLiteral("<script src=\"%1\"></script>").arg(name);
+    html += QStringLiteral("</body></html>");
+
+    const QString pagePath = directory + QStringLiteral("/preview.html");
+    QSaveFile page(pagePath);
+    if (!page.open(QIODevice::WriteOnly))
+        return false;
+    const QByteArray pageData = html.toUtf8();
+    if (page.write(pageData) != pageData.size() || !page.commit())
+        return false;
+
+    *htmlPath = pagePath;
+    return true;
+}
+
+void MarkdownTool::updatePreviewBase()
+{
+    if (!m_previewHost)
+        return;
+
+    QString base;
+    if (!m_path.isEmpty()) {
+        QString directory = QFileInfo(m_path).absolutePath();
+        if (!directory.endsWith(QLatin1Char('/')))
+            directory += QLatin1Char('/');
+        base = QUrl::fromLocalFile(directory).toString();
+    }
+
+    QJsonArray array;
+    array.append(base);
+    const QByteArray json = QJsonDocument(array).toJson(QJsonDocument::Compact);
+    const QString literal = QString::fromUtf8(json.mid(1, json.size() - 2));
+    m_previewHost->executeScript(QStringLiteral("window.setPreviewBase(%1);").arg(literal));
 }
 
 void MarkdownTool::updateTitle()
@@ -442,6 +520,7 @@ void MarkdownTool::newFile()
         return;
 
     m_path.clear();
+    updatePreviewBase();
     m_loading = true;
     m_editor->clear();
     m_loading = false;
@@ -499,6 +578,7 @@ void MarkdownTool::openFile(const QString &path)
 
     m_path = info.absoluteFilePath();
     QSettings().setValue(QStringLiteral("markdown/lastDir"), info.absolutePath());
+    updatePreviewBase();
 
     m_loading = true;
     m_editor->setPlainText(text);
@@ -557,7 +637,9 @@ bool MarkdownTool::saveAs()
         return false;
     }
 
+    updatePreviewBase();
     updateTitle();
+    schedulePreview();
     return true;
 }
 
@@ -679,14 +761,6 @@ QString MarkdownTool::displayName() const
 {
     return m_path.isEmpty() ? QStringLiteral("未命名.md")
                             : QFileInfo(m_path).fileName();
-}
-
-QString MarkdownTool::readResource(const QString &path)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
-        return QString();
-    return QString::fromUtf8(file.readAll());
 }
 
 void MarkdownTool::dragEnterEvent(QDragEnterEvent *event)

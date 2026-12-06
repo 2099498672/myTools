@@ -1,0 +1,430 @@
+(function () {
+    'use strict';
+
+    const content = document.getElementById('content');
+    let renderGeneration = 0;
+    let mermaidGeneration = 0;
+
+    const alertLabels = {
+        note: '注意',
+        tip: '提示',
+        important: '重要',
+        warning: '警告',
+        caution: '小心'
+    };
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function slugify(text) {
+        return String(text)
+            .trim()
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'section';
+    }
+
+    // Math has to be consumed before the sup/sub rules, otherwise TeX like
+    // e^{-x^2} is turned into HTML <sup> tags and MathJax cannot parse it.
+    function mathPlugin(md) {
+        md.inline.ruler.before('emphasis', 'math_inline', function (state, silent) {
+            const start = state.pos;
+            if (state.src.charCodeAt(start) !== 0x24)
+                return false;
+            if (state.src.charCodeAt(start + 1) === 0x24)
+                return false;
+            if (start + 2 >= state.posMax)
+                return false;
+            const first = state.src[start + 1];
+            if (first === ' ' || first === '\n' || first === '\t')
+                return false;
+
+            let pos = start + 1;
+            while (pos < state.posMax) {
+                const ch = state.src[pos];
+                if (ch === '\n')
+                    return false;
+                if (ch === '\\') {
+                    pos += 2;
+                    continue;
+                }
+                if (ch === '$')
+                    break;
+                pos++;
+            }
+            if (pos >= state.posMax || state.src[pos] !== '$')
+                return false;
+            if (pos === start + 1)
+                return false;
+            const last = state.src[pos - 1];
+            if (last === ' ' || last === '\\')
+                return false;
+
+            if (!silent) {
+                const token = state.push('math_inline', 'math', 0);
+                token.content = state.src.slice(start + 1, pos);
+            }
+            state.pos = pos + 1;
+            return true;
+        });
+
+        md.block.ruler.before('paragraph', 'math_block', function (state, startLine, endLine, silent) {
+            const start = state.bMarks[startLine] + state.tShift[startLine];
+            const max = state.eMarks[startLine];
+            const line = state.src.slice(start, max);
+            if (!line.startsWith('$$'))
+                return false;
+
+            const rest = line.slice(2);
+            let content = '';
+            let closeLine = startLine;
+            let closed = false;
+            const sameLine = rest.indexOf('$$');
+            if (sameLine !== -1) {
+                content = rest.slice(0, sameLine);
+                closed = true;
+            } else {
+                const lines = [];
+                if (rest.trim())
+                    lines.push(rest);
+                for (let next = startLine + 1; next < endLine; next++) {
+                    const lineStart = state.bMarks[next] + state.tShift[next];
+                    const lineMax = state.eMarks[next];
+                    const text = state.src.slice(lineStart, lineMax);
+                    if (text.trim() === '$$') {
+                        closeLine = next;
+                        closed = true;
+                        break;
+                    }
+                    lines.push(text);
+                }
+                content = lines.join('\n');
+            }
+            if (!closed)
+                return false;
+            if (silent)
+                return true;
+
+            const token = state.push('math_block', 'math', 0);
+            token.block = true;
+            token.content = content.trim();
+            token.map = [startLine, closeLine + 1];
+            state.line = closeLine + 1;
+            return true;
+        });
+
+        md.renderer.rules.math_inline = function (tokens, idx) {
+            return '<span class="math-inline">\\(' +
+                md.utils.escapeHtml(tokens[idx].content) + '\\)</span>';
+        };
+        md.renderer.rules.math_block = function (tokens, idx) {
+            return '<div class="math-display">\\[' +
+                md.utils.escapeHtml(tokens[idx].content) + '\\]</div>\n';
+        };
+    }
+
+    const md = window.markdownit({
+        html: true,
+        linkify: true,
+        breaks: false,
+        typographer: false
+    });
+
+    if (window.markdownitTaskLists)
+        md.use(window.markdownitTaskLists, { enabled: false });
+    if (window.markdownitFootnote)
+        md.use(window.markdownitFootnote);
+    if (window.markdownitDeflist)
+        md.use(window.markdownitDeflist);
+    if (window.markdownitAbbr)
+        md.use(window.markdownitAbbr);
+    if (window.markdownitMark)
+        md.use(window.markdownitMark);
+    if (window.markdownitSub)
+        md.use(window.markdownitSub);
+    if (window.markdownitSup)
+        md.use(window.markdownitSup);
+    if (window.markdownitEmoji)
+        md.use(window.markdownitEmoji);
+    if (window.markdownItAnchor) {
+        md.use(window.markdownItAnchor, {
+            slugify: slugify,
+            permalink: false
+        });
+    }
+    if (window.markdownitContainer) {
+        ['note', 'tip', 'important', 'warning', 'caution'].forEach(function (name) {
+            md.use(window.markdownitContainer, name, {
+                render: function (tokens, idx) {
+                    if (tokens[idx].nesting !== 1)
+                        return '</div></div>';
+                    const info = tokens[idx].info.trim();
+                    const custom = info.slice(name.length).trim();
+                    const title = custom || alertLabels[name] || name;
+                    return '<div class="md-alert md-alert-' + name + '">' +
+                        '<div class="md-alert-title">' + escapeHtml(title) + '</div>' +
+                        '<div class="md-alert-body">';
+                }
+            });
+        });
+    }
+
+    md.use(mathPlugin);
+
+    md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
+        const href = tokens[idx].attrGet('href') || '';
+        if (href.charAt(0) !== '#') {
+            tokens[idx].attrSet('target', '_blank');
+            tokens[idx].attrSet('rel', 'noreferrer');
+        }
+        return self.renderToken(tokens, idx, options);
+    };
+
+    function stripFrontMatter(text) {
+        if (!text.startsWith('---'))
+            return text;
+        const lines = text.split(/\r?\n/);
+        if (lines[0].trim() !== '---')
+            return text;
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (line !== '---' && line !== '...')
+                continue;
+            const meta = lines.slice(1, i).join('\n');
+            if (!/^\s*[A-Za-z0-9_-]+\s*:/m.test(meta))
+                return text;
+            return lines.slice(i + 1).join('\n');
+        }
+        return text;
+    }
+
+    function applyGitHubAlerts() {
+        content.querySelectorAll('blockquote').forEach(function (quote) {
+            const first = quote.querySelector(':scope > p');
+            if (!first)
+                return;
+            const match = first.textContent.match(
+                /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i);
+            if (!match)
+                return;
+            const type = match[1].toLowerCase();
+            quote.classList.add('md-alert', 'md-alert-' + type);
+            first.textContent = first.textContent.slice(match[0].length).trimStart();
+            if (!first.textContent) {
+                first.remove();
+                if (!quote.firstElementChild) {
+                    quote.classList.remove('md-alert');
+                    return;
+                }
+            }
+            const title = document.createElement('div');
+            title.className = 'md-alert-title';
+            title.textContent = alertLabels[type] || match[1];
+            quote.insertBefore(title, quote.firstChild);
+        });
+    }
+
+    function applyToc() {
+        const marker = Array.from(content.querySelectorAll('p')).find(function (p) {
+            return p.textContent.trim() === '[TOC]';
+        });
+        if (!marker)
+            return;
+
+        const headings = Array.from(
+            content.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]'));
+        if (!headings.length)
+            return;
+
+        const nav = document.createElement('nav');
+        nav.className = 'md-toc';
+        const title = document.createElement('div');
+        title.className = 'md-toc-title';
+        title.textContent = '目录';
+
+        const list = document.createElement('ul');
+        headings.forEach(function (heading) {
+            const item = document.createElement('li');
+            item.className = 'md-toc-level-' + heading.tagName.toLowerCase();
+            const link = document.createElement('a');
+            link.href = '#' + heading.id;
+            link.textContent = heading.textContent.trim();
+            item.appendChild(link);
+            list.appendChild(item);
+        });
+
+        nav.appendChild(title);
+        nav.appendChild(list);
+        marker.replaceWith(nav);
+    }
+
+    function fixLinks() {
+        content.querySelectorAll('a[href]').forEach(function (link) {
+            const href = link.getAttribute('href') || '';
+            if (href.charAt(0) !== '#') {
+                link.setAttribute('target', '_blank');
+                link.setAttribute('rel', 'noreferrer');
+            }
+        });
+    }
+
+    function highlightCode() {
+        if (!window.hljs)
+            return;
+        content.querySelectorAll('pre code').forEach(function (block) {
+            if (block.classList.contains('language-mermaid'))
+                return;
+            try {
+                window.hljs.highlightElement(block);
+            } catch (error) {
+                // Unknown languages stay as plain code blocks.
+            }
+        });
+    }
+
+    function typesetMath(generation, scrollY) {
+        if (!window.MathJax || !window.MathJax.typesetPromise
+            || !window.MathJax.startup || !window.MathJax.startup.promise) {
+            return;
+        }
+        window.MathJax.startup.promise.then(function () {
+            if (generation !== renderGeneration)
+                return null;
+            return window.MathJax.typesetPromise([content]);
+        }).then(function () {
+            if (generation === renderGeneration)
+                window.scrollTo(0, scrollY);
+        }).catch(function (error) {
+            console.warn('MathJax typeset failed', error);
+        });
+    }
+
+    function renderMermaid(generation, scrollY) {
+        if (!window.mermaid)
+            return;
+        const blocks = Array.from(
+            content.querySelectorAll('pre > code.language-mermaid'));
+        if (!blocks.length)
+            return;
+
+        const nodes = blocks.map(function (block) {
+            const container = document.createElement('div');
+            container.className = 'mermaid';
+            container.textContent = block.textContent;
+            block.parentElement.replaceWith(container);
+            return container;
+        });
+
+        const current = ++mermaidGeneration;
+        let pending;
+        try {
+            pending = window.mermaid.run({ nodes: nodes, suppressErrors: true });
+        } catch (error) {
+            console.warn('Mermaid render failed', error);
+            return;
+        }
+        Promise.resolve(pending).then(function () {
+            if (generation === renderGeneration && current === mermaidGeneration)
+                window.scrollTo(0, scrollY);
+        }).catch(function (error) {
+            console.warn('Mermaid render failed', error);
+        });
+    }
+
+    if (window.mermaid) {
+        try {
+            window.mermaid.initialize({
+                startOnLoad: false,
+                theme: 'dark',
+                securityLevel: 'strict',
+                fontFamily: '"Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif',
+                themeVariables: {
+                    background: '#10151c',
+                    primaryColor: '#1b2430',
+                    primaryTextColor: '#d6deda',
+                    primaryBorderColor: '#457cbe',
+                    lineColor: '#8ab4f8',
+                    secondaryColor: '#171c1f',
+                    tertiaryColor: '#10151c'
+                }
+            });
+        } catch (error) {
+            console.warn('Mermaid init failed', error);
+        }
+    }
+
+    content.addEventListener('click', function (event) {
+        const element = event.target instanceof Element ? event.target : null;
+        const link = element ? element.closest('a[href]') : null;
+        if (!link)
+            return;
+        const href = link.getAttribute('href') || '';
+        if (href.charAt(0) !== '#')
+            return;
+        event.preventDefault();
+        let id = href.slice(1);
+        try {
+            id = decodeURIComponent(id);
+        } catch (error) {
+            // Keep the raw fragment if it is not valid percent encoding.
+        }
+        const target = document.getElementById(id);
+        if (target)
+            target.scrollIntoView({ block: 'start' });
+    });
+
+    window.setPreviewBase = function (baseUrl) {
+        let base = document.querySelector('base');
+        if (!baseUrl) {
+            if (base)
+                base.remove();
+            return;
+        }
+        if (!base) {
+            base = document.createElement('base');
+            document.head.prepend(base);
+        }
+        base.href = baseUrl;
+    };
+
+    window.renderMarkdown = function (text) {
+        const generation = ++renderGeneration;
+        const scrollY = window.scrollY;
+        try {
+            const body = stripFrontMatter(String(text || ''));
+            let html = md.render(body);
+
+            if (window.DOMPurify) {
+                html = window.DOMPurify.sanitize(html, {
+                    ADD_ATTR: ['target', 'rel', 'id'],
+                    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'style'],
+                    FORBID_ATTR: ['srcdoc']
+                });
+            }
+
+            content.innerHTML = html;
+            fixLinks();
+            applyGitHubAlerts();
+            applyToc();
+            highlightCode();
+            typesetMath(generation, scrollY);
+            renderMermaid(generation, scrollY);
+            window.scrollTo(0, scrollY);
+        } catch (error) {
+            content.innerHTML = '<div class="md-error">Markdown 渲染失败：' +
+                escapeHtml(error && error.message ? error.message : String(error)) +
+                '</div>';
+            console.error(error);
+        }
+    };
+
+    window.renderMarkdown('');
+})();

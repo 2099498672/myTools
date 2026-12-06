@@ -6,10 +6,36 @@
         <file>icons/chevron-right.svg</file>
         <file>markdown/markdown-it.min.js</file>
         <file>markdown/markdown-it-task-lists.min.js</file>
+        <file>markdown/markdown-it-footnote.min.js</file>
+        <file>markdown/markdown-it-deflist.min.js</file>
+        <file>markdown/markdown-it-abbr.min.js</file>
+        <file>markdown/markdown-it-mark.min.js</file>
+        <file>markdown/markdown-it-sub.min.js</file>
+        <file>markdown/markdown-it-sup.min.js</file>
+        <file>markdown/markdown-it-emoji.min.js</file>
+        <file>markdown/markdown-it-anchor.js</file>
+        <file>markdown/markdown-it-container.min.js</file>
         <file>markdown/highlight.min.js</file>
+        <file>markdown/dompurify.min.js</file>
+        <file>markdown/mathjax-config.js</file>
+        <file>markdown/mathjax-tex-svg.js</file>
+        <file>markdown/mermaid.min.js</file>
+        <file>markdown/preview.js</file>
         <file>markdown/github-dark.min.css</file>
         <file>markdown/preview.css</file>
         <file>markdown/LICENSE-markdown-it.txt</file>
+        <file>markdown/LICENSE-markdown-it-footnote.txt</file>
+        <file>markdown/LICENSE-markdown-it-deflist.txt</file>
+        <file>markdown/LICENSE-markdown-it-abbr.txt</file>
+        <file>markdown/LICENSE-markdown-it-mark.txt</file>
+        <file>markdown/LICENSE-markdown-it-sub.txt</file>
+        <file>markdown/LICENSE-markdown-it-sup.txt</file>
+        <file>markdown/LICENSE-markdown-it-emoji.txt</file>
+        <file>markdown/LICENSE-markdown-it-anchor.txt</file>
+        <file>markdown/LICENSE-markdown-it-container.txt</file>
         <file>markdown/LICENSE-highlight.js.txt</file>
+        <file>markdown/LICENSE-dompurify.txt</file>
+        <file>markdown/LICENSE-mathjax.txt</file>
+        <file>markdown/LICENSE-mermaid.txt</file>
     </qresource>
 </RCC>

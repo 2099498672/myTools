@@ -44,10 +44,10 @@ private:
     void setReadMode(bool read);
     void applyReadMode(bool read, bool wasRead);
     bool coverSwitch();
-    QString previewShell();
+    bool ensurePreviewAssets(QString *htmlPath);
+    void updatePreviewBase();
     QString initialDirectory() const;
     QString displayName() const;
-    static QString readResource(const QString &path);
 
     ToolScaffold *m_scaffold = nullptr;
     QPlainTextEdit *m_editor = nullptr;
@@ -61,7 +61,6 @@ private:
     int m_coverHoldMs = 0;
     QList<int> m_editSizes;
     QString m_path;
-    QString m_previewShell;
     bool m_dirty = false;
     bool m_loading = false;
     bool m_pageHooks = false;

@@ -562,15 +562,6 @@ void WebView2Host::setBackgroundColor(const QColor &color)
     m_hasBackgroundColor = color.isValid();
 }
 
-void WebView2Host::setHtml(const QString &html)
-{
-    if (!m_webview)
-        return;
-
-    const std::wstring content = html.toStdWString();
-    m_webview->NavigateToString(content.c_str());
-}
-
 void WebView2Host::executeScript(const QString &script)
 {
     if (!m_webview)

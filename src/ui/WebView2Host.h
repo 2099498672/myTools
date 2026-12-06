@@ -20,7 +20,6 @@ public:
 
     void initialize(const QUrl &initialUrl);
     void navigate(const QUrl &url);
-    void setHtml(const QString &html);
     void executeScript(const QString &script);
     void setBackgroundColor(const QColor &color);
     void goBack();
