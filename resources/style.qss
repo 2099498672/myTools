@@ -1122,16 +1122,16 @@ QComboBox QAbstractItemView::item {
     min-height: 26px;
     padding: 3px 8px;
     border-radius: 5px;
-    background-color: transparent;
+    background-color: #171c1f;
     color: #d6deda;
 }
 
 QComboBox QAbstractItemView::item:hover {
-    background-color: rgba(255, 255, 255, 0.045);
+    background-color: #1e2429;
 }
 
 QComboBox QAbstractItemView::item:selected {
-    background-color: rgba(138, 180, 248, 0.14);
+    background-color: #1f2d3f;
     color: #e6f0ff;
 }
 
