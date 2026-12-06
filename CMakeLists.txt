@@ -45,7 +45,6 @@ qt_add_executable(MyTool WIN32
     src/ui/ActivityBar.cpp
     src/ui/StatusBar.cpp
     src/ui/SettingsPage.cpp
-    src/ui/ClipboardPopup.cpp
     src/ui/ToolScaffold.cpp
     src/ui/DownloadsPanel.cpp
     src/ui/BookmarkBar.cpp

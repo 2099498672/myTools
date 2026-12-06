@@ -109,7 +109,7 @@ SettingsPage::SettingsPage(QWidget *parent)
     };
 
     m_showShortcut = addShortcutRow(QStringLiteral("显示主窗口"));
-    m_clipboardShortcut = addShortcutRow(QStringLiteral("剪贴板快速选择"));
+    m_clipboardShortcut = addShortcutRow(QStringLiteral("打开剪贴板"));
 
     QSettings shortcutSettings;
     m_savedShow = QKeySequence(

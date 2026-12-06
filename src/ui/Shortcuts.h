@@ -5,6 +5,6 @@ namespace Shortcuts {
 inline constexpr char kShowMainDefault[] = "Ctrl+Shift+M";
 inline constexpr char kClipboardDefault[] = "Ctrl+Alt+V";
 inline constexpr char kShowMainKey[] = "shortcuts/showMain";
-inline constexpr char kClipboardKey[] = "shortcuts/clipboardPopup";
+inline constexpr char kClipboardKey[] = "shortcuts/clipboard";
 
 } // namespace Shortcuts

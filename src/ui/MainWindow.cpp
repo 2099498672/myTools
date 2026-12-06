@@ -2,7 +2,6 @@
 
 #include "core/ToolRegistry.h"
 #include "ui/ActivityBar.h"
-#include "ui/ClipboardPopup.h"
 #include "ui/HomePage.h"
 #include "ui/IconFactory.h"
 #include "ui/SettingsPage.h"
@@ -306,11 +305,6 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     qApp->removeEventFilter(this);
-    if (m_clipboardPopup) {
-        m_clipboardPopup->hide();
-        delete m_clipboardPopup;
-        m_clipboardPopup = nullptr;
-    }
 #ifdef Q_OS_WIN
     if (m_hotkeysRegistered) {
         UnregisterHotKey(reinterpret_cast<HWND>(winId()), kHotkeyShowMain);
@@ -454,8 +448,6 @@ void MainWindow::minimizeToTray()
 
 void MainWindow::restoreFromTray()
 {
-    if (m_clipboardPopup)
-        m_clipboardPopup->hide();
     if (m_tray)
         m_tray->hide();
     if (isMinimized())
@@ -466,15 +458,15 @@ void MainWindow::restoreFromTray()
     activateWindow();
 }
 
-void MainWindow::showClipboardPopup()
+void MainWindow::showClipboardTab()
 {
-    if (!m_clipboardPopup)
-        m_clipboardPopup = new ClipboardPopup;
-    if (m_clipboardPopup->isVisible()) {
-        m_clipboardPopup->hide();
+    restoreFromTray();
+    if (!m_workspace->activateTool(QStringLiteral("clipboard"))) {
+        openTool(QStringLiteral("clipboard"));
         return;
     }
-    m_clipboardPopup->showNearCursor();
+    if (Pane *pane = m_workspace->activePane())
+        pane->focusCurrentView();
 }
 
 bool MainWindow::applyHotkeys(const QKeySequence &showMain,
@@ -850,7 +842,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
             return true;
         }
         if (id == kHotkeyClipboard) {
-            showClipboardPopup();
+            showClipboardTab();
             return true;
         }
     }
