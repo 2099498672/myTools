@@ -27,10 +27,6 @@ public:
         setAttribute(Qt::WA_DeleteOnClose, true);
         setObjectName(QStringLiteral("ComboPopup"));
 
-        auto *layout = new QVBoxLayout(this);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(0);
-
         auto *panel = new QFrame(this);
         panel->setObjectName(QStringLiteral("ComboPopupPanel"));
         panel->setAttribute(Qt::WA_StyledBackground, true);
@@ -51,7 +47,6 @@ public:
         m_list->installEventFilter(this);
         m_list->viewport()->installEventFilter(this);
         panelLayout->addWidget(m_list);
-        layout->addWidget(panel);
 
         connect(m_list, &QListWidget::itemClicked, this,
                 [this](QListWidgetItem *item) { acceptItem(item); });
@@ -75,31 +70,41 @@ public:
         const int rowHeight =
             m_list->count() > 0 ? qMax(24, m_list->sizeHintForRow(0)) : 28;
         const int rows = qBound(1, m_list->count(), 10);
-        const int listWidth =
-            qMax(80, qMax(combo->width() - 12, m_list->sizeHintForColumn(0) + 6));
+        const int contentWidth = qMax(80, m_list->sizeHintForColumn(0) + 6);
+        const int popupWidth = qMax(combo->width(), contentWidth + 10);
+        const int listWidth = popupWidth - 10;
         // A little extra vertical room avoids a 1-2px residual scroll range on
         // lists that already show every item.
-        m_list->setFixedSize(listWidth, rows * rowHeight + 6);
+        const int listHeight = rows * rowHeight + 6;
+        m_list->setFixedSize(listWidth, listHeight);
 
         QWidget *panel = m_list->parentWidget();
-        panel->adjustSize();
-        resize(panel->size());
+        const int panelWidth = listWidth + 10;
+        const int panelHeight = listHeight + 10;
 
         const QPoint comboTop = combo->mapToGlobal(QPoint(0, 0));
-        const QPoint below = combo->mapToGlobal(QPoint(0, combo->height() + 2));
+        const QRect comboRect(comboTop, combo->size());
         QScreen *screen = combo->screen();
         const QRect available =
             screen ? screen->availableGeometry() : QRect(0, 0, 1280, 800);
 
-        const int maxX = qMax(available.left() + 4, available.right() - width() - 3);
-        const int x = qBound(available.left() + 4, below.x(), maxX);
-        int y = below.y();
-        if (y + height() > available.bottom() - 4) {
-            y = comboTop.y() - height() - 2;
+        const int maxX =
+            qMax(available.left() + 4, available.right() - panelWidth - 3);
+        const int x = qBound(available.left() + 4, comboTop.x(), maxX);
+        int y = comboTop.y() + combo->height() + 2;
+        if (y + panelHeight > available.bottom() - 4) {
+            y = comboTop.y() - panelHeight - 2;
             if (y < available.top() + 4)
-                y = qMax(available.top() + 4, available.bottom() - height() - 4);
+                y = qMax(available.top() + 4,
+                         available.bottom() - panelHeight - 4);
         }
-        move(x, y);
+
+        const QRect panelRect(QPoint(x, y), QSize(panelWidth, panelHeight));
+        // Include the field itself in the popup window so clicking the field
+        // again stays inside the popup instead of closing it on mouse press.
+        const QRect popupRect = comboRect.united(panelRect);
+        setGeometry(popupRect);
+        panel->setGeometry(panelRect.translated(-popupRect.topLeft()));
 
         show();
         raise();
@@ -114,6 +119,25 @@ public:
     }
 
 protected:
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && m_combo) {
+            const QRect comboRect(m_combo->mapToGlobal(QPoint(0, 0)),
+                                  m_combo->size());
+            if (comboRect.contains(event->globalPosition().toPoint())) {
+                // The field is part of the popup window only to keep this click
+                // from closing the popup. Do not toggle it again.
+                event->accept();
+                return;
+            }
+        }
+        if (!childAt(event->position().toPoint())) {
+            close();
+            return;
+        }
+        QWidget::mousePressEvent(event);
+    }
+
     bool eventFilter(QObject *watched, QEvent *event) override
     {
         if ((watched == m_list || watched == m_list->viewport())
@@ -220,6 +244,8 @@ void RoundedComboBox::mouseReleaseEvent(QMouseEvent *event)
 
 void RoundedComboBox::showPopup()
 {
+    if (m_popup && m_popup->isVisible())
+        return;
     if (m_popup)
         m_popup->close();
     if (count() == 0 || !isEnabled())
