@@ -29,7 +29,7 @@ ActivityBar::ActivityBar(QWidget *parent)
                   QStringLiteral("全部工具"), true, false, {}});
     m_top.append({QString(), QString(), QString(), false, true, {}});
     m_top.append({QStringLiteral("terminal"), QStringLiteral("terminal"),
-                  QStringLiteral("终端 (Ctrl+`)"), true, false, {}});
+                  QStringLiteral("终端 (Alt+`)"), true, false, {}});
     m_top.append({QStringLiteral("ssh"), QStringLiteral("monitor"),
                   QStringLiteral("SSH 会话"), true, false, {}});
     m_top.append({QStringLiteral("serial"), QStringLiteral("usb"),
@@ -57,6 +57,31 @@ void ActivityBar::setActive(const QString &id)
         return;
     m_active = id;
     update();
+}
+
+void ActivityBar::setItemTip(const QString &id, const QString &tip)
+{
+    bool changed = false;
+    for (Item &item : m_top) {
+        if (item.id == id) {
+            item.tip = tip;
+            changed = true;
+        }
+    }
+    for (Item &item : m_bottom) {
+        if (item.id == id) {
+            item.tip = tip;
+            changed = true;
+        }
+    }
+
+    if (!changed || m_hover < 0)
+        return;
+
+    const Item &hovered =
+        m_hover < m_top.size() ? m_top[m_hover] : m_bottom[m_hover - m_top.size()];
+    if (hovered.id == id)
+        setToolTip(tip);
 }
 
 void ActivityBar::relayout()

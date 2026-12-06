@@ -13,6 +13,7 @@ public:
     explicit ActivityBar(QWidget *parent = nullptr);
 
     void setActive(const QString &id);
+    void setItemTip(const QString &id, const QString &tip);
 
 signals:
     void actionTriggered(const QString &id);

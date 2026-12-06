@@ -31,7 +31,32 @@ void RoundedComboBox::polishPopup()
         return;
 
     popup->setAttribute(Qt::WA_TranslucentBackground, true);
+    popup->setAttribute(Qt::WA_NoSystemBackground, true);
+    popup->setAutoFillBackground(false);
     itemView->setFrameShape(QFrame::NoFrame);
+
+    // QComboBox's private popup container can still paint a 1px rectangular
+    // frame around the rounded list, most visible when there is only one item.
+    if (auto *popupFrame = qobject_cast<QFrame *>(popup)) {
+        popupFrame->setFrameShape(QFrame::NoFrame);
+        popupFrame->setLineWidth(0);
+    }
+    const QList<QFrame *> frames = popup->findChildren<QFrame *>();
+    for (QFrame *frame : frames) {
+        if (frame == itemView)
+            continue;
+        frame->setFrameShape(QFrame::NoFrame);
+        frame->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    }
+
+    // QComboBox adds private top/bottom scroller widgets to its popup. Their
+    // native triangle is very visible against the dark rounded list, so hide
+    // them; wheel and scrollbar scrolling still work.
+    const QList<QWidget *> popupChildren = popup->findChildren<QWidget *>();
+    for (QWidget *child : popupChildren) {
+        if (QByteArray(child->metaObject()->className()).contains("Scroller"))
+            child->hide();
+    }
 
     QPalette palette = itemView->palette();
     palette.setColor(QPalette::Base, QColor(QStringLiteral("#171c1f")));

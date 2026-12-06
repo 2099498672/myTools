@@ -110,6 +110,7 @@ SettingsPage::SettingsPage(QWidget *parent)
 
     m_showShortcut = addShortcutRow(QStringLiteral("显示主窗口"));
     m_clipboardShortcut = addShortcutRow(QStringLiteral("打开剪贴板"));
+    m_terminalShortcut = addShortcutRow(QStringLiteral("打开终端"));
 
     QSettings shortcutSettings;
     m_savedShow = QKeySequence(
@@ -122,17 +123,27 @@ SettingsPage::SettingsPage(QWidget *parent)
             .value(QString::fromLatin1(Shortcuts::kClipboardKey),
                    QString::fromLatin1(Shortcuts::kClipboardDefault))
             .toString());
+    m_savedTerminal = QKeySequence(
+        shortcutSettings
+            .value(QString::fromLatin1(Shortcuts::kTerminalKey),
+                   QString::fromLatin1(Shortcuts::kTerminalDefault))
+            .toString());
     if (m_savedShow.isEmpty())
         m_savedShow = QKeySequence(QString::fromLatin1(Shortcuts::kShowMainDefault));
     if (m_savedClipboard.isEmpty()) {
         m_savedClipboard =
             QKeySequence(QString::fromLatin1(Shortcuts::kClipboardDefault));
     }
+    if (m_savedTerminal.isEmpty())
+        m_savedTerminal = QKeySequence(QString::fromLatin1(Shortcuts::kTerminalDefault));
     m_showShortcut->setKeySequence(m_savedShow);
     m_clipboardShortcut->setKeySequence(m_savedClipboard);
+    m_terminalShortcut->setKeySequence(m_savedTerminal);
 
     auto *shortcutNote = new QLabel(
-        QStringLiteral("点击输入框后按下组合键，至少包含 Ctrl、Alt 或 Win。"), shortcutCard);
+        QStringLiteral("点击输入框后按下组合键；终端快捷键仅在应用内生效，"
+                       "三个快捷键均至少包含 Ctrl、Alt 或 Win。"),
+        shortcutCard);
     shortcutNote->setObjectName(QStringLiteral("SettingsNote"));
     shortcutNote->setWordWrap(true);
 
@@ -169,6 +180,8 @@ SettingsPage::SettingsPage(QWidget *parent)
             &SettingsPage::applyShortcuts);
     connect(m_clipboardShortcut, &QKeySequenceEdit::editingFinished, this,
             &SettingsPage::applyShortcuts);
+    connect(m_terminalShortcut, &QKeySequenceEdit::editingFinished, this,
+            &SettingsPage::applyShortcuts);
     connect(reset, &QPushButton::clicked, this, &SettingsPage::resetShortcuts);
 }
 
@@ -178,18 +191,27 @@ void SettingsPage::setShortcutApplier(
     m_shortcutApplier = std::move(applier);
 }
 
+void SettingsPage::setTerminalShortcutApplier(
+    std::function<bool(const QKeySequence &)> applier)
+{
+    m_terminalShortcutApplier = std::move(applier);
+}
+
 void SettingsPage::applyShortcuts()
 {
     const QKeySequence showMain = m_showShortcut->keySequence();
     const QKeySequence clipboardPopup = m_clipboardShortcut->keySequence();
+    const QKeySequence terminal = m_terminalShortcut->keySequence();
 
     const auto fail = [this](const QString &message) {
         m_shortcutError->setText(message);
         m_shortcutError->show();
         const QSignalBlocker blockShow(m_showShortcut);
         const QSignalBlocker blockClipboard(m_clipboardShortcut);
+        const QSignalBlocker blockTerminal(m_terminalShortcut);
         m_showShortcut->setKeySequence(m_savedShow);
         m_clipboardShortcut->setKeySequence(m_savedClipboard);
+        m_terminalShortcut->setKeySequence(m_savedTerminal);
     };
 
     const auto hasModifier = [](const QKeySequence &sequence) {
@@ -201,19 +223,31 @@ void SettingsPage::applyShortcuts()
             || modifiers.testFlag(Qt::MetaModifier);
     };
 
-    if (showMain.isEmpty() || clipboardPopup.isEmpty()) {
-        fail(QStringLiteral("两个快捷键都不能为空。"));
+    if (showMain.isEmpty() || clipboardPopup.isEmpty() || terminal.isEmpty()) {
+        fail(QStringLiteral("三个快捷键都不能为空。"));
         return;
     }
-    if (showMain == clipboardPopup) {
-        fail(QStringLiteral("两个快捷键不能相同。"));
+    if (showMain == clipboardPopup || showMain == terminal
+        || clipboardPopup == terminal) {
+        fail(QStringLiteral("快捷键不能重复。"));
         return;
     }
-    if (!hasModifier(showMain) || !hasModifier(clipboardPopup)) {
+    if (!hasModifier(showMain) || !hasModifier(clipboardPopup)
+        || !hasModifier(terminal)) {
         fail(QStringLiteral("快捷键至少需要包含 Ctrl、Alt 或 Win。"));
         return;
     }
+    if (terminal == QKeySequence(QStringLiteral("Ctrl+K"))) {
+        fail(QStringLiteral("Ctrl+K 已用于命令面板。"));
+        return;
+    }
+    if (m_terminalShortcutApplier && !m_terminalShortcutApplier(terminal)) {
+        fail(QStringLiteral("该终端快捷键与应用内其他操作冲突。"));
+        return;
+    }
     if (m_shortcutApplier && !m_shortcutApplier(showMain, clipboardPopup)) {
+        if (m_terminalShortcutApplier)
+            m_terminalShortcutApplier(m_savedTerminal);
         fail(QStringLiteral("快捷键已被其他程序占用，或系统无法注册。"));
         return;
     }
@@ -223,8 +257,11 @@ void SettingsPage::applyShortcuts()
                       showMain.toString(QKeySequence::PortableText));
     settings.setValue(QString::fromLatin1(Shortcuts::kClipboardKey),
                       clipboardPopup.toString(QKeySequence::PortableText));
+    settings.setValue(QString::fromLatin1(Shortcuts::kTerminalKey),
+                      terminal.toString(QKeySequence::PortableText));
     m_savedShow = showMain;
     m_savedClipboard = clipboardPopup;
+    m_savedTerminal = terminal;
     m_shortcutError->hide();
 }
 
@@ -234,10 +271,14 @@ void SettingsPage::resetShortcuts()
         QString::fromLatin1(Shortcuts::kShowMainDefault));
     const QKeySequence clipboardPopup(
         QString::fromLatin1(Shortcuts::kClipboardDefault));
+    const QKeySequence terminal(
+        QString::fromLatin1(Shortcuts::kTerminalDefault));
 
     const QSignalBlocker blockShow(m_showShortcut);
     const QSignalBlocker blockClipboard(m_clipboardShortcut);
+    const QSignalBlocker blockTerminal(m_terminalShortcut);
     m_showShortcut->setKeySequence(showMain);
     m_clipboardShortcut->setKeySequence(clipboardPopup);
+    m_terminalShortcut->setKeySequence(terminal);
     applyShortcuts();
 }

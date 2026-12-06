@@ -278,10 +278,6 @@ MainWindow::MainWindow(QWidget *parent)
     }
     m_titleBar->setCloseActionHint(closeToSystemTray());
 
-    auto *terminalShortcut = new QShortcut(
-        QKeySequence(QKeyCombination(Qt::ControlModifier, Qt::Key_QuoteLeft)), this);
-    connect(terminalShortcut, &QShortcut::activated, this, &MainWindow::showTerminalTab);
-
     auto *paletteShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
     connect(paletteShortcut, &QShortcut::activated, this, [this] {
         if (m_workspace && m_workspace->isHomeActive()) {
@@ -319,6 +315,24 @@ MainWindow::MainWindow(QWidget *parent)
                                     defaultShow.toString(QKeySequence::PortableText));
             hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kClipboardKey),
                                     defaultClipboard.toString(QKeySequence::PortableText));
+        }
+    }
+
+    m_terminalShortcut = new QShortcut(this);
+    connect(m_terminalShortcut, &QShortcut::activated, this, &MainWindow::showTerminalTab);
+
+    const QKeySequence defaultTerminal(
+        QString::fromLatin1(Shortcuts::kTerminalDefault));
+    QKeySequence terminalSequence(
+        hotkeySettings.value(QString::fromLatin1(Shortcuts::kTerminalKey),
+                             QString::fromLatin1(Shortcuts::kTerminalDefault))
+            .toString());
+    if (terminalSequence.isEmpty())
+        terminalSequence = defaultTerminal;
+    if (!applyTerminalShortcut(terminalSequence)) {
+        if (applyTerminalShortcut(defaultTerminal)) {
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kTerminalKey),
+                                    defaultTerminal.toString(QKeySequence::PortableText));
         }
     }
 }
@@ -618,6 +632,33 @@ bool MainWindow::applyHotkeys(const QKeySequence &showMain,
 #endif
 }
 
+bool MainWindow::applyTerminalShortcut(const QKeySequence &sequence)
+{
+    if (sequence.isEmpty() || sequence.count() != 1)
+        return false;
+
+    const Qt::KeyboardModifiers modifiers = sequence[0].keyboardModifiers();
+    if (!(modifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier)))
+        return false;
+
+    // The command palette is the one app-level shortcut that is too central to
+    // let the terminal shortcut shadow it.
+    if (sequence == QKeySequence(QStringLiteral("Ctrl+K")))
+        return false;
+    if (sequence == m_showHotkey || sequence == m_clipboardHotkey)
+        return false;
+    if (!m_terminalShortcut)
+        return false;
+
+    m_terminalShortcut->setKey(sequence);
+    if (m_activity) {
+        m_activity->setItemTip(
+            QStringLiteral("terminal"),
+            QStringLiteral("终端 (%1)").arg(sequence.toString(QKeySequence::NativeText)));
+    }
+    return true;
+}
+
 void MainWindow::openSettingsTab()
 {
     if (m_workspace->activateTool(QStringLiteral("settings"))) {
@@ -630,6 +671,8 @@ void MainWindow::openSettingsTab()
         [this](const QKeySequence &showMain, const QKeySequence &clipboardPopup) {
             return applyHotkeys(showMain, clipboardPopup);
         });
+    page->setTerminalShortcutApplier(
+        [this](const QKeySequence &sequence) { return applyTerminalShortcut(sequence); });
     connect(page, &SettingsPage::closeActionChanged, this, [this](bool toTray) {
         if (m_titleBar)
             m_titleBar->setCloseActionHint(toTray);

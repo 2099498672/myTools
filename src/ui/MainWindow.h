@@ -10,6 +10,7 @@
 class QLineEdit;
 class QLabel;
 class QMenu;
+class QShortcut;
 class QSystemTrayIcon;
 class HomePage;
 class WorkspaceView;
@@ -50,6 +51,7 @@ private:
     void showClipboardTab();
     void showTerminalTab();
     bool applyHotkeys(const QKeySequence &showMain, const QKeySequence &clipboardPopup);
+    bool applyTerminalShortcut(const QKeySequence &sequence);
 
     bool event(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -73,6 +75,7 @@ private:
     bool m_regionValid = false;
     QSystemTrayIcon *m_tray = nullptr;
     QMenu *m_trayMenu = nullptr;
+    QShortcut *m_terminalShortcut = nullptr;
     QKeySequence m_showHotkey;
     QKeySequence m_clipboardHotkey;
     bool m_hotkeysRegistered = false;

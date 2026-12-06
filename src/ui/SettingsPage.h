@@ -16,6 +16,8 @@ public:
 
     void setShortcutApplier(
         std::function<bool(const QKeySequence &, const QKeySequence &)> applier);
+    void setTerminalShortcutApplier(
+        std::function<bool(const QKeySequence &)> applier);
 
 signals:
     void closeActionChanged(bool toTray);
@@ -27,8 +29,11 @@ private:
     RoundedComboBox *m_closeAction = nullptr;
     QKeySequenceEdit *m_showShortcut = nullptr;
     QKeySequenceEdit *m_clipboardShortcut = nullptr;
+    QKeySequenceEdit *m_terminalShortcut = nullptr;
     QLabel *m_shortcutError = nullptr;
     QKeySequence m_savedShow;
     QKeySequence m_savedClipboard;
+    QKeySequence m_savedTerminal;
     std::function<bool(const QKeySequence &, const QKeySequence &)> m_shortcutApplier;
+    std::function<bool(const QKeySequence &)> m_terminalShortcutApplier;
 };
