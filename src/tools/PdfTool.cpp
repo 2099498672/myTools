@@ -1,6 +1,7 @@
 #include "tools/PdfTool.h"
 
 #include "core/ToolRegistry.h"
+#include "ui/FilePickerDialog.h"
 #include "ui/IconFactory.h"
 #include "ui/SvgButton.h"
 #include "ui/ToolPage.h"
@@ -11,7 +12,6 @@
 #include <QColor>
 #include <QDragEnterEvent>
 #include <QDropEvent>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -136,9 +136,9 @@ PdfTool::PdfTool(QWidget *parent)
 
 void PdfTool::chooseFile()
 {
-    const QString path = QFileDialog::getOpenFileName(
-        this, QStringLiteral("打开 PDF"), initialDirectory(),
-        QStringLiteral("PDF 文件 (*.pdf);;所有文件 (*.*)"));
+    const QString path = FilePickerDialog::pickFile(
+        this, QStringLiteral("选择 PDF 文件"), {QStringLiteral("*.pdf")},
+        initialDirectory());
     if (!path.isEmpty())
         openPdf(path);
 }

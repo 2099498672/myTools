@@ -50,6 +50,7 @@ qt_add_executable(MyTool WIN32
     src/ui/ToolScaffold.cpp
     src/ui/DownloadsPanel.cpp
     src/ui/BookmarkBar.cpp
+    src/ui/FilePickerDialog.cpp
     src/ui/UiKit.cpp
     src/tools/JsonTool.cpp
     src/tools/Base64Tool.cpp

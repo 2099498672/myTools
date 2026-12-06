@@ -16,7 +16,15 @@ struct ToolInfo;
 class FileExplorerTool : public QWidget {
     Q_OBJECT
 public:
-    explicit FileExplorerTool(QWidget *parent = nullptr);
+    explicit FileExplorerTool(QWidget *parent = nullptr, bool pickerMode = false,
+                              const QStringList &nameFilters = {});
+
+    void setInitialDirectory(const QString &path);
+    QString selectedPath() const;
+
+signals:
+    void fileActivated(const QString &path);
+    void selectionChanged();
 
 private:
     void addPlace(const QString &title, const QString &path, const QString &icon);
@@ -51,6 +59,7 @@ private:
     QStringList m_history;
     int m_historyIndex = -1;
     QString m_currentPath;
+    bool m_pickerMode = false;
 };
 
 ToolInfo makeFileExplorerTool();

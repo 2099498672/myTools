@@ -49,8 +49,10 @@ QString displayNameForPath(const QString &path)
 
 } // namespace
 
-FileExplorerTool::FileExplorerTool(QWidget *parent)
+FileExplorerTool::FileExplorerTool(QWidget *parent, bool pickerMode,
+                                   const QStringList &nameFilters)
     : QWidget(parent)
+    , m_pickerMode(pickerMode)
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -81,6 +83,10 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
                                       QStringLiteral("解压所选 7z"), this);
     toolbar->addWidget(compress);
     toolbar->addWidget(extract);
+    if (m_pickerMode) {
+        compress->hide();
+        extract->hide();
+    }
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setObjectName(QStringLiteral("ExplorerSplit"));
@@ -102,15 +108,18 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
     m_view->setItemsExpandable(false);
     m_view->setUniformRowHeights(true);
     m_view->setAlternatingRowColors(false);
-    m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_view->setSelectionMode(m_pickerMode ? QAbstractItemView::SingleSelection
+                                          : QAbstractItemView::ExtendedSelection);
     m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_view->setAllColumnsShowFocus(true);
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_view->setSortingEnabled(true);
-    m_view->setDragEnabled(true);
-    m_view->setDragDropMode(QAbstractItemView::DragOnly);
+    m_view->setDragEnabled(!m_pickerMode);
+    m_view->setDragDropMode(m_pickerMode ? QAbstractItemView::NoDragDrop
+                                         : QAbstractItemView::DragOnly);
     m_view->setDefaultDropAction(Qt::CopyAction);
-    m_view->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_view->setContextMenuPolicy(m_pickerMode ? Qt::NoContextMenu
+                                              : Qt::CustomContextMenu);
     splitter->addWidget(m_view);
     splitter->setStretchFactor(0, 0);
     splitter->setStretchFactor(1, 1);
@@ -121,6 +130,10 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
     m_model = new QFileSystemModel(this);
     m_model->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot);
     m_model->setReadOnly(true);
+    if (!nameFilters.isEmpty()) {
+        m_model->setNameFilters(nameFilters);
+        m_model->setNameFilterDisables(false);
+    }
     m_view->setModel(m_model);
 
     // Configure sections after installing the model: assigning a model can
@@ -170,16 +183,35 @@ FileExplorerTool::FileExplorerTool(QWidget *parent)
     connect(compress, &SvgButton::clicked, this, &FileExplorerTool::compressSelection);
     connect(extract, &SvgButton::clicked, this, &FileExplorerTool::extractSelection);
     connect(m_view, &QTreeView::doubleClicked, this, &FileExplorerTool::openIndex);
-    connect(m_view, &QTreeView::customContextMenuRequested, this,
-            &FileExplorerTool::showContextMenu);
+    if (!m_pickerMode) {
+        connect(m_view, &QTreeView::customContextMenuRequested, this,
+                &FileExplorerTool::showContextMenu);
+    }
     connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-            [this] { updateFooter(); });
+            [this] {
+                updateFooter();
+                emit selectionChanged();
+            });
     connect(m_model, &QFileSystemModel::directoryLoaded, this, [this](const QString &path) {
         if (QDir::cleanPath(path) == QDir::cleanPath(m_currentPath))
             updateFooter();
     });
 
     navigateTo(home.isEmpty() ? QDir::rootPath() : home);
+}
+
+void FileExplorerTool::setInitialDirectory(const QString &path)
+{
+    const QFileInfo info(path);
+    if (info.isDir())
+        navigateTo(info.absoluteFilePath());
+    else if (info.exists())
+        navigateTo(info.absolutePath());
+}
+
+QString FileExplorerTool::selectedPath() const
+{
+    return selectedPaths().value(0);
 }
 
 void FileExplorerTool::addPlace(const QString &title, const QString &path, const QString &icon)
@@ -267,6 +299,10 @@ void FileExplorerTool::openIndex(const QModelIndex &index)
         navigateTo(path);
         return;
     }
+    if (m_pickerMode) {
+        emit fileActivated(path);
+        return;
+    }
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
@@ -289,12 +325,16 @@ void FileExplorerTool::updateFooter()
     if (selected > 0)
         text += QStringLiteral(" · 已选择 %1 项").arg(selected);
     text += QStringLiteral(" · ") + QDir::toNativeSeparators(m_currentPath);
-    text += QStringLiteral(" · 可拖到终端插入路径");
+    text += m_pickerMode ? QStringLiteral(" · 双击文件选择")
+                         : QStringLiteral(" · 可拖到终端插入路径");
     m_scaffold->setFooterText(text);
 }
 
 void FileExplorerTool::showContextMenu(const QPoint &pos)
 {
+    if (m_pickerMode)
+        return;
+
     const QModelIndex index = m_view->indexAt(pos);
     if (index.isValid() && !m_view->selectionModel()->isSelected(index))
         m_view->setCurrentIndex(index);
