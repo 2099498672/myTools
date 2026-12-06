@@ -1121,7 +1121,7 @@ QComboBox QAbstractItemView {
 QComboBox QAbstractItemView::item {
     min-height: 26px;
     padding: 3px 8px;
-    border-radius: 5px;
+    border-radius: 0;
     background-color: #171c1f;
     color: #d6deda;
 }
@@ -1131,8 +1131,8 @@ QComboBox QAbstractItemView::item:hover {
 }
 
 QComboBox QAbstractItemView::item:selected {
-    background-color: #1f2d3f;
-    color: #e6f0ff;
+    background-color: #171c1f;
+    color: #8ab4f8;
 }
 
 QComboBox QLineEdit {

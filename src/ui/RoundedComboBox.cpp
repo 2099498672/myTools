@@ -74,6 +74,12 @@ void RoundedComboBox::polishPopup()
     palette.setColor(QPalette::Text, QColor(QStringLiteral("#d6deda")));
     itemView->setPalette(palette);
     itemView->setAutoFillBackground(true);
+
+    QPalette viewportPalette = itemView->viewport()->palette();
+    viewportPalette.setColor(QPalette::Base, QColor(QStringLiteral("#171c1f")));
+    viewportPalette.setColor(QPalette::Window, QColor(QStringLiteral("#171c1f")));
+    viewportPalette.setColor(QPalette::Text, QColor(QStringLiteral("#d6deda")));
+    itemView->viewport()->setPalette(viewportPalette);
     itemView->viewport()->setAutoFillBackground(true);
     itemView->viewport()->setAttribute(Qt::WA_OpaquePaintEvent, true);
 
