@@ -172,6 +172,19 @@ void PdfTool::ensureViewer(const QUrl &url)
             setStatus(loading ? QStringLiteral("正在加载 PDF…")
                               : QStringLiteral("PDF 已加载"));
         });
+        connect(m_view, &WebView2Host::urlChanged, this, [this](const QUrl &url) {
+            if (!url.isLocalFile())
+                return;
+            const QFileInfo info(url.toLocalFile());
+            if (!info.isFile()
+                || info.suffix().compare(QStringLiteral("pdf"),
+                                         Qt::CaseInsensitive)
+                    != 0) {
+                return;
+            }
+            if (auto *page = ToolPage::of(this))
+                page->setTitle(info.fileName());
+        });
         connect(m_view, &WebView2Host::errorOccurred, this,
                 [this](const QString &message) {
                     setStatus(QStringLiteral("PDF 加载失败：%1").arg(message));

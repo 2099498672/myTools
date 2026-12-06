@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 
 #include "core/ToolRegistry.h"
+#include "tools/PdfTool.h"
 #include "ui/ActivityBar.h"
 #include "ui/DetachedWindow.h"
 #include "ui/HomePage.h"
@@ -18,13 +19,18 @@
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDialog>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QEvent>
+#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -39,6 +45,7 @@
 #include <QStyle>
 #include <QSystemTrayIcon>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #ifdef Q_OS_WIN
@@ -189,6 +196,7 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowTitle(QStringLiteral("mTools — 桌面工具合集"));
     setMinimumSize(1100, 700);
     resize(1360, 860);
+    setAcceptDrops(true);
 
     auto *root = new RootWidget(this);
     root->setObjectName(QStringLiteral("Root"));
@@ -493,6 +501,24 @@ void MainWindow::restoreFromTray()
         show();
     raise();
     activateWindow();
+}
+
+void MainWindow::openPdfFile(const QString &path)
+{
+    if (!m_workspace || path.isEmpty())
+        return;
+
+    if (!m_workspace->activateTool(QStringLiteral("pdf")))
+        m_workspace->openTool(QStringLiteral("pdf"));
+
+    restoreFromTray();
+
+    if (Pane *pane = m_workspace->activePane()) {
+        if (auto *pdf = pane->findChild<PdfTool *>()) {
+            pdf->openPdf(path);
+            pdf->setFocus();
+        }
+    }
 }
 
 void MainWindow::showTerminalTab()
@@ -1047,8 +1073,67 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 }
 #endif
 
+namespace {
+
+QString localPdfFromMime(const QMimeData *mime)
+{
+    if (!mime || !mime->hasUrls())
+        return QString();
+
+    for (const QUrl &url : mime->urls()) {
+        if (!url.isLocalFile())
+            continue;
+        const QString path = url.toLocalFile();
+        const QFileInfo info(path);
+        if (info.isFile() && info.suffix().compare(QStringLiteral("pdf"),
+                                                   Qt::CaseInsensitive)
+                == 0) {
+            return path;
+        }
+    }
+    return QString();
+}
+
+} // namespace
+
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    const QEvent::Type type = event->type();
+    if (type == QEvent::DragEnter || type == QEvent::DragMove
+        || type == QEvent::Drop) {
+        auto *widget = qobject_cast<QWidget *>(watched);
+        if (!widget || widget->window() != this)
+            return QMainWindow::eventFilter(watched, event);
+
+        const QObject *dragSource =
+            type == QEvent::Drop
+            ? static_cast<QDropEvent *>(event)->source()
+            : static_cast<QDragMoveEvent *>(event)->source();
+        // Internal drags (file explorer to terminal, tab/pane moves) keep their
+        // existing drop target behavior. Only external file drops open a PDF.
+        if (dragSource)
+            return QMainWindow::eventFilter(watched, event);
+
+        if (type == QEvent::Drop) {
+            auto *dropEvent = static_cast<QDropEvent *>(event);
+            const QString path = localPdfFromMime(dropEvent->mimeData());
+            if (!path.isEmpty()) {
+                dropEvent->setDropAction(Qt::CopyAction);
+                dropEvent->accept();
+                QTimer::singleShot(0, this,
+                                   [this, path] { openPdfFile(path); });
+                return true;
+            }
+        } else {
+            auto *dragEvent = static_cast<QDragMoveEvent *>(event);
+            if (!localPdfFromMime(dragEvent->mimeData()).isEmpty()) {
+                dragEvent->setDropAction(Qt::CopyAction);
+                dragEvent->accept();
+                return true;
+            }
+        }
+    }
+
     if (event->type() == QEvent::Show) {
         auto *widget = qobject_cast<QWidget *>(watched);
         if (widget && (widget->windowType() == Qt::Popup

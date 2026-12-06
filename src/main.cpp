@@ -64,6 +64,12 @@ int main(int argc, char *argv[])
                                   Q_ARG(QString, arguments.at(openIndex + 1)));
     }
 
+    const int pdfIndex = arguments.indexOf(QStringLiteral("--pdf"));
+    if (pdfIndex >= 0 && pdfIndex + 1 < arguments.size()) {
+        QMetaObject::invokeMethod(&window, "openPdfFile",
+                                  Q_ARG(QString, arguments.at(pdfIndex + 1)));
+    }
+
     if (arguments.contains(QStringLiteral("--demo")))
         QMetaObject::invokeMethod(&window, "openDemoWorkspace");
 

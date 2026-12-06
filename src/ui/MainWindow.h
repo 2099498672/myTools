@@ -27,6 +27,7 @@ public:
 
 public slots:
     void openTool(const QString &id);
+    void openPdfFile(const QString &path);
     void openDemoWorkspace();
     void demoCloseActivePane();
 
