@@ -1,0 +1,5 @@
+C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/MyTool.dir
+C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/edit_cache.dir
+C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/rebuild_cache.dir
+C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/MyTool_autogen_timestamp_deps.dir
+C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/MyTool_autogen.dir
