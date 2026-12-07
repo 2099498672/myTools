@@ -338,10 +338,18 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
         return;
 
     const QModelIndex index = m_view->indexAt(pos);
-    if (index.isValid() && !m_view->selectionModel()->isSelected(index)) {
-        m_view->selectionModel()->select(
-            index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-        m_view->setCurrentIndex(index);
+    if (index.isValid()) {
+        // Match Explorer: right-clicking an unselected item selects it first;
+        // right-clicking a selected item keeps the existing multi-selection.
+        if (!m_view->selectionModel()->isSelected(index)) {
+            m_view->selectionModel()->select(
+                index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            m_view->setCurrentIndex(index);
+        }
+    } else {
+        // Empty space shows folder actions only, so clear the file selection.
+        m_view->selectionModel()->clearSelection();
+        m_view->setCurrentIndex(QModelIndex());
     }
 
     const QStringList paths = index.isValid() ? selectedPaths() : QStringList();
@@ -349,42 +357,33 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
     QMenu menu(this);
     QAction *openAction = nullptr;
     if (!paths.isEmpty()) {
-        QString copyLabel;
-        if (paths.size() > 1)
-            copyLabel = QStringLiteral("复制所选地址");
-        else if (QFileInfo(paths.first()).isDir())
-            copyLabel = QStringLiteral("复制文件夹地址");
-        else
-            copyLabel = QStringLiteral("复制文件地址");
-
         openAction = menu.addAction(QStringLiteral("打开"));
-        menu.addAction(copyLabel, this, &FileExplorerTool::copySelectionPaths);
-        menu.addAction(QStringLiteral("重命名"), this, &FileExplorerTool::renameSelection);
+        menu.addAction(QStringLiteral("复制文件地址"), this,
+                       &FileExplorerTool::copySelectionPaths);
+        QAction *renameAction = menu.addAction(QStringLiteral("重命名"), this,
+                                               &FileExplorerTool::renameSelection);
+        renameAction->setEnabled(paths.size() == 1);
         menu.addAction(QStringLiteral("删除"), this, &FileExplorerTool::deleteSelection);
         menu.addSeparator();
-    } else if (!index.isValid()) {
-        menu.addAction(QStringLiteral("复制当前文件夹地址"), this,
-                       &FileExplorerTool::copyCurrentDirectoryPath);
-        menu.addSeparator();
+
+        menu.addAction(QStringLiteral("压缩为 7z…"), this,
+                       &FileExplorerTool::compressSelection);
+        QAction *extractAction = menu.addAction(QStringLiteral("解压到…"), this,
+                                                &FileExplorerTool::extractSelection);
+        bool has7z = false;
+        for (const QString &path : paths) {
+            if (QFileInfo(path).suffix().compare(QStringLiteral("7z"), Qt::CaseInsensitive) == 0)
+                has7z = true;
+        }
+        extractAction->setEnabled(has7z);
+    } else {
+        menu.addAction(QStringLiteral("新建文件夹"), this, &FileExplorerTool::createFolder);
+        menu.addAction(QStringLiteral("刷新"), this, &FileExplorerTool::refreshView);
     }
-    menu.addAction(QStringLiteral("新建文件夹"), this, &FileExplorerTool::createFolder);
-    menu.addAction(QStringLiteral("刷新"), this, &FileExplorerTool::refreshView);
-    menu.addSeparator();
-    QAction *compressAction = menu.addAction(QStringLiteral("压缩为 7z…"), this,
-                                             &FileExplorerTool::compressSelection);
-    QAction *extractAction = menu.addAction(QStringLiteral("解压到…"), this,
-                                            &FileExplorerTool::extractSelection);
-    compressAction->setEnabled(!paths.isEmpty());
-    bool has7z = false;
-    for (const QString &path : paths) {
-        if (QFileInfo(path).suffix().compare(QStringLiteral("7z"), Qt::CaseInsensitive) == 0)
-            has7z = true;
-    }
-    extractAction->setEnabled(has7z);
 
     QAction *chosen = menu.exec(m_view->viewport()->mapToGlobal(pos));
-    if (chosen && chosen == openAction && !paths.isEmpty())
-        openIndex(m_view->indexAt(pos));
+    if (chosen && chosen == openAction && index.isValid())
+        openIndex(index);
 }
 
 void FileExplorerTool::copySelectionPaths()
@@ -401,15 +400,8 @@ void FileExplorerTool::copySelectionPaths()
     QApplication::clipboard()->setText(nativePaths.join(QLatin1Char('\n')));
     m_scaffold->setFooterText(
         paths.size() == 1
-            ? QStringLiteral("已复制地址")
+            ? QStringLiteral("已复制文件地址")
             : QStringLiteral("已复制 %1 个地址").arg(paths.size()));
-}
-
-void FileExplorerTool::copyCurrentDirectoryPath()
-{
-    const QString path = m_currentPath.isEmpty() ? QDir::currentPath() : m_currentPath;
-    QApplication::clipboard()->setText(QDir::toNativeSeparators(path));
-    m_scaffold->setFooterText(QStringLiteral("已复制文件夹地址"));
 }
 
 void FileExplorerTool::renameSelection()
