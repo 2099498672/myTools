@@ -1,6 +1,7 @@
 #include "tools/SerialTool.h"
 
 #include "core/ToolRegistry.h"
+#include "tools/ToolUtils.h"
 #include "ui/RoundedComboBox.h"
 #include "ui/SvgButton.h"
 #include "ui/TerminalWidget.h"
@@ -18,11 +19,13 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScrollBar>
 #include <QSerialPort>
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QStackedWidget>
+#include <QStringList>
 #include <QTextCharFormat>
 #include <QTextCodec>
 #include <QTextCursor>
@@ -47,6 +50,31 @@ QTextCodec *serialCodec(const QString &name)
     if (!codec)
         codec = QTextCodec::codecForName("UTF-8");
     return codec;
+}
+
+QString cleanSerialText(QString text)
+{
+    static const QRegularExpression csi(
+        QStringLiteral("\x1B\\[[0-?]*[ -/]*[@-~]"));
+    static const QRegularExpression osc(
+        QStringLiteral("\x1B\\][^\x07]*(?:\x07|\x1B\\\\)"));
+    static const QRegularExpression esc(QStringLiteral("\x1B[@-_]"));
+
+    text.remove(csi);
+    text.remove(osc);
+    text.remove(esc);
+
+    QString clean;
+    clean.reserve(text.size());
+    for (const QChar ch : text) {
+        const ushort code = ch.unicode();
+        if ((code < 0x20 && ch != QLatin1Char('\n') && ch != QLatin1Char('\t'))
+            || code == 0x7f) {
+            continue;
+        }
+        clean.append(ch);
+    }
+    return clean;
 }
 
 } // namespace
@@ -170,6 +198,12 @@ SerialTool::SerialTool(QWidget *parent)
     m_log = new QPlainTextEdit(m_logPage);
     m_log->setObjectName(QStringLiteral("SerialLog"));
     m_log->setReadOnly(true);
+    QFont serialFont = monoFont(13);
+    serialFont.setFamilies(QStringList{QStringLiteral("Cascadia Mono"),
+                                       QStringLiteral("Consolas"),
+                                       QStringLiteral("Segoe UI Symbol"),
+                                       QStringLiteral("Microsoft YaHei UI")});
+    m_log->setFont(serialFont);
     m_log->setLineWrapMode(QPlainTextEdit::WidgetWidth);
     m_log->setMaximumBlockCount(8000);
     m_log->setPlaceholderText(QStringLiteral("串口日志会显示在这里"));
@@ -205,7 +239,6 @@ SerialTool::SerialTool(QWidget *parent)
     m_views->addWidget(m_logPage);
 
     m_terminal = new TerminalWidget(m_views);
-    m_terminal->setFixedGrid(80, 24);
     m_terminal->setQuoteStyle(TerminalWidget::QuoteStyle::Posix);
     m_terminal->setPathDropsEnabled(false);
     m_views->addWidget(m_terminal);
@@ -414,6 +447,7 @@ void SerialTool::appendIncoming(const QByteArray &data)
         text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
         if (text.endsWith(QLatin1Char('\n')))
             text.chop(1);
+        text = cleanSerialText(text);
     }
 
     appendLogLine(LogDirection::Rx, text);

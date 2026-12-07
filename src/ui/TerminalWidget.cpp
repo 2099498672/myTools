@@ -144,6 +144,7 @@ TerminalWidget::TerminalWidget(QWidget *parent)
     setAttribute(Qt::WA_OpaquePaintEvent, true);
     setAcceptDrops(true);
     setCursor(Qt::IBeamCursor);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 
     m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     m_font.setFamilies(QStringList{QStringLiteral("Cascadia Mono"), QStringLiteral("Consolas"),
@@ -160,6 +161,32 @@ TerminalWidget::TerminalWidget(QWidget *parent)
     vterm_screen_set_damage_merge(m_screen, VTERM_DAMAGE_SCREEN);
     vterm_screen_enable_altscreen(m_screen, 1);
     vterm_screen_reset(m_screen, 1);
+
+    // Use a muted One Dark-like ANSI palette instead of the saturated xterm
+    // defaults; bright blue/green shell colors stay readable on the dark UI.
+    if (VTermState *state = vterm_obtain_state(m_vterm)) {
+        static const QColor palette[16] = {
+            QColor(QStringLiteral("#0a0e13")), QColor(QStringLiteral("#e06c75")),
+            QColor(QStringLiteral("#98c379")), QColor(QStringLiteral("#e5c07b")),
+            QColor(QStringLiteral("#61afef")), QColor(QStringLiteral("#c678dd")),
+            QColor(QStringLiteral("#56b6c2")), QColor(QStringLiteral("#abb2bf")),
+            QColor(QStringLiteral("#5c6370")), QColor(QStringLiteral("#ff7b86")),
+            QColor(QStringLiteral("#b5e890")), QColor(QStringLiteral("#ffd68a")),
+            QColor(QStringLiteral("#82c0ff")), QColor(QStringLiteral("#d99cff")),
+            QColor(QStringLiteral("#7fd6e0")), QColor(QStringLiteral("#e6edf3"))
+        };
+        for (int i = 0; i < 16; ++i) {
+            VTermColor color;
+            vterm_color_rgb(&color, uint8_t(palette[i].red()),
+                            uint8_t(palette[i].green()), uint8_t(palette[i].blue()));
+            vterm_state_set_palette_color(state, i, &color);
+        }
+        VTermColor fg;
+        VTermColor bg;
+        vterm_color_rgb(&fg, 0xd7, 0xe0, 0xdc);
+        vterm_color_rgb(&bg, 0x0a, 0x0e, 0x13);
+        vterm_state_set_default_colors(state, &fg, &bg);
+    }
 
     m_repaintTimer = new QTimer(this);
     m_repaintTimer->setSingleShot(true);
@@ -457,6 +484,13 @@ void TerminalWidget::resizeEvent(QResizeEvent *event)
     updateScrollBar();
 }
 
+bool TerminalWidget::focusNextPrevChild(bool next)
+{
+    Q_UNUSED(next);
+    // Tab is a terminal input character, never a focus-navigation key.
+    return false;
+}
+
 void TerminalWidget::keyPressEvent(QKeyEvent *event)
 {
     const Qt::KeyboardModifiers modifiers = event->modifiers();
@@ -524,6 +558,9 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
             break;
         case Qt::Key_Tab:
             bytes = shift ? QByteArray("\x1b[Z") : QByteArray("\t");
+            break;
+        case Qt::Key_Backtab:
+            bytes = "\x1b[Z";
             break;
         case Qt::Key_Escape:
             bytes = "\x1b";

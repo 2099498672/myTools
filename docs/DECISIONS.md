@@ -854,5 +854,15 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 预览 WebView2 四周保留 4px 内边距，避免原生子窗口贴住分栏边界、抢走 splitter 的鼠标事件
 - 工作区拆分后左右 pane 的 Markdown 内部比例保持一致，用户拖拽后也会记住当前比例
 
+---
+
+## 2026-12-07 · 终端/SSH/串口显示修复
+
+- `TerminalWidget` 使用 `Expanding` 尺寸策略，并移除串口终端模式的固定 80×24 网格；终端和串口终端现在按实际窗口大小自动计算行列，不再只占上半部分
+- 串口日志使用带 `Segoe UI Symbol`/`Microsoft YaHei UI` 回退的等宽字体；接收文本先剥离 ANSI CSI/OSC 转义序列和不可打印控制字符，不再显示方框
+- `TerminalWidget` 的 ANSI 调色板改为柔和的 One Dark 风格，SSH 的 prompt、目录和 `ls` 颜色不再过亮/刺眼
+- 重写 `focusNextPrevChild`，Tab/Shift+Tab 始终作为终端输入发送，不再被 Qt 焦点链消费；SSH 的 Tab 补全恢复正常
+- 串口终端模式复用同一终端组件和调色板，日志模式与终端模式切换后布局一致
+
 
 
