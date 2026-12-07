@@ -36,6 +36,17 @@ namespace {
 const QColor kDefaultFg(QStringLiteral("#d7e0dc"));
 const QColor kDefaultBg(QStringLiteral("#0a0e13"));
 constexpr int kMargin = 6;
+
+QString cellText(const VTermScreenCell &cell)
+{
+    if (cell.width <= 0 || cell.chars[0] > 0x10FFFFu)
+        return {};
+    QString text;
+    for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
+        text.append(QString::fromUcs4(&cell.chars[i], 1));
+    return text;
+}
+
 constexpr int kMaxHistoryLines = 10000;
 
 QColor convertColor(const VTermScreen *screen, const VTermColor &color, const QColor &fallback,
@@ -289,6 +300,7 @@ void TerminalWidget::setFixedGrid(int cols, int rows)
     m_fixedGrid = true;
     m_cols = qMax(20, cols);
     m_rows = qMax(5, rows);
+    clearSelection();
     if (m_vterm)
         vterm_set_size(m_vterm, m_rows, m_cols);
     updateScrollBar();
@@ -316,6 +328,7 @@ void TerminalWidget::ensureGridSize()
 
     m_cols = cols;
     m_rows = rows;
+    clearSelection();
     vterm_set_size(m_vterm, m_rows, m_cols);
     updateScrollBar();
     emit gridResized(m_cols, m_rows);
@@ -425,7 +438,7 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
             const QVector<VTermScreenCell> &cells = m_history.at(line);
             const int columns = qMin(m_cols, cells.size());
             for (int col = 0; col < columns; ++col)
-                paintCell(row, col, cells.at(col), false);
+                paintCell(row, col, cells.at(col), cellSelected(line, col));
             continue;
         }
 
@@ -433,12 +446,11 @@ void TerminalWidget::paintEvent(QPaintEvent *event)
         if (screenRow < 0 || screenRow >= m_rows)
             continue;
 
-        const int selectionEnd = selectedRowEnd(screenRow);
         for (int col = 0; col < m_cols; ++col) {
             VTermScreenCell cell;
             if (!vterm_screen_get_cell(m_screen, VTermPos{screenRow, col}, &cell))
                 continue;
-            paintCell(row, col, cell, cellSelected(screenRow, col) && selectionEnd >= col);
+            paintCell(row, col, cell, cellSelected(line, col));
         }
     }
 
@@ -521,7 +533,7 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
         }
     }
 
-    if (control && shift && key == Qt::Key_V) {
+    if ((control && shift && key == Qt::Key_V) || (shift && key == Qt::Key_Insert)) {
         const QByteArray text = QApplication::clipboard()->text().toUtf8();
         if (!text.isEmpty())
             emit input(text);
@@ -690,6 +702,16 @@ void TerminalWidget::mousePressEvent(QMouseEvent *event)
 {
     setFocus(Qt::MouseFocusReason);
 
+    if (event->button() == Qt::RightButton) {
+        const QString text = QApplication::clipboard()->text();
+        if (!text.isEmpty()) {
+            clearSelection();
+            emit input(text.toUtf8());
+        }
+        event->accept();
+        return;
+    }
+
     if (event->button() == Qt::LeftButton) {
         m_selecting = true;
         m_selAnchor = cellAt(event->position());
@@ -740,14 +762,11 @@ void TerminalWidget::mouseDoubleClickEvent(QMouseEvent *event)
     }
 
     const QPoint cell = cellAt(event->position());
-    const auto blankAt = [this](int row, int col) {
+    const auto blankAt = [this](int line, int col) {
         VTermScreenCell cell;
-        if (!m_screen || !vterm_screen_get_cell(m_screen, VTermPos{row, col}, &cell))
+        if (!cellAt(line, col, cell))
             return true;
-        QString text;
-        for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
-            text.append(QString::fromUcs4(&cell.chars[i], 1));
-        return text.trimmed().isEmpty();
+        return cellText(cell).trimmed().isEmpty();
     };
 
     m_selecting = false;
@@ -789,14 +808,38 @@ void TerminalWidget::wheelEvent(QWheelEvent *event)
     event->accept();
 }
 
+int TerminalWidget::topLine() const
+{
+    return m_history.size() - m_scrollOffset;
+}
+
 QPoint TerminalWidget::cellAt(const QPointF &pos) const
 {
     const int col = qBound(0, int((pos.x() - kMargin) / m_cellWidth), m_cols - 1);
     const int row = qBound(0, int((pos.y() - kMargin) / m_cellHeight), m_rows - 1);
-    return QPoint(col, row);
+    return QPoint(col, topLine() + row);
 }
 
-bool TerminalWidget::cellSelected(int row, int col) const
+bool TerminalWidget::cellAt(int line, int col, VTermScreenCell &cell) const
+{
+    if (!m_screen || line < 0 || col < 0 || col >= m_cols)
+        return false;
+
+    if (line < m_history.size()) {
+        const QVector<VTermScreenCell> &cells = m_history.at(line);
+        if (col >= cells.size())
+            return false;
+        cell = cells.at(col);
+        return true;
+    }
+
+    const int screenRow = line - m_history.size();
+    if (screenRow < 0 || screenRow >= m_rows)
+        return false;
+    return vterm_screen_get_cell(m_screen, VTermPos{screenRow, col}, &cell);
+}
+
+bool TerminalWidget::cellSelected(int line, int col) const
 {
     if (!m_hasSelection)
         return false;
@@ -806,13 +849,13 @@ bool TerminalWidget::cellSelected(int row, int col) const
     if (posBefore(last, first))
         std::swap(first, last);
 
-    const QPoint cell(col, row);
+    const QPoint cell(col, line);
     return !posBefore(cell, first) && !posBefore(last, cell);
 }
 
-int TerminalWidget::selectedRowEnd(int row) const
+int TerminalWidget::selectedRowEnd(int line) const
 {
-    if (!m_hasSelection || !m_screen)
+    if (!m_hasSelection)
         return -1;
 
     QPoint first = m_selAnchor;
@@ -821,27 +864,18 @@ int TerminalWidget::selectedRowEnd(int row) const
         std::swap(first, last);
 
     first.setX(qBound(0, first.x(), m_cols - 1));
-    first.setY(qBound(0, first.y(), m_rows - 1));
     last.setX(qBound(0, last.x(), m_cols - 1));
-    last.setY(qBound(0, last.y(), m_rows - 1));
 
-    if (row < first.y() || row > last.y())
+    if (line < first.y() || line > last.y())
         return -1;
 
-    const int startCol = row == first.y() ? first.x() : 0;
-    const int endCol = qBound(0, row == last.y() ? last.x() : m_cols - 1,
-                              m_cols - 1);
+    const int startCol = line == first.y() ? first.x() : 0;
+    const int endCol = line == last.y() ? last.x() : m_cols - 1;
     for (int col = endCol; col >= startCol; --col) {
         VTermScreenCell cell;
-        if (!vterm_screen_get_cell(m_screen, VTermPos{row, col}, &cell))
+        if (!cellAt(line, col, cell))
             continue;
-
-        QString text;
-        if (cell.width > 0 && cell.chars[0] <= 0x10FFFFu) {
-            for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
-                text.append(QString::fromUcs4(&cell.chars[i], 1));
-        }
-        if (!text.trimmed().isEmpty())
+        if (!cellText(cell).trimmed().isEmpty())
             return col;
     }
     return -1;
@@ -849,7 +883,7 @@ int TerminalWidget::selectedRowEnd(int row) const
 
 QString TerminalWidget::selectionText() const
 {
-    if (!m_hasSelection || !m_screen)
+    if (!m_hasSelection)
         return {};
 
     QPoint first = m_selAnchor;
@@ -858,44 +892,41 @@ QString TerminalWidget::selectionText() const
         std::swap(first, last);
 
     first.setX(qBound(0, first.x(), m_cols - 1));
-    first.setY(qBound(0, first.y(), m_rows - 1));
     last.setX(qBound(0, last.x(), m_cols - 1));
-    last.setY(qBound(0, last.y(), m_rows - 1));
+    first.setY(qBound(0, first.y(), m_history.size() + m_rows - 1));
+    last.setY(qBound(0, last.y(), m_history.size() + m_rows - 1));
 
     QStringList lines;
-    for (int row = first.y(); row <= last.y(); ++row) {
-        const int contentEnd = selectedRowEnd(row);
+    for (int line = first.y(); line <= last.y(); ++line) {
+        const int contentEnd = selectedRowEnd(line);
         if (contentEnd < 0) {
             lines.append(QString());
             continue;
         }
 
-        const int startCol = row == first.y() ? first.x() : 0;
-        const int endCol =
-            qMin(contentEnd, row == last.y() ? last.x() : m_cols - 1);
+        const int startCol = line == first.y() ? first.x() : 0;
+        const int endCol = qMin(contentEnd, line == last.y() ? last.x() : m_cols - 1);
         if (endCol < startCol) {
             lines.append(QString());
             continue;
         }
 
-        QString line;
+        QString text;
         for (int col = startCol; col <= endCol;) {
             VTermScreenCell cell;
-            if (!vterm_screen_get_cell(m_screen, VTermPos{row, col}, &cell))
+            if (!cellAt(line, col, cell))
                 break;
             if (cell.width > 0) {
-                if (cell.chars[0] == 0) {
-                    line.append(QLatin1Char(' '));
-                } else if (cell.chars[0] <= 0x10FFFFu) {
-                    for (int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i] != 0; ++i)
-                        line.append(QString::fromUcs4(&cell.chars[i], 1));
-                }
+                if (cell.chars[0] == 0)
+                    text.append(QLatin1Char(' '));
+                else
+                    text.append(cellText(cell));
             }
             col += qMax(1, int(cell.width));
         }
-        while (line.endsWith(QLatin1Char(' ')))
-            line.chop(1);
-        lines.append(line);
+        while (text.endsWith(QLatin1Char(' ')))
+            text.chop(1);
+        lines.append(text);
     }
 
     while (!lines.isEmpty() && lines.first().trimmed().isEmpty())
@@ -940,6 +971,14 @@ void TerminalWidget::pushHistoryLine(int cols, const VTermScreenCell *cells)
         m_history.removeFirst();
         if (m_scrollOffset > 0)
             --m_scrollOffset;
+        if (m_hasSelection || m_selecting) {
+            if (m_selAnchor.y() <= 0 || m_selCursor.y() <= 0) {
+                clearSelection();
+            } else {
+                m_selAnchor.setY(m_selAnchor.y() - 1);
+                m_selCursor.setY(m_selCursor.y() - 1);
+            }
+        }
     }
     m_scrollBarDirty = true;
     scheduleRepaint();
@@ -962,6 +1001,7 @@ int TerminalWidget::popHistoryLine(int cols, VTermScreenCell *cells)
 
 void TerminalWidget::clearHistory()
 {
+    clearSelection();
     m_history.clear();
     m_scrollOffset = 0;
     updateScrollBar();

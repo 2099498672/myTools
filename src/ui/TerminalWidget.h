@@ -75,9 +75,11 @@ private:
     void ensureGridSize();
     QString quotedPath(const QString &path) const;
 
+    int topLine() const;
     QPoint cellAt(const QPointF &pos) const;
-    bool cellSelected(int row, int col) const;
-    int selectedRowEnd(int row) const;
+    bool cellAt(int line, int col, VTermScreenCell &cell) const;
+    bool cellSelected(int line, int col) const;
+    int selectedRowEnd(int line) const;
     QString selectionText() const;
     bool copySelection();
     void clearSelection();
