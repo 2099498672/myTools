@@ -215,6 +215,11 @@ WorkspaceView::WorkspaceView(QWidget *parent)
     addShortcut(QKeySequence(QStringLiteral("Ctrl+\\")), [this] {
         splitActive(Qt::Horizontal);
     });
+    addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+T")), [this] {
+        const QString toolId = activeToolId();
+        if (!toolId.isEmpty() && toolId != QStringLiteral("home"))
+            openToolNewTab(toolId);
+    });
     addShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+\\")), [this] {
         splitActive(Qt::Vertical);
     });
@@ -281,6 +286,10 @@ Pane *WorkspaceView::createPane()
         closePane(target);
         scheduleEmptyPaneCleanup();
     });
+    connect(pane, &Pane::requestNewTab, this,
+            [this](Pane *target, const QString &toolId) {
+                openToolNewTabInPane(target, toolId);
+            });
     connect(pane, &Pane::requestSplit, this,
             [this](Pane *target, Qt::Orientation orientation, const QString &toolId) {
                 if (toolId == QStringLiteral("home"))
@@ -378,9 +387,15 @@ void WorkspaceView::adoptTabs(QVector<Pane::Tab> tabs, int activeIndex)
 
 bool WorkspaceView::activateTool(const QString &toolId)
 {
+    // Prefer the active pane's copy of the tool, then fall back to any pane.
+    if (m_activePane && m_activePane->hasTool(toolId)) {
+        m_activePane->activateTool(toolId);
+        return true;
+    }
+
     const QList<Pane *> panes = findChildren<Pane *>();
     for (Pane *pane : panes) {
-        if (pane->hasTool(toolId)) {
+        if (pane != m_activePane.data() && pane->hasTool(toolId)) {
             setActivePane(pane);
             pane->activateTool(toolId);
             return true;
@@ -483,6 +498,45 @@ void WorkspaceView::addToolToPane(Pane *pane, const QString &toolId)
     pane->addTab(new ToolPage(*info, view));
     setActivePane(pane);
     pane->focusCurrentView();
+}
+
+QWidget *WorkspaceView::openToolNewTab(const QString &toolId,
+                                      const std::function<void(QWidget *)> &initialize)
+{
+    if (!ToolRegistry::instance().find(toolId))
+        return nullptr;
+
+    if (!m_root) {
+        Pane *pane = createPane();
+        m_root = makePaneNode(pane);
+        m_layout->addWidget(pane);
+    }
+
+    Pane *pane = m_activePane.data() ? m_activePane.data() : findFirstPane(m_root);
+    return openToolNewTabInPane(pane, toolId, initialize);
+}
+
+QWidget *WorkspaceView::openToolNewTabInPane(
+    Pane *pane, const QString &toolId,
+    const std::function<void(QWidget *)> &initialize)
+{
+    if (!pane || toolId == QStringLiteral("home"))
+        return nullptr;
+
+    const ToolInfo *info = ToolRegistry::instance().find(toolId);
+    if (!info)
+        return nullptr;
+
+    QWidget *view = info->create(nullptr);
+    if (!view)
+        return nullptr;
+
+    pane->addTab(new ToolPage(*info, view));
+    setActivePane(pane);
+    if (initialize)
+        initialize(view);
+    pane->focusCurrentView();
+    return view;
 }
 
 void WorkspaceView::splitActive(Qt::Orientation orientation, bool newFirst)

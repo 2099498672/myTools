@@ -7,6 +7,7 @@
 #include "ui/ToolPage.h"
 #include "ui/ToolScaffold.h"
 #include "ui/UiKit.h"
+#include "ui/WorkspaceView.h"
 #include "ui/WebView2Host.h"
 
 #include <QAction>
@@ -321,6 +322,7 @@ private:
 
 constexpr int kPreviewAssetsVersion = 1;
 bool g_recoveryChecked = false;
+bool g_initialMarkdownOpened = false;
 
 QString previewAssetsDirectory()
 {
@@ -496,14 +498,16 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     connect(saveButton, &SvgButton::clicked, this, &MarkdownTool::save);
     connect(m_readButton, &SvgButton::clicked, this,
             [this] { setReadMode(!m_readMode); });
-    connect(tutorialButton, &SvgButton::clicked, this, &MarkdownTool::loadTutorial);
+    connect(tutorialButton, &SvgButton::clicked, this,
+            &MarkdownTool::openTutorialInNewTab);
 
     auto *menu = new QMenu(m_scaffold);
     QAction *tutorialAction = menu->addAction(QStringLiteral("Markdown 全套教程"));
     menu->addSeparator();
     QAction *saveAsAction = menu->addAction(QStringLiteral("另存为…"));
     QAction *revealAction = menu->addAction(QStringLiteral("在文件管理器中显示"));
-    connect(tutorialAction, &QAction::triggered, this, &MarkdownTool::loadTutorial);
+    connect(tutorialAction, &QAction::triggered, this,
+            &MarkdownTool::openTutorialInNewTab);
     connect(saveAsAction, &QAction::triggered, this, &MarkdownTool::saveAs);
     connect(revealAction, &QAction::triggered, this, [this] {
         if (m_path.isEmpty())
@@ -655,7 +659,8 @@ MarkdownTool::MarkdownTool(QWidget *parent)
     });
 
     const QString initialPath = qEnvironmentVariable("MYTOOL_MARKDOWN_OPEN");
-    if (!initialPath.isEmpty()) {
+    if (!initialPath.isEmpty() && !g_initialMarkdownOpened) {
+        g_initialMarkdownOpened = true;
         QTimer::singleShot(0, this,
                            [this, initialPath] { openFile(initialPath); });
     }
@@ -1568,6 +1573,11 @@ void MarkdownTool::setDirty(bool dirty)
 
 void MarkdownTool::newFile()
 {
+    if (auto *workspace = findWorkspace()) {
+        workspace->openToolNewTab(QStringLiteral("markdown"));
+        return;
+    }
+
     if (!maybeSave())
         return;
 
@@ -1587,6 +1597,28 @@ void MarkdownTool::newFile()
     setDirty(false);
     updateTitle();
     m_editor->setFocus(Qt::OtherFocusReason);
+}
+
+WorkspaceView *MarkdownTool::findWorkspace() const
+{
+    for (QWidget *widget = parentWidget(); widget; widget = widget->parentWidget()) {
+        if (auto *workspace = qobject_cast<WorkspaceView *>(widget))
+            return workspace;
+    }
+    return nullptr;
+}
+
+void MarkdownTool::openTutorialInNewTab()
+{
+    if (auto *workspace = findWorkspace()) {
+        workspace->openToolNewTab(
+            QStringLiteral("markdown"), [](QWidget *view) {
+                if (auto *tool = qobject_cast<MarkdownTool *>(view))
+                    tool->loadTutorial();
+            });
+        return;
+    }
+    loadTutorial();
 }
 
 void MarkdownTool::loadTutorial()

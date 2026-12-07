@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QWidget>
 #include <QVector>
 #include <QString>
@@ -53,6 +54,7 @@ signals:
     void activated(Pane *pane);
     void becameEmpty(Pane *pane);
     void requestClose(Pane *pane);
+    void requestNewTab(Pane *pane, const QString &toolId);
     void requestSplit(Pane *pane, Qt::Orientation orientation, const QString &toolId);
     void activeTitleChanged(const QString &title);
     void activeTabChanged(const QString &toolId);
@@ -69,12 +71,15 @@ private:
     void refreshStrip();
     void startTabDrag(int index);
     void installDropFilters(QWidget *root);
+    void forgetLastActivePage(ToolPage *page);
 
     WorkspaceView *m_workspace = nullptr;
     quint64 m_id = 0;
     TabStrip *m_strip = nullptr;
     QStackedWidget *m_stack = nullptr;
+    SvgButton *m_newTabButton = nullptr;
     SvgButton *m_splitButton = nullptr;
     SvgButton *m_closeButton = nullptr;
     QVector<Tab> m_tabs;
+    QHash<QString, ToolPage *> m_lastActivePage;
 };

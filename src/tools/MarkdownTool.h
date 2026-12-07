@@ -16,6 +16,7 @@ class QTimer;
 class SvgButton;
 class ToolScaffold;
 class WebView2Host;
+class WorkspaceView;
 
 struct ToolInfo;
 
@@ -41,6 +42,8 @@ private:
     void updateFooter();
     void newFile();
     void loadTutorial();
+    void openTutorialInNewTab();
+    WorkspaceView *findWorkspace() const;
     void openDialog();
     bool save();
     bool saveAs();

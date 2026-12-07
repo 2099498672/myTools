@@ -26,6 +26,10 @@ public:
     ~WorkspaceView() override;
 
     void openTool(const QString &toolId);
+    QWidget *openToolNewTab(const QString &toolId,
+                            const std::function<void(QWidget *)> &initialize = {});
+    QWidget *openToolNewTabInPane(Pane *pane, const QString &toolId,
+                                  const std::function<void(QWidget *)> &initialize = {});
     void openHome(QWidget *homeView);
     void openNewHomeTab(QWidget *homeView);
     void openWidgetTool(const QString &id, const QString &title, const QString &icon,

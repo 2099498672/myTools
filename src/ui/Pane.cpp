@@ -95,6 +95,13 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
     m_strip = new TabStrip(header);
     headerLayout->addWidget(m_strip, 1);
 
+    m_newTabButton = new SvgButton(QStringLiteral("plus"), header);
+    m_newTabButton->setFixedSize(24, 24);
+    m_newTabButton->setIconSize(14);
+    m_newTabButton->setToolTip(QStringLiteral("新建当前工具标签页"));
+    m_newTabButton->hide();
+    headerLayout->addWidget(m_newTabButton);
+
     m_splitButton = new SvgButton(QStringLiteral("split-h"), header);
     m_splitButton->setFixedSize(24, 24);
     m_splitButton->setIconSize(14);
@@ -154,6 +161,11 @@ Pane::Pane(WorkspaceView *workspace, quint64 id, QWidget *parent)
         }
     });
     connect(m_closeButton, &SvgButton::clicked, this, [this] { emit requestClose(this); });
+    connect(m_newTabButton, &SvgButton::clicked, this, [this] {
+        const QString toolId = currentToolId();
+        if (!toolId.isEmpty() && toolId != QStringLiteral("home"))
+            emit requestNewTab(this, toolId);
+    });
     connect(m_splitButton, &SvgButton::clicked, this, [this] {
         const QString toolId = currentToolId();
         if (!toolId.isEmpty())
@@ -253,8 +265,21 @@ void Pane::detachKeepAliveTabs()
             content->setParent(m_workspace);
             content->hide();
         }
+        forgetLastActivePage(page);
         page->deleteLater();
         tab.page = nullptr;
+    }
+}
+
+void Pane::forgetLastActivePage(ToolPage *page)
+{
+    if (!page)
+        return;
+    for (auto it = m_lastActivePage.begin(); it != m_lastActivePage.end();) {
+        if (it.value() == page)
+            it = m_lastActivePage.erase(it);
+        else
+            ++it;
     }
 }
 
@@ -265,6 +290,7 @@ Pane::Tab Pane::takeTab(int index)
 
     Tab tab = m_tabs.takeAt(index);
     if (tab.page) {
+        forgetLastActivePage(tab.page);
         m_stack->removeWidget(tab.page);
         tab.page->setParent(nullptr);
     }
@@ -273,6 +299,7 @@ Pane::Tab Pane::takeTab(int index)
     if (!m_tabs.isEmpty()) {
         setActiveTab(qMin(index, int(m_tabs.size()) - 1));
     } else {
+        m_newTabButton->hide();
         m_splitButton->hide();
         m_splitButton->setEnabled(false);
         emit activeTitleChanged(QString());
@@ -323,6 +350,9 @@ void Pane::setActiveTab(int index)
     m_stack->setCurrentWidget(page);
     m_strip->setActiveIndex(index);
     const QString toolId = page->toolId();
+    m_lastActivePage.insert(toolId, page);
+    m_newTabButton->setVisible(toolId != QStringLiteral("home"));
+    m_newTabButton->setEnabled(true);
     m_splitButton->setVisible(true);
     m_splitButton->setEnabled(true);
     emit activeTitleChanged(page->title());
@@ -341,6 +371,21 @@ bool Pane::hasTool(const QString &toolId) const
 
 bool Pane::activateTool(const QString &toolId)
 {
+    if (currentToolId() == toolId)
+        return true;
+
+    // Prefer the tab the user last viewed for this tool so switching away and
+    // back does not jump to an older tab.
+    ToolPage *preferred = m_lastActivePage.value(toolId, nullptr);
+    if (preferred) {
+        for (int i = 0; i < m_tabs.size(); ++i) {
+            if (m_tabs[i].page == preferred) {
+                setActiveTab(i);
+                return true;
+            }
+        }
+    }
+
     for (int i = 0; i < m_tabs.size(); ++i) {
         if (m_tabs[i].page && m_tabs[i].page->toolId() == toolId) {
             setActiveTab(i);
