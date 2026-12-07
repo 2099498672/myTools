@@ -128,7 +128,9 @@ FileExplorerTool::FileExplorerTool(QWidget *parent, bool pickerMode,
     m_scaffold->content()->addWidget(splitter, 1);
 
     m_model = new QFileSystemModel(this);
-    m_model->setFilter(QDir::AllEntries | QDir::NoDotAndDotDot);
+    // Name filters only apply to files. Keep AllDirs so folders are always
+    // visible and the user can navigate into them to reach matching files.
+    m_model->setFilter(QDir::AllEntries | QDir::AllDirs | QDir::NoDotAndDotDot);
     m_model->setReadOnly(true);
     if (!nameFilters.isEmpty()) {
         m_model->setNameFilters(nameFilters);
