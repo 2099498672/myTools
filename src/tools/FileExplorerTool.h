@@ -37,6 +37,7 @@ private:
     void showContextMenu(const QPoint &pos);
     QStringList selectedPaths() const;
     void copySelectionPaths();
+    void copyCurrentDirectoryPath();
     void renameSelection();
     void deleteSelection();
     void createFolder();

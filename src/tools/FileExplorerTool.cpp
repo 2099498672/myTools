@@ -338,18 +338,33 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
         return;
 
     const QModelIndex index = m_view->indexAt(pos);
-    if (index.isValid() && !m_view->selectionModel()->isSelected(index))
+    if (index.isValid() && !m_view->selectionModel()->isSelected(index)) {
+        m_view->selectionModel()->select(
+            index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
         m_view->setCurrentIndex(index);
+    }
 
-    const QStringList paths = selectedPaths();
+    const QStringList paths = index.isValid() ? selectedPaths() : QStringList();
 
     QMenu menu(this);
     QAction *openAction = nullptr;
     if (!paths.isEmpty()) {
+        QString copyLabel;
+        if (paths.size() > 1)
+            copyLabel = QStringLiteral("复制所选地址");
+        else if (QFileInfo(paths.first()).isDir())
+            copyLabel = QStringLiteral("复制文件夹地址");
+        else
+            copyLabel = QStringLiteral("复制文件地址");
+
         openAction = menu.addAction(QStringLiteral("打开"));
-        menu.addAction(QStringLiteral("复制路径"), this, &FileExplorerTool::copySelectionPaths);
+        menu.addAction(copyLabel, this, &FileExplorerTool::copySelectionPaths);
         menu.addAction(QStringLiteral("重命名"), this, &FileExplorerTool::renameSelection);
         menu.addAction(QStringLiteral("删除"), this, &FileExplorerTool::deleteSelection);
+        menu.addSeparator();
+    } else if (!index.isValid()) {
+        menu.addAction(QStringLiteral("复制当前文件夹地址"), this,
+                       &FileExplorerTool::copyCurrentDirectoryPath);
         menu.addSeparator();
     }
     menu.addAction(QStringLiteral("新建文件夹"), this, &FileExplorerTool::createFolder);
@@ -377,8 +392,24 @@ void FileExplorerTool::copySelectionPaths()
     const QStringList paths = selectedPaths();
     if (paths.isEmpty())
         return;
-    QApplication::clipboard()->setText(paths.join(QLatin1Char('\n')));
-    m_scaffold->setFooterText(QStringLiteral("已复制 %1 个路径").arg(paths.size()));
+
+    QStringList nativePaths;
+    nativePaths.reserve(paths.size());
+    for (const QString &path : paths)
+        nativePaths.append(QDir::toNativeSeparators(path));
+
+    QApplication::clipboard()->setText(nativePaths.join(QLatin1Char('\n')));
+    m_scaffold->setFooterText(
+        paths.size() == 1
+            ? QStringLiteral("已复制地址")
+            : QStringLiteral("已复制 %1 个地址").arg(paths.size()));
+}
+
+void FileExplorerTool::copyCurrentDirectoryPath()
+{
+    const QString path = m_currentPath.isEmpty() ? QDir::currentPath() : m_currentPath;
+    QApplication::clipboard()->setText(QDir::toNativeSeparators(path));
+    m_scaffold->setFooterText(QStringLiteral("已复制文件夹地址"));
 }
 
 void FileExplorerTool::renameSelection()
