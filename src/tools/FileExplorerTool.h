@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QStringList>
 
+class QEvent;
 class QFileSystemModel;
 class QTreeView;
 class QListWidget;
@@ -26,6 +27,9 @@ signals:
     void fileActivated(const QString &path);
     void selectionChanged();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
     void addPlace(const QString &title, const QString &path, const QString &icon);
     void navigateTo(const QString &path, bool addHistory = true);
@@ -35,6 +39,7 @@ private:
     void refreshView();
     void openIndex(const QModelIndex &index);
     void showContextMenu(const QPoint &pos);
+    void updateColumnsForWidth(int width);
     QStringList selectedPaths() const;
     void copySelectionPaths();
     void renameSelection();

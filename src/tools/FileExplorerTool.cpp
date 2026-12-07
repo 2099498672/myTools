@@ -13,6 +13,7 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
+#include <QEvent>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileDialog>
@@ -157,6 +158,7 @@ FileExplorerTool::FileExplorerTool(QWidget *parent, bool pickerMode,
     m_view->setColumnWidth(2, 110);
     m_view->setColumnWidth(3, 160);
     m_view->sortByColumn(0, Qt::AscendingOrder);
+    m_view->viewport()->installEventFilter(this);
 
     const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     addPlace(displayNameForPath(home), home, QStringLiteral("folder"));
@@ -200,6 +202,38 @@ FileExplorerTool::FileExplorerTool(QWidget *parent, bool pickerMode,
     });
 
     navigateTo(home.isEmpty() ? QDir::rootPath() : home);
+}
+
+bool FileExplorerTool::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_view->viewport() && event->type() == QEvent::Resize)
+        updateColumnsForWidth(m_view->viewport()->width());
+    return QWidget::eventFilter(watched, event);
+}
+
+void FileExplorerTool::updateColumnsForWidth(int width)
+{
+    if (width <= 0)
+        return;
+
+    // Keep the Name column readable when the tool is split or resized. Hide
+    // lower-priority metadata first instead of squeezing file names to "...".
+    constexpr int kNameMinWidth = 220;
+    constexpr int kSizeWidth = 120;
+    constexpr int kTypeWidth = 140;
+    constexpr int kDateWidth = 190;
+
+    const bool showSize = width >= kNameMinWidth + kSizeWidth;
+    const bool showType = width >= kNameMinWidth + kSizeWidth + kTypeWidth;
+    const bool showDate =
+        width >= kNameMinWidth + kSizeWidth + kTypeWidth + kDateWidth;
+
+    if (m_view->isColumnHidden(1) != !showSize)
+        m_view->setColumnHidden(1, !showSize);
+    if (m_view->isColumnHidden(2) != !showType)
+        m_view->setColumnHidden(2, !showType);
+    if (m_view->isColumnHidden(3) != !showDate)
+        m_view->setColumnHidden(3, !showDate);
 }
 
 void FileExplorerTool::setInitialDirectory(const QString &path)
