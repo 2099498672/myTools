@@ -540,8 +540,9 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
     const bool shift = modifiers.testFlag(Qt::ShiftModifier);
     const int key = event->key();
 
-    if (control && key == Qt::Key_L)
-        clearHistory();
+    // Ctrl+L belongs to the shell (clear visible screen). Do not discard the
+    // local scrollback here; only an explicit terminal "clear scrollback"
+    // sequence should do that.
 
     if (shift && (key == Qt::Key_PageUp || key == Qt::Key_PageDown)) {
         const int page = qMax(1, m_rows - 1);

@@ -64,3 +64,9 @@
 138	1967	8184897954556330	CMakeFiles/MyTool.dir/src/ui/SettingsPage.cpp.obj	b852dbe8d4739afa
 131	4197	8184897954473492	CMakeFiles/MyTool.dir/src/ui/MainWindow.cpp.obj	f22d22cf612f08c4
 4197	4881	8184897995138822	mTools.exe	3778768abf6d5fd4
+8	130	8184900594848449	MyTool_autogen/timestamp	9434334cca767496
+8	130	8184900594848449	MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+8	130	8184900594848449	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/timestamp	9434334cca767496
+8	130	8184900594848449	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+131	2104	8184900596069107	CMakeFiles/MyTool.dir/src/ui/TerminalWidget.cpp.obj	e6c7ff5cac64833c
+2105	2778	8184900615806358	mTools.exe	3778768abf6d5fd4
