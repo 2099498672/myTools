@@ -112,7 +112,8 @@ PdfTool::PdfTool(QWidget *parent)
                                          | Qt::NoDropShadowWindowHint);
     m_searchPopup->setObjectName(QStringLiteral("PdfSearchPopup"));
     m_searchPopup->setAttribute(Qt::WA_StyledBackground, true);
-    m_searchPopup->setAttribute(Qt::WA_TranslucentBackground, true);
+    m_searchPopup->setAttribute(Qt::WA_OpaquePaintEvent, true);
+    m_searchPopup->setAutoFillBackground(true);
     m_searchPopup->setFocusPolicy(Qt::NoFocus);
     auto *searchPopupLayout = new QVBoxLayout(m_searchPopup);
     searchPopupLayout->setContentsMargins(6, 6, 6, 6);
@@ -341,9 +342,9 @@ void PdfTool::activateRecentPdf(const QString &path, int mode)
         const QString directory = info.absolutePath();
         if (auto *workspace = findWorkspace()) {
             workspace->openToolNewTab(
-                QStringLiteral("explorer"), [directory](QWidget *view) {
+                QStringLiteral("explorer"), [path](QWidget *view) {
                     if (auto *explorer = qobject_cast<FileExplorerTool *>(view))
-                        explorer->setInitialDirectory(directory);
+                        explorer->setInitialFile(path);
                 });
         } else {
             QDesktopServices::openUrl(QUrl::fromLocalFile(directory));
@@ -454,6 +455,9 @@ void PdfTool::ensureViewer(const QUrl &url)
         m_view = new WebView2Host(m_stack);
         // Let Chromium's PDF viewer handle Ctrl+F, zoom and page navigation.
         m_view->setInterceptShortcuts(false);
+        // External drops are handled by PdfTool so a second PDF opens in a new
+        // tab instead of navigating this viewer in place.
+        m_view->setAllowExternalDrop(false);
 
         connect(m_view, &WebView2Host::ready, this,
                 [this] { setStatus(QStringLiteral("PDF 查看器已就绪")); });

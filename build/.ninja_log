@@ -83,3 +83,16 @@
 8	137	8184998846036076	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp	9434334cca767496
 137	2215	8184998847319534	CMakeFiles/MyTool.dir/src/tools/PdfTool.cpp.obj	fd8cefd193e913bc
 2215	2911	8184998868097302	mTools.exe	ee536a4d2d3302d5
+9	428	8185010100570841	MyTool_autogen/timestamp	9434334cca767496
+9	428	8185010100570841	MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+9	428	8185010100570841	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/timestamp	9434334cca767496
+9	428	8185010100570841	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+432	2144	8185010100960960	CMakeFiles/MyTool.dir/src/core/ToolRegistry.cpp.obj	96a6f37460661a51
+449	2842	8185010101112349	CMakeFiles/MyTool.dir/src/tools/PdfTool.cpp.obj	fd8cefd193e913bc
+436	2867	8185010100992353	CMakeFiles/MyTool.dir/src/ui/FilePickerDialog.cpp.obj	6cf36b63b7b30bbf
+444	3091	8185010101072362	CMakeFiles/MyTool.dir/src/tools/FileExplorerTool.cpp.obj	d07502966fba5205
+428	3340	8185010100910958	CMakeFiles/MyTool.dir/MyTool_autogen/mocs_compilation.cpp.obj	42b2d38b98693176
+457	3622	8185010101202372	CMakeFiles/MyTool.dir/src/ui/WebView2Host.cpp.obj	8e65f18a334ab528
+440	3881	8185010101032350	CMakeFiles/MyTool.dir/src/tools/MarkdownTool.cpp.obj	4ec1288af1f3b308
+453	4495	8185010101162363	CMakeFiles/MyTool.dir/src/tools/BrowserTool.cpp.obj	7e6c69b81da1e5c1
+4495	5192	8185010141577169	mTools.exe	ee536a4d2d3302d5

@@ -21,6 +21,7 @@ public:
                               const QStringList &nameFilters = {});
 
     void setInitialDirectory(const QString &path);
+    void setInitialFile(const QString &path);
     QString selectedPath() const;
 
 signals:

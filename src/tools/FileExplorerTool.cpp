@@ -39,6 +39,9 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <functional>
+#include <memory>
+
 namespace {
 
 constexpr int kSidebarWidth = 176;
@@ -245,6 +248,38 @@ void FileExplorerTool::setInitialDirectory(const QString &path)
         navigateTo(info.absoluteFilePath());
     else if (info.exists())
         navigateTo(info.absolutePath());
+}
+
+void FileExplorerTool::setInitialFile(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        setInitialDirectory(info.absolutePath());
+        return;
+    }
+
+    const QString target = info.absoluteFilePath();
+    navigateTo(info.absolutePath());
+
+    auto attempts = std::make_shared<int>(0);
+    auto selectTarget = std::make_shared<std::function<void()>>();
+    *selectTarget = [this, target, attempts, selectTarget] {
+        const QModelIndex index = m_model->index(target);
+        if (index.isValid()) {
+            m_view->setCurrentIndex(index);
+            if (m_view->selectionModel()) {
+                m_view->selectionModel()->select(
+                    index,
+                    QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+            }
+            m_view->scrollTo(index, QAbstractItemView::PositionAtCenter);
+            m_view->setFocus();
+            return;
+        }
+        if (++(*attempts) < 12)
+            QTimer::singleShot(80, this, *selectTarget);
+    };
+    (*selectTarget)();
 }
 
 QString FileExplorerTool::selectedPath() const

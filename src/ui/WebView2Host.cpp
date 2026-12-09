@@ -537,6 +537,14 @@ void WebView2Host::onControllerCreated(long result, ICoreWebView2Controller *con
     m_controller->AddRef();
     m_controller->put_IsVisible(TRUE);
 
+    if (ICoreWebView2Controller4 *controller4 = nullptr;
+        SUCCEEDED(m_controller->QueryInterface(
+            IID_ICoreWebView2Controller4, reinterpret_cast<void **>(&controller4)))
+        && controller4) {
+        controller4->put_AllowExternalDrop(m_allowExternalDrop ? TRUE : FALSE);
+        controller4->Release();
+    }
+
     if (m_hasBackgroundColor) {
         ICoreWebView2Controller2 *controller2 = nullptr;
         if (SUCCEEDED(m_controller->QueryInterface(
@@ -766,6 +774,20 @@ void WebView2Host::resetZoom()
 void WebView2Host::setInterceptShortcuts(bool intercept)
 {
     m_interceptShortcuts = intercept;
+}
+
+void WebView2Host::setAllowExternalDrop(bool allow)
+{
+    m_allowExternalDrop = allow;
+    if (!m_controller)
+        return;
+    ICoreWebView2Controller4 *controller4 = nullptr;
+    if (SUCCEEDED(m_controller->QueryInterface(
+            IID_ICoreWebView2Controller4, reinterpret_cast<void **>(&controller4)))
+        && controller4) {
+        controller4->put_AllowExternalDrop(allow ? TRUE : FALSE);
+        controller4->Release();
+    }
 }
 
 void WebView2Host::setZoom(double factor)
