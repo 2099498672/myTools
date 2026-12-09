@@ -324,6 +324,34 @@ MainWindow::MainWindow(QWidget *parent)
         hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kCompactDefaultsKey), true);
     }
 
+    // The requested mapping swaps the previous main/clipboard defaults and moves
+    // the terminal shortcut to Alt+E. Only migrate the known old compact values;
+    // preserve any custom combination the user has already chosen.
+    if (!hotkeySettings.value(QString::fromLatin1(Shortcuts::kUserMappingV2Key), false)
+             .toBool()) {
+        const QString showValue =
+            hotkeySettings.value(QString::fromLatin1(Shortcuts::kShowMainKey)).toString();
+        const QString clipboardValue =
+            hotkeySettings.value(QString::fromLatin1(Shortcuts::kClipboardKey)).toString();
+        const QString terminalValue =
+            hotkeySettings.value(QString::fromLatin1(Shortcuts::kTerminalKey)).toString();
+
+        if (showValue == QString::fromLatin1(Shortcuts::kShowMainCompactDefault)
+            && clipboardValue
+                   == QString::fromLatin1(Shortcuts::kClipboardCompactDefault)) {
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kShowMainKey),
+                                    QString::fromLatin1(Shortcuts::kShowMainDefault));
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kClipboardKey),
+                                    QString::fromLatin1(Shortcuts::kClipboardDefault));
+        }
+        if (terminalValue.isEmpty()
+            || terminalValue == QString::fromLatin1(Shortcuts::kTerminalCompactDefault)) {
+            hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kTerminalKey),
+                                    QString::fromLatin1(Shortcuts::kTerminalDefault));
+        }
+        hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kUserMappingV2Key), true);
+    }
+
     const QKeySequence showMain(
         hotkeySettings.value(QString::fromLatin1(Shortcuts::kShowMainKey),
                              QString::fromLatin1(Shortcuts::kShowMainDefault))

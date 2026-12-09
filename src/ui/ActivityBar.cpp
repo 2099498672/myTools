@@ -1,6 +1,7 @@
 #include "ui/ActivityBar.h"
 
 #include "ui/IconFactory.h"
+#include "ui/Shortcuts.h"
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -29,7 +30,9 @@ ActivityBar::ActivityBar(QWidget *parent)
                   QStringLiteral("全部工具"), true, false, {}});
     m_top.append({QString(), QString(), QString(), false, true, {}});
     m_top.append({QStringLiteral("terminal"), QStringLiteral("terminal"),
-                  QStringLiteral("终端 (Alt+`)"), true, false, {}});
+                  QStringLiteral("终端 (%1)")
+                      .arg(QString::fromLatin1(Shortcuts::kTerminalDefault)),
+                  true, false, {}});
     m_top.append({QStringLiteral("ssh"), QStringLiteral("monitor"),
                   QStringLiteral("SSH 会话"), true, false, {}});
     m_top.append({QStringLiteral("serial"), QStringLiteral("usb"),
