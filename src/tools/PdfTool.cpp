@@ -8,6 +8,7 @@
 #include "ui/ToolScaffold.h"
 #include "ui/UiKit.h"
 #include "ui/WebView2Host.h"
+#include "ui/WorkspaceView.h"
 
 #include <QColor>
 #include <QDragEnterEvent>
@@ -25,6 +26,8 @@
 #include <QVBoxLayout>
 
 namespace {
+
+bool g_initialPdfOpened = false;
 
 QString initialDirectory()
 {
@@ -128,7 +131,8 @@ PdfTool::PdfTool(QWidget *parent)
     setStatus(QStringLiteral("打开 PDF 文件开始预览"));
 
     const QString initialPath = qEnvironmentVariable("MYTOOL_PDF_OPEN");
-    if (!initialPath.isEmpty()) {
+    if (!initialPath.isEmpty() && !g_initialPdfOpened) {
+        g_initialPdfOpened = true;
         QTimer::singleShot(0, this,
                            [this, initialPath] { openPdf(initialPath); });
     }
@@ -140,7 +144,33 @@ void PdfTool::chooseFile()
         this, QStringLiteral("选择 PDF 文件"), {QStringLiteral("*.pdf")},
         initialDirectory());
     if (!path.isEmpty())
+        openPdfInNewTabIfNeeded(path);
+}
+
+void PdfTool::openPdfInNewTabIfNeeded(const QString &path)
+{
+    if (!m_view) {
         openPdf(path);
+        return;
+    }
+
+    if (auto *workspace = findWorkspace()) {
+        workspace->openToolNewTab(QStringLiteral("pdf"), [path](QWidget *view) {
+            if (auto *pdf = qobject_cast<PdfTool *>(view))
+                pdf->openPdf(path);
+        });
+        return;
+    }
+    openPdf(path);
+}
+
+WorkspaceView *PdfTool::findWorkspace() const
+{
+    for (QWidget *widget = parentWidget(); widget; widget = widget->parentWidget()) {
+        if (auto *workspace = qobject_cast<WorkspaceView *>(widget))
+            return workspace;
+    }
+    return nullptr;
 }
 
 void PdfTool::openPdf(const QString &path)
@@ -225,7 +255,7 @@ void PdfTool::dropEvent(QDropEvent *event)
     const QString path = pdfFromMime(event->mimeData());
     if (!path.isEmpty()) {
         event->acceptProposedAction();
-        openPdf(path);
+        openPdfInNewTabIfNeeded(path);
         return;
     }
     QWidget::dropEvent(event);

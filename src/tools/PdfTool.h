@@ -9,6 +9,7 @@ class QStackedWidget;
 class QUrl;
 class ToolScaffold;
 class WebView2Host;
+class WorkspaceView;
 
 struct ToolInfo;
 
@@ -25,6 +26,8 @@ protected:
 
 private:
     void chooseFile();
+    void openPdfInNewTabIfNeeded(const QString &path);
+    WorkspaceView *findWorkspace() const;
     void ensureViewer(const QUrl &url);
     void setStatus(const QString &status);
 
