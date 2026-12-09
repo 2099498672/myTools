@@ -469,6 +469,12 @@
 			null
 		],
 		[
+			"C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.h",
+			"Mu",
+			"PRMOGMWJPH/moc_PdfHistory.cpp",
+			null
+		],
+		[
 			"C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.h",
 			"Mu",
 			"PRMOGMWJPH/moc_SessionRecorder.cpp",
@@ -811,6 +817,11 @@
 		],
 		[
 			"C:/Users/20994/Desktop/project/myTools/src/core/ConPtySession.cpp",
+			"Mu",
+			null
+		],
+		[
+			"C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.cpp",
 			"Mu",
 			null
 		],

@@ -1,6 +1,7 @@
 #include "ui/SettingsPage.h"
 
 #include "core/AutoStart.h"
+#include "core/PdfHistory.h"
 #include "ui/RoundedComboBox.h"
 #include "ui/Shortcuts.h"
 
@@ -30,6 +31,7 @@
 #include <QSettings>
 #include <QShowEvent>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -243,6 +245,48 @@ SettingsPage::SettingsPage(QWidget *parent)
     startupLayout->addWidget(m_autoStartError);
 
     outer->addWidget(startupCard);
+    outer->addSpacing(12);
+
+    auto *historyCard = new QFrame(this);
+    historyCard->setObjectName(QStringLiteral("SettingsCard"));
+    historyCard->setAttribute(Qt::WA_StyledBackground, true);
+    auto *historyLayout = new QVBoxLayout(historyCard);
+    historyLayout->setContentsMargins(18, 16, 18, 16);
+    historyLayout->setSpacing(10);
+
+    auto *historySection = new QLabel(QStringLiteral("文件历史"), historyCard);
+    historySection->setObjectName(QStringLiteral("SettingsSection"));
+    historyLayout->addWidget(historySection);
+
+    auto *historyRow = new QHBoxLayout;
+    historyRow->setContentsMargins(0, 2, 0, 0);
+    historyRow->setSpacing(16);
+    auto *historyLabel = new QLabel(QStringLiteral("PDF 最近打开记录上限"), historyCard);
+    historyLabel->setObjectName(QStringLiteral("SettingsLabel"));
+    historyRow->addWidget(historyLabel);
+    historyRow->addStretch(1);
+
+    m_pdfHistoryLimit = new QSpinBox(historyCard);
+    m_pdfHistoryLimit->setRange(1, 10000);
+    m_pdfHistoryLimit->setValue(PdfHistory::limit());
+    m_pdfHistoryLimit->setSuffix(QStringLiteral(" 条"));
+    m_pdfHistoryLimit->setFixedWidth(140);
+    m_pdfHistoryLimit->setFixedHeight(32);
+    historyRow->addWidget(m_pdfHistoryLimit);
+    historyLayout->addLayout(historyRow);
+
+    auto *historyNote = new QLabel(
+        QStringLiteral("只记录 PDF 文件路径，默认 1000 条，同一个文件不会重复。"
+                       "文件不存在时会提示并自动移除记录。"),
+        historyCard);
+    historyNote->setObjectName(QStringLiteral("SettingsNote"));
+    historyNote->setWordWrap(true);
+    historyLayout->addWidget(historyNote);
+
+    connect(m_pdfHistoryLimit, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            [](int value) { PdfHistory::setLimit(value); });
+
+    outer->addWidget(historyCard);
     outer->addSpacing(12);
 
     auto *shortcutCard = new QFrame(this);

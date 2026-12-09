@@ -1,6 +1,8 @@
 #include "tools/PdfTool.h"
 
+#include "core/PdfHistory.h"
 #include "core/ToolRegistry.h"
+#include "tools/FileExplorerTool.h"
 #include "ui/FilePickerDialog.h"
 #include "ui/IconFactory.h"
 #include "ui/SvgButton.h"
@@ -11,14 +13,25 @@
 #include "ui/WorkspaceView.h"
 
 #include <QColor>
+#include <QDesktopServices>
+#include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QEvent>
 #include <QFileInfo>
+#include <QFrame>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScreen>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTimer>
@@ -76,11 +89,74 @@ PdfTool::PdfTool(QWidget *parent)
                                      m_scaffold, 32, 16);
     bar->addWidget(open);
     bar->addWidget(reload);
+
+    m_search = new QLineEdit(m_scaffold);
+    m_search->setObjectName(QStringLiteral("PdfSearch"));
+    m_search->setPlaceholderText(QStringLiteral("搜索最近打开的 PDF…"));
+    m_search->setClearButtonEnabled(true);
+    m_search->setFixedHeight(28);
+    m_search->setMinimumWidth(190);
+    m_search->setMaximumWidth(300);
+    m_search->addAction(IconFactory::icon(QStringLiteral("search"),
+                                         QColor(QStringLiteral("#6F7975")), 14),
+                        QLineEdit::LeadingPosition);
+    m_search->installEventFilter(this);
+    bar->addWidget(m_search);
     bar->addStretch(1);
 
     auto *hint = new QLabel(QStringLiteral("WebView2 / PDFium · GPU 加速"), m_scaffold);
     hint->setObjectName(QStringLiteral("SettingsNote"));
     bar->addWidget(hint);
+
+    m_searchPopup = new QFrame(this, Qt::Popup | Qt::FramelessWindowHint
+                                         | Qt::NoDropShadowWindowHint);
+    m_searchPopup->setObjectName(QStringLiteral("PdfSearchPopup"));
+    m_searchPopup->setAttribute(Qt::WA_StyledBackground, true);
+    m_searchPopup->setAttribute(Qt::WA_TranslucentBackground, true);
+    m_searchPopup->setFocusPolicy(Qt::NoFocus);
+    auto *searchPopupLayout = new QVBoxLayout(m_searchPopup);
+    searchPopupLayout->setContentsMargins(6, 6, 6, 6);
+    searchPopupLayout->setSpacing(4);
+
+    auto *searchTitle = new QLabel(QStringLiteral("最近打开"), m_searchPopup);
+    searchTitle->setObjectName(QStringLiteral("PdfSearchTitle"));
+    searchPopupLayout->addWidget(searchTitle);
+
+    m_searchList = new QListWidget(m_searchPopup);
+    m_searchList->setObjectName(QStringLiteral("PdfSearchList"));
+    m_searchList->setFocusPolicy(Qt::NoFocus);
+    m_searchList->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_searchList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_searchList->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_searchList->setMaximumHeight(300);
+    searchPopupLayout->addWidget(m_searchList);
+
+    auto *searchHint = new QLabel(
+        QStringLiteral("单击在新标签页打开 · 右键选择打开方式"), m_searchPopup);
+    searchHint->setObjectName(QStringLiteral("PdfSearchHint"));
+    searchPopupLayout->addWidget(searchHint);
+    m_searchPopup->hide();
+
+    connect(m_search, &QLineEdit::textChanged, this, [this] {
+        if (m_search->hasFocus())
+            showRecentPdfPopup();
+    });
+    connect(m_search, &QLineEdit::returnPressed, this, [this] {
+        if (!m_searchList || !m_searchList->currentItem())
+            return;
+        const QString path =
+            m_searchList->currentItem()->data(Qt::UserRole).toString();
+        if (!path.isEmpty())
+            activateRecentPdf(path, 1);
+    });
+    connect(m_searchList, &QListWidget::itemClicked, this,
+            [this](QListWidgetItem *item) {
+                const QString path = item ? item->data(Qt::UserRole).toString() : QString();
+                if (!path.isEmpty())
+                    activateRecentPdf(path, 1);
+            });
+    connect(m_searchList, &QListWidget::customContextMenuRequested, this,
+            &PdfTool::showRecentPdfContextMenu);
 
     auto *empty = new QWidget(this);
     auto *emptyLayout = new QVBoxLayout(empty);
@@ -138,6 +214,188 @@ PdfTool::PdfTool(QWidget *parent)
     }
 }
 
+bool PdfTool::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_search) {
+        if (event->type() == QEvent::MouseButtonPress
+            && m_searchPopup && !m_searchPopup->isVisible()) {
+            QTimer::singleShot(0, this, &PdfTool::showRecentPdfPopup);
+        } else if (event->type() == QEvent::KeyPress) {
+            auto *keyEvent = static_cast<QKeyEvent *>(event);
+            if (keyEvent->key() == Qt::Key_Escape && m_searchPopup)
+                m_searchPopup->hide();
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void PdfTool::refreshRecentPdfPopup()
+{
+    if (!m_searchList)
+        return;
+
+    m_searchList->clear();
+    const QString query = m_search ? m_search->text().trimmed() : QString();
+    const int maxShown = query.isEmpty() ? 12 : 100;
+    int shown = 0;
+
+    const auto addItem = [this](const QString &path) {
+        const QFileInfo info(path);
+        auto *item = new QListWidgetItem(m_searchList);
+        item->setData(Qt::UserRole, path);
+        item->setSizeHint(QSize(0, 46));
+        item->setToolTip(QDir::toNativeSeparators(path));
+
+        auto *row = new QWidget;
+        row->setObjectName(QStringLiteral("PdfSearchRow"));
+        row->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        auto *layout = new QVBoxLayout(row);
+        layout->setContentsMargins(9, 5, 9, 5);
+        layout->setSpacing(1);
+        auto *name = new QLabel(info.fileName(), row);
+        name->setObjectName(QStringLiteral("PdfSearchName"));
+        auto *dir = new QLabel(QDir::toNativeSeparators(info.absolutePath()), row);
+        dir->setObjectName(QStringLiteral("PdfSearchPath"));
+        dir->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        dir->setToolTip(QDir::toNativeSeparators(info.absolutePath()));
+        layout->addWidget(name);
+        layout->addWidget(dir);
+        m_searchList->setItemWidget(item, row);
+    };
+
+    for (const QString &path : PdfHistory::files()) {
+        if (shown >= maxShown)
+            break;
+        const QString fileName = QFileInfo(path).fileName();
+        if (!query.isEmpty()
+            && !path.contains(query, Qt::CaseInsensitive)
+            && !fileName.contains(query, Qt::CaseInsensitive)) {
+            continue;
+        }
+        addItem(path);
+        ++shown;
+    }
+
+    if (shown == 0) {
+        auto *empty = new QListWidgetItem(
+            query.isEmpty() ? QStringLiteral("暂无最近打开记录")
+                            : QStringLiteral("没有匹配的最近文件"));
+        empty->setFlags(Qt::NoItemFlags);
+        empty->setSizeHint(QSize(0, 36));
+        m_searchList->addItem(empty);
+    }
+    m_searchList->setCurrentRow(0);
+}
+
+void PdfTool::showRecentPdfPopup()
+{
+    if (!m_searchPopup || !m_search)
+        return;
+
+    refreshRecentPdfPopup();
+    const int rows = qMax(1, qMin(8, m_searchList->count()));
+    m_searchList->setFixedHeight(qMin(300, rows * 46 + 2));
+    m_searchPopup->setFixedWidth(qMax(420, m_search->width()));
+    m_searchPopup->adjustSize();
+
+    QPoint position = m_search->mapToGlobal(QPoint(0, m_search->height() + 4));
+    if (QScreen *screen = m_search->screen()) {
+        const QRect available = screen->availableGeometry();
+        if (position.x() + m_searchPopup->width() > available.right() + 1)
+            position.setX(available.right() - m_searchPopup->width() + 1);
+        if (position.y() + m_searchPopup->height() > available.bottom() + 1) {
+            position.setY(
+                m_search->mapToGlobal(QPoint(0, -m_searchPopup->height() - 4)).y());
+        }
+    }
+    m_searchPopup->move(position);
+    m_searchPopup->show();
+    if (!m_search->hasFocus())
+        m_search->setFocus(Qt::OtherFocusReason);
+}
+
+void PdfTool::activateRecentPdf(const QString &path, int mode)
+{
+    if (path.isEmpty())
+        return;
+
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        QMessageBox::warning(
+            this, QStringLiteral("文件不存在"),
+            QStringLiteral("文件已经不存在：\n%1\n\n已从最近打开记录中移除。")
+                .arg(QDir::toNativeSeparators(path)));
+        PdfHistory::remove(path);
+        refreshRecentPdfPopup();
+        return;
+    }
+
+    if (m_searchPopup)
+        m_searchPopup->hide();
+    if (m_search) {
+        const QSignalBlocker blocker(m_search);
+        m_search->clear();
+    }
+
+    if (mode == 2) {
+        const QString directory = info.absolutePath();
+        if (auto *workspace = findWorkspace()) {
+            workspace->openToolNewTab(
+                QStringLiteral("explorer"), [directory](QWidget *view) {
+                    if (auto *explorer = qobject_cast<FileExplorerTool *>(view))
+                        explorer->setInitialDirectory(directory);
+                });
+        } else {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(directory));
+        }
+        return;
+    }
+
+    if (mode == 1) {
+        if (auto *workspace = findWorkspace()) {
+            workspace->openToolNewTab(QStringLiteral("pdf"), [path](QWidget *view) {
+                if (auto *pdf = qobject_cast<PdfTool *>(view))
+                    pdf->openPdf(path);
+            });
+            return;
+        }
+    }
+    openPdf(path);
+}
+
+void PdfTool::showRecentPdfContextMenu(const QPoint &pos)
+{
+    if (!m_searchList || !m_searchPopup)
+        return;
+    QListWidgetItem *item = m_searchList->itemAt(pos);
+    if (!item)
+        return;
+    const QString path = item->data(Qt::UserRole).toString();
+    if (path.isEmpty())
+        return;
+
+    const QPoint global = m_searchList->viewport()->mapToGlobal(pos);
+    m_searchPopup->hide();
+
+    QMenu menu(this);
+    QAction *currentAction = menu.addAction(QStringLiteral("在当前标签页打开"));
+    QAction *newTabAction = menu.addAction(QStringLiteral("在新标签页打开"));
+    menu.addAction(QStringLiteral("在文件资源管理器中打开"));
+    menu.addSeparator();
+    QAction *removeAction = menu.addAction(QStringLiteral("从最近记录中移除"));
+    QAction *chosen = menu.exec(global);
+    if (!chosen)
+        return;
+    if (chosen == removeAction) {
+        PdfHistory::remove(path);
+        refreshRecentPdfPopup();
+        return;
+    }
+    activateRecentPdf(path, chosen == currentAction ? 0
+                          : chosen == newTabAction ? 1
+                                                   : 2);
+}
+
 void PdfTool::chooseFile()
 {
     const QString path = FilePickerDialog::pickFile(
@@ -181,6 +439,7 @@ void PdfTool::openPdf(const QString &path)
         return;
     }
 
+    PdfHistory::add(info.absoluteFilePath());
     QSettings().setValue(QStringLiteral("pdf/lastDir"), info.absolutePath());
     if (auto *page = ToolPage::of(this))
         page->setTitle(info.fileName());

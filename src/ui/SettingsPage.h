@@ -12,6 +12,7 @@ class QKeySequenceEdit;
 class QListWidget;
 class QPushButton;
 class QShowEvent;
+class QSpinBox;
 class RoundedComboBox;
 
 class SettingsPage : public QWidget {
@@ -50,6 +51,7 @@ private:
     QLabel *m_shortcutError = nullptr;
     QListWidget *m_recordList = nullptr;
     QLabel *m_recordDirs[3] = {};
+    QSpinBox *m_pdfHistoryLimit = nullptr;
     QPushButton *m_openRecord = nullptr;
     QPushButton *m_copyRecord = nullptr;
     QPushButton *m_deleteRecord = nullptr;

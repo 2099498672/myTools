@@ -519,6 +519,77 @@ QListWidget#RecordList::item:disabled {
     color: #6f7975;
 }
 
+QLineEdit#PdfSearch {
+    background: #1b1f22;
+    border: 1px solid #2c3235;
+    border-radius: 8px;
+    padding: 3px 8px;
+    color: #d6deda;
+    selection-background-color: #35506f;
+}
+
+QLineEdit#PdfSearch:hover {
+    background: #20262a;
+    border-color: #3a454a;
+}
+
+QLineEdit#PdfSearch:focus {
+    border-color: rgba(138, 180, 248, 0.55);
+}
+
+QFrame#PdfSearchPopup {
+    background: #151a1d;
+    border: 1px solid #2c3235;
+    border-radius: 10px;
+}
+
+QLabel#PdfSearchTitle {
+    color: #8ab4f8;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px 0 8px;
+}
+
+QListWidget#PdfSearchList {
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 0;
+}
+
+QListWidget#PdfSearchList::item {
+    border-radius: 7px;
+    margin: 1px 2px;
+}
+
+QListWidget#PdfSearchList::item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+QListWidget#PdfSearchList::item:selected {
+    background: rgba(138, 180, 248, 0.13);
+}
+
+QWidget#PdfSearchRow {
+    background: transparent;
+}
+
+QLabel#PdfSearchName {
+    color: #e6ece9;
+    font-size: 12px;
+}
+
+QLabel#PdfSearchPath {
+    color: #6f7975;
+    font-size: 10.5px;
+}
+
+QLabel#PdfSearchHint {
+    color: #6f7975;
+    font-size: 10px;
+    padding: 2px 8px 1px 8px;
+}
+
 QLabel#PdfEmptyTitle {
     color: #f1f6f3;
     font-size: 18px;
