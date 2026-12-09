@@ -410,7 +410,7 @@ bool WorkspaceView::activateHome()
 }
 
 void WorkspaceView::openWidgetTool(const QString &id, const QString &title,
-                                   const QString &icon, QWidget *view)
+                                   const QString &icon, QWidget *view, bool scrollable)
 {
     if (!view)
         return;
@@ -432,7 +432,7 @@ void WorkspaceView::openWidgetTool(const QString &id, const QString &title,
         return;
     }
 
-    pane->addTab(new ToolPage(id, title, icon, view, false, false));
+    pane->addTab(new ToolPage(id, title, icon, view, scrollable, false));
     setActivePane(pane);
     pane->focusCurrentView();
 }

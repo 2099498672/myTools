@@ -18,6 +18,7 @@ class SvgButton;
 class ToolScaffold;
 class TerminalWidget;
 class SshSession;
+class SessionRecorder;
 
 struct ToolInfo;
 
@@ -43,6 +44,7 @@ private:
     void showForm();
     void showTerminal();
     void setFormEnabled(bool enabled);
+    void setRecording(bool enabled);
     void updateAuthRows();
     void promptHostKey(const QString &host, quint16 port, const QString &keyType,
                        const QString &fingerprint);
@@ -62,6 +64,8 @@ private:
     QWidget *m_terminalPage = nullptr;
     TerminalWidget *m_terminal = nullptr;
     SshSession *m_session = nullptr;
+    SessionRecorder *m_recorder = nullptr;
+    QCheckBox *m_recordCheck = nullptr;
 
     QFormLayout *m_formLayout = nullptr;
     QLineEdit *m_host = nullptr;

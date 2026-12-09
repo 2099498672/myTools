@@ -487,6 +487,38 @@ QLabel#SettingsNote {
     font-size: 10.5px;
 }
 
+QLabel#SettingsPath {
+    color: #8b948f;
+    font-size: 11px;
+}
+
+QListWidget#RecordList {
+    background: #13181b;
+    border: 1px solid #242a2d;
+    border-radius: 8px;
+    outline: none;
+    padding: 4px;
+}
+
+QListWidget#RecordList::item {
+    padding: 7px 9px;
+    border-radius: 6px;
+    color: #c3ccc8;
+}
+
+QListWidget#RecordList::item:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+QListWidget#RecordList::item:selected {
+    background: rgba(138, 180, 248, 0.12);
+    color: #ffffff;
+}
+
+QListWidget#RecordList::item:disabled {
+    color: #6f7975;
+}
+
 QLabel#PdfEmptyTitle {
     color: #f1f6f3;
     font-size: 18px;

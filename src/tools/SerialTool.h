@@ -18,6 +18,7 @@ class RoundedComboBox;
 class SvgButton;
 class ToolScaffold;
 class TerminalWidget;
+class SessionRecorder;
 
 struct ToolInfo;
 
@@ -70,6 +71,8 @@ private:
     QLineEdit *m_sendEdit = nullptr;
     QCheckBox *m_timestamp = nullptr;
     QCheckBox *m_hex = nullptr;
+    QCheckBox *m_recordCheck = nullptr;
+    SessionRecorder *m_recorder = nullptr;
     SvgButton *m_pauseButton = nullptr;
 
     qint64 m_rxBytes = 0;
@@ -83,6 +86,7 @@ private:
     QTimer *m_logFlushTimer = nullptr;
     QTextDecoder *m_terminalDecoder = nullptr;
     QTextDecoder *m_logDecoder = nullptr;
+    QTextDecoder *m_recordDecoder = nullptr;
 };
 
 ToolInfo makeSerialTool();

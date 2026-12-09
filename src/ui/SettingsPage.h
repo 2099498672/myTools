@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/SessionRecorder.h"
+
 #include <QKeySequence>
 #include <QWidget>
 
@@ -7,6 +9,9 @@
 
 class QLabel;
 class QKeySequenceEdit;
+class QListWidget;
+class QPushButton;
+class QShowEvent;
 class RoundedComboBox;
 
 class SettingsPage : public QWidget {
@@ -22,9 +27,20 @@ public:
 signals:
     void closeActionChanged(bool toTray);
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
     void applyShortcuts();
     void resetShortcuts();
+    void updateRecordingPaths();
+    void refreshRecordings();
+    void updateRecordButtons();
+    void chooseRecordingDirectory(SessionRecorder::Kind kind);
+    QString selectedRecordingPath() const;
+    void openSelectedRecording();
+    void copySelectedRecordingPath();
+    void deleteSelectedRecording();
 
     RoundedComboBox *m_closeAction = nullptr;
     QLabel *m_autoStartError = nullptr;
@@ -32,6 +48,11 @@ private:
     QKeySequenceEdit *m_clipboardShortcut = nullptr;
     QKeySequenceEdit *m_terminalShortcut = nullptr;
     QLabel *m_shortcutError = nullptr;
+    QListWidget *m_recordList = nullptr;
+    QLabel *m_recordDirs[3] = {};
+    QPushButton *m_openRecord = nullptr;
+    QPushButton *m_copyRecord = nullptr;
+    QPushButton *m_deleteRecord = nullptr;
     QKeySequence m_savedShow;
     QKeySequence m_savedClipboard;
     QKeySequence m_savedTerminal;

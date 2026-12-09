@@ -67,6 +67,7 @@ qt_add_executable(MyTool WIN32
     src/tools/BrowserTool.cpp
     src/core/ConPtySession.cpp
     src/core/SshSession.cpp
+    src/core/SessionRecorder.cpp
     src/ui/TerminalWidget.cpp
     src/ui/WebView2Host.cpp
     resources/resources.qrc

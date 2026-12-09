@@ -1,5 +1,6 @@
 C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_SettingsPage.cpp: C:/Users/20994/Desktop/project/myTools/src/ui/SettingsPage.h \
   C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h \
+  C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.h \
   D:/software/msys64/ucrt64/include/_mingw.h \
   D:/software/msys64/ucrt64/include/_mingw_locale.h \
   D:/software/msys64/ucrt64/include/_mingw_mac.h \
@@ -156,6 +157,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_Setti
   D:/software/msys64/ucrt64/include/c++/16.2.0/ext/numeric_traits.h \
   D:/software/msys64/ucrt64/include/c++/16.2.0/ext/string_conversions.h \
   D:/software/msys64/ucrt64/include/c++/16.2.0/ext/type_traits.h \
+  D:/software/msys64/ucrt64/include/c++/16.2.0/filesystem \
   D:/software/msys64/ucrt64/include/c++/16.2.0/format \
   D:/software/msys64/ucrt64/include/c++/16.2.0/functional \
   D:/software/msys64/ucrt64/include/c++/16.2.0/initializer_list \
@@ -240,6 +242,9 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_Setti
   D:/software/msys64/ucrt64/include/pthread_signal.h \
   D:/software/msys64/ucrt64/include/pthread_time.h \
   D:/software/msys64/ucrt64/include/pthread_unistd.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/QFile \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/QObject \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/QString \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q17memory.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20bit.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20functional.h \
@@ -282,6 +287,8 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_Setti
   D:/software/msys64/ucrt64/include/qt6/QtCore/qdebug.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qendian.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qexceptionhandling.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qfile.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qfiledevice.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qflags.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qfloat16.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qforeach.h \
@@ -292,6 +299,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_Setti
   D:/software/msys64/ucrt64/include/qt6/QtCore/qglobalstatic.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qhash.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qhashfunctions.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qiodevice.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qiodevicebase.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qiterable.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qiterator.h \

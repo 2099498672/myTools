@@ -1,5 +1,6 @@
 #include "tools/SerialTool.h"
 
+#include "core/SessionRecorder.h"
 #include "core/ToolRegistry.h"
 #include "tools/ToolUtils.h"
 #include "ui/RoundedComboBox.h"
@@ -24,6 +25,7 @@
 #include <QSerialPort>
 #include <QSerialPortInfo>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QStringList>
 #include <QTextCharFormat>
@@ -179,6 +181,10 @@ SerialTool::SerialTool(QWidget *parent)
     m_hex = new QCheckBox(QStringLiteral("HEX"), this);
     toolbar->addWidget(m_hex);
 
+    m_recordCheck = new QCheckBox(QStringLiteral("记录到文件"), this);
+    m_recordCheck->setToolTip(QStringLiteral("记录当前串口接收数据到文件"));
+    toolbar->addWidget(m_recordCheck);
+
     toolbar->addStretch(1);
 
     m_pauseButton = UiKit::iconButton(QStringLiteral("pause"),
@@ -264,6 +270,25 @@ SerialTool::SerialTool(QWidget *parent)
     m_logFlushTimer->setInterval(80);
     connect(m_logFlushTimer, &QTimer::timeout, this, &SerialTool::flushLogLine);
 
+    m_recorder = new SessionRecorder(SessionRecorder::Kind::Serial, this);
+    connect(m_recordCheck, &QCheckBox::toggled, this, [this](bool enabled) {
+        if (!enabled) {
+            m_recorder->stop();
+            m_recordCheck->setToolTip(QStringLiteral("记录当前串口接收数据到文件"));
+            updateStatus();
+            return;
+        }
+        QString error;
+        if (!m_recorder->start(&error)) {
+            const QSignalBlocker blocker(m_recordCheck);
+            m_recordCheck->setChecked(false);
+            m_scaffold->setFooterText(error);
+            return;
+        }
+        m_recordCheck->setToolTip(m_recorder->filePath());
+        updateStatus();
+    });
+
     connect(m_pauseButton, &SvgButton::clicked, this, &SerialTool::togglePause);
     connect(clear, &SvgButton::clicked, this, &SerialTool::clearLog);
     connect(save, &SvgButton::clicked, this, &SerialTool::saveLog);
@@ -342,6 +367,7 @@ SerialTool::~SerialTool()
         m_port->close();
     delete m_terminalDecoder;
     delete m_logDecoder;
+    delete m_recordDecoder;
 }
 
 void SerialTool::refreshPorts()
@@ -416,6 +442,8 @@ void SerialTool::closePort()
 {
     if (!m_port->isOpen())
         return;
+    if (m_recordCheck && m_recordCheck->isChecked())
+        m_recordCheck->setChecked(false);
     m_port->close();
     m_connectButton->setText(QStringLiteral("连接"));
     m_portCombo->setEnabled(true);
@@ -434,6 +462,13 @@ void SerialTool::processIncoming(const QByteArray &data)
         return;
 
     m_rxBytes += data.size();
+
+    if (m_recorder && m_recorder->isRecording()) {
+        const QString recordText = m_recordDecoder
+            ? m_recordDecoder->toUnicode(data)
+            : QString::fromUtf8(data);
+        m_recorder->appendText(recordText);
+    }
 
     const QString encoding = m_encodingCombo
         ? m_encodingCombo->currentData().toString()
@@ -671,6 +706,8 @@ void SerialTool::resetDecoders()
     m_terminalDecoder = nullptr;
     delete m_logDecoder;
     m_logDecoder = nullptr;
+    delete m_recordDecoder;
+    m_recordDecoder = nullptr;
 
     const QString encoding = m_encodingCombo
         ? m_encodingCombo->currentData().toString()
@@ -679,6 +716,7 @@ void SerialTool::resetDecoders()
     if (codec) {
         m_terminalDecoder = codec->makeDecoder();
         m_logDecoder = codec->makeDecoder();
+        m_recordDecoder = codec->makeDecoder();
     }
 }
 
@@ -709,8 +747,11 @@ void SerialTool::updateStatus()
         ? QStringLiteral("已连接 %1 · %2 8-N-1").arg(m_port->portName()).arg(m_port->baudRate())
         : QStringLiteral("未连接");
     const QString mode = m_terminalMode ? QStringLiteral("终端") : QStringLiteral("日志");
-    m_scaffold->setFooterText(QStringLiteral("%1 · %2 · RX %3 · TX %4")
-                                  .arg(state, mode, bytesText(m_rxBytes), bytesText(m_txBytes)));
+    QString text = QStringLiteral("%1 · %2 · RX %3 · TX %4")
+                       .arg(state, mode, bytesText(m_rxBytes), bytesText(m_txBytes));
+    if (m_recorder && m_recorder->isRecording())
+        text += QStringLiteral(" · 记录 %1").arg(QFileInfo(m_recorder->filePath()).fileName());
+    m_scaffold->setFooterText(text);
 }
 
 ToolInfo makeSerialTool()

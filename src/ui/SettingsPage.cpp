@@ -5,20 +5,36 @@
 #include "ui/Shortcuts.h"
 
 #include <QAbstractButton>
+#include <QApplication>
+#include <QClipboard>
+#include <QColor>
 #include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFocusEvent>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyCombination>
 #include <QKeySequenceEdit>
 #include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
+#include <QShowEvent>
 #include <QSignalBlocker>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
+#include <QVector>
 
+#include <algorithm>
 #include <utility>
 
 namespace {
@@ -317,6 +333,113 @@ SettingsPage::SettingsPage(QWidget *parent)
     shortcutLayout->addWidget(m_shortcutError);
 
     outer->addWidget(shortcutCard);
+    outer->addSpacing(12);
+
+    auto *recordCard = new QFrame(this);
+    recordCard->setObjectName(QStringLiteral("SettingsCard"));
+    recordCard->setAttribute(Qt::WA_StyledBackground, true);
+    auto *recordLayout = new QVBoxLayout(recordCard);
+    recordLayout->setContentsMargins(18, 16, 18, 16);
+    recordLayout->setSpacing(8);
+
+    auto *recordSection = new QLabel(QStringLiteral("会话记录"), recordCard);
+    recordSection->setObjectName(QStringLiteral("SettingsSection"));
+    recordLayout->addWidget(recordSection);
+
+    auto addDirRow = [this, recordCard, recordLayout](SessionRecorder::Kind kind,
+                                                       const QString &name) {
+        auto *row = new QHBoxLayout;
+        row->setContentsMargins(0, 2, 0, 0);
+        row->setSpacing(8);
+        auto *kindLabel = new QLabel(name, recordCard);
+        kindLabel->setObjectName(QStringLiteral("SettingsLabel"));
+        kindLabel->setFixedWidth(54);
+        row->addWidget(kindLabel);
+
+        auto *path = new QLabel(recordCard);
+        path->setObjectName(QStringLiteral("SettingsPath"));
+        path->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        path->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        row->addWidget(path, 1);
+        m_recordDirs[int(kind)] = path;
+
+        auto *change = new QPushButton(QStringLiteral("更改"), recordCard);
+        change->setObjectName(QStringLiteral("ToolButton"));
+        change->setCursor(Qt::PointingHandCursor);
+        change->setFixedHeight(26);
+        row->addWidget(change);
+        auto *openDir = new QPushButton(QStringLiteral("打开"), recordCard);
+        openDir->setObjectName(QStringLiteral("ToolButton"));
+        openDir->setCursor(Qt::PointingHandCursor);
+        openDir->setFixedHeight(26);
+        row->addWidget(openDir);
+        recordLayout->addLayout(row);
+
+        connect(change, &QPushButton::clicked, this,
+                [this, kind] { chooseRecordingDirectory(kind); });
+        connect(openDir, &QPushButton::clicked, this, [kind] {
+            const QString dir = SessionRecorder::directory(kind);
+            QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+        });
+    };
+    addDirRow(SessionRecorder::Kind::Serial, QStringLiteral("串口"));
+    addDirRow(SessionRecorder::Kind::Terminal, QStringLiteral("终端"));
+    addDirRow(SessionRecorder::Kind::SSH, QStringLiteral("SSH"));
+
+    m_recordList = new QListWidget(recordCard);
+    m_recordList->setObjectName(QStringLiteral("RecordList"));
+    m_recordList->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_recordList->setTextElideMode(Qt::ElideMiddle);
+    m_recordList->setWordWrap(false);
+    m_recordList->setMinimumHeight(150);
+    m_recordList->setMaximumHeight(220);
+    recordLayout->addWidget(m_recordList);
+
+    auto *recordButtons = new QHBoxLayout;
+    recordButtons->setContentsMargins(0, 0, 0, 0);
+    recordButtons->setSpacing(8);
+    auto makeRecordButton = [recordCard](const QString &text) {
+        auto *button = new QPushButton(text, recordCard);
+        button->setObjectName(QStringLiteral("ToolButton"));
+        button->setCursor(Qt::PointingHandCursor);
+        button->setFixedHeight(26);
+        return button;
+    };
+    m_openRecord = makeRecordButton(QStringLiteral("打开"));
+    m_copyRecord = makeRecordButton(QStringLiteral("复制路径"));
+    m_deleteRecord = makeRecordButton(QStringLiteral("删除"));
+    recordButtons->addWidget(m_openRecord);
+    recordButtons->addWidget(m_copyRecord);
+    recordButtons->addWidget(m_deleteRecord);
+    recordButtons->addStretch(1);
+    auto *refreshRecord = makeRecordButton(QStringLiteral("刷新"));
+    recordButtons->addWidget(refreshRecord);
+    recordLayout->addLayout(recordButtons);
+
+    auto *recordNote = new QLabel(
+        QStringLiteral("勾选串口 / 终端 / SSH 工具栏中的“记录到文件”开始记录。"
+                       "文件按开始时间命名，可同时记录多个会话。"),
+        recordCard);
+    recordNote->setObjectName(QStringLiteral("SettingsNote"));
+    recordNote->setWordWrap(true);
+    recordLayout->addWidget(recordNote);
+
+    connect(m_openRecord, &QPushButton::clicked, this,
+            &SettingsPage::openSelectedRecording);
+    connect(m_copyRecord, &QPushButton::clicked, this,
+            &SettingsPage::copySelectedRecordingPath);
+    connect(m_deleteRecord, &QPushButton::clicked, this,
+            &SettingsPage::deleteSelectedRecording);
+    connect(refreshRecord, &QPushButton::clicked, this,
+            &SettingsPage::refreshRecordings);
+    connect(m_recordList, &QListWidget::itemDoubleClicked, this,
+            [this](QListWidgetItem *) { openSelectedRecording(); });
+    connect(m_recordList, &QListWidget::currentRowChanged, this,
+            [this](int) { updateRecordButtons(); });
+
+    updateRecordingPaths();
+    refreshRecordings();
+    outer->addWidget(recordCard);
     outer->addStretch(1);
 
     connect(m_closeAction, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -447,4 +570,155 @@ void SettingsPage::resetShortcuts()
     m_clipboardShortcut->setKeySequence(clipboardPopup);
     m_terminalShortcut->setKeySequence(terminal);
     applyShortcuts();
+}
+
+void SettingsPage::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateRecordingPaths();
+    refreshRecordings();
+}
+
+void SettingsPage::updateRecordingPaths()
+{
+    for (int i = 0; i < 3; ++i) {
+        if (!m_recordDirs[i])
+            continue;
+        const QString path = QDir::toNativeSeparators(
+            SessionRecorder::directory(static_cast<SessionRecorder::Kind>(i)));
+        m_recordDirs[i]->setText(path);
+        m_recordDirs[i]->setToolTip(path);
+    }
+}
+
+void SettingsPage::updateRecordButtons()
+{
+    const bool hasSelection = !selectedRecordingPath().isEmpty();
+    if (m_openRecord)
+        m_openRecord->setEnabled(hasSelection);
+    if (m_copyRecord)
+        m_copyRecord->setEnabled(hasSelection);
+    if (m_deleteRecord)
+        m_deleteRecord->setEnabled(hasSelection);
+}
+
+QString SettingsPage::selectedRecordingPath() const
+{
+    if (!m_recordList || !m_recordList->currentItem())
+        return {};
+    return m_recordList->currentItem()->data(Qt::UserRole).toString();
+}
+
+void SettingsPage::refreshRecordings()
+{
+    if (!m_recordList)
+        return;
+
+    struct Entry {
+        QFileInfo info;
+        SessionRecorder::Kind kind;
+    };
+    QVector<Entry> entries;
+    for (int i = 0; i < 3; ++i) {
+        const auto kind = static_cast<SessionRecorder::Kind>(i);
+        const QString directory = SessionRecorder::directory(kind);
+        QDir dir(directory);
+        if (!dir.exists())
+            continue;
+        const QString prefix = SessionRecorder::prefix(kind) + QLatin1Char('_');
+        const QFileInfoList files =
+            dir.entryInfoList({QStringLiteral("*.log"), QStringLiteral("*.txt")},
+                              QDir::Files, QDir::Time);
+        for (const QFileInfo &info : files) {
+            if (info.fileName().startsWith(prefix))
+                entries.append({info, kind});
+        }
+    }
+    std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) {
+        return a.info.lastModified() > b.info.lastModified();
+    });
+
+    m_recordList->clear();
+    for (const Entry &entry : entries) {
+        const qint64 size = entry.info.size();
+        QString sizeText;
+        if (size < 1024)
+            sizeText = QStringLiteral("%1 B").arg(size);
+        else if (size < 1024 * 1024)
+            sizeText = QStringLiteral("%1 KB").arg(size / 1024.0, 0, 'f', 1);
+        else
+            sizeText = QStringLiteral("%1 MB").arg(size / (1024.0 * 1024.0), 0, 'f', 1);
+        const QString when =
+            entry.info.lastModified().toString(QStringLiteral("MM-dd HH:mm"));
+        auto *item = new QListWidgetItem(
+            QStringLiteral("%1    %2    %3")
+                .arg(entry.info.fileName(), sizeText, when));
+        item->setData(Qt::UserRole, entry.info.absoluteFilePath());
+        item->setToolTip(
+            QStringLiteral("%1\n%2\n大小：%3\n修改时间：%4")
+                .arg(SessionRecorder::prefix(entry.kind),
+                     QDir::toNativeSeparators(entry.info.absoluteFilePath()),
+                     sizeText,
+                     entry.info.lastModified().toString(
+                         QStringLiteral("yyyy-MM-dd HH:mm:ss"))));
+        m_recordList->addItem(item);
+    }
+    if (entries.isEmpty()) {
+        auto *empty = new QListWidgetItem(QStringLiteral("暂无会话记录"));
+        empty->setFlags(Qt::NoItemFlags);
+        empty->setForeground(QColor(QStringLiteral("#6f7975")));
+        m_recordList->addItem(empty);
+    } else {
+        m_recordList->setCurrentRow(0);
+    }
+    updateRecordButtons();
+}
+
+void SettingsPage::chooseRecordingDirectory(SessionRecorder::Kind kind)
+{
+    QString start = SessionRecorder::directory(kind);
+    if (!QDir(start).exists())
+        start = QDir::homePath();
+    const QString directory = QFileDialog::getExistingDirectory(
+        this, QStringLiteral("选择记录文件目录"), start);
+    if (directory.isEmpty())
+        return;
+    QSettings().setValue(SessionRecorder::settingKey(kind),
+                         QDir::cleanPath(directory));
+    updateRecordingPaths();
+    refreshRecordings();
+}
+
+void SettingsPage::openSelectedRecording()
+{
+    const QString path = selectedRecordingPath();
+    if (!path.isEmpty())
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+void SettingsPage::copySelectedRecordingPath()
+{
+    const QString path = selectedRecordingPath();
+    if (!path.isEmpty())
+        QApplication::clipboard()->setText(QDir::toNativeSeparators(path));
+}
+
+void SettingsPage::deleteSelectedRecording()
+{
+    const QString path = selectedRecordingPath();
+    if (path.isEmpty())
+        return;
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("删除记录"),
+        QStringLiteral("确定删除这条记录吗？\n%1").arg(QDir::toNativeSeparators(path)),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
+    if (!QFile::remove(path)) {
+        QMessageBox::warning(
+            this, QStringLiteral("删除失败"),
+            QStringLiteral("文件可能正在被记录，或没有删除权限。\n%1").arg(path));
+        return;
+    }
+    refreshRecordings();
 }

@@ -791,7 +791,7 @@ void MainWindow::openSettingsTab()
             m_tray->hide();
     });
     m_workspace->openWidgetTool(QStringLiteral("settings"), QStringLiteral("设置"),
-                                QStringLiteral("sliders"), page);
+                                QStringLiteral("sliders"), page, true);
     m_activity->setActive(QStringLiteral("settings"));
 }
 

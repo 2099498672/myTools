@@ -1,5 +1,6 @@
 #include "tools/SshTool.h"
 
+#include "core/SessionRecorder.h"
 #include "core/SshSession.h"
 #include "core/ToolRegistry.h"
 #include "ui/RoundedComboBox.h"
@@ -145,6 +146,9 @@ SshTool::SshTool(QWidget *parent)
     layout->addWidget(m_scaffold);
 
     auto *toolbar = m_scaffold->toolbar();
+    m_recordCheck = new QCheckBox(QStringLiteral("记录到文件"), this);
+    m_recordCheck->setToolTip(QStringLiteral("记录当前 SSH 终端输出到文件"));
+    toolbar->addWidget(m_recordCheck);
     toolbar->addStretch(1);
 
     m_disconnectButton = new QPushButton(QStringLiteral("断开"), this);
@@ -429,8 +433,12 @@ SshTool::SshTool(QWidget *parent)
             });
         }
     });
+    m_recorder = new SessionRecorder(SessionRecorder::Kind::SSH, this);
     connect(m_session, &SshSession::dataReceived, m_terminal, &TerminalWidget::feed,
             Qt::QueuedConnection);
+    connect(m_session, &SshSession::dataReceived, m_recorder,
+            &SessionRecorder::appendBytes, Qt::QueuedConnection);
+    connect(m_recordCheck, &QCheckBox::toggled, this, &SshTool::setRecording);
     connect(m_session, &SshSession::hostKeyUnknown, this, &SshTool::promptHostKey);
     connect(m_session, &SshSession::hostKeyRejected, this, [this] {
         showForm();
@@ -446,6 +454,10 @@ SshTool::SshTool(QWidget *parent)
         setFormEnabled(true);
     });
     connect(m_session, &SshSession::disconnected, this, [this] {
+        if (m_recordCheck && m_recordCheck->isChecked())
+            m_recordCheck->setChecked(false);
+        else if (m_recorder)
+            m_recorder->stop();
         if (m_stack->currentWidget() == m_terminalPage) {
             showForm();
             setFormEnabled(true);
@@ -462,6 +474,28 @@ SshTool::~SshTool()
 {
     if (m_session)
         m_session->disconnectFromHost();
+}
+
+void SshTool::setRecording(bool enabled)
+{
+    if (!m_recorder)
+        return;
+
+    if (!enabled) {
+        m_recorder->stop();
+        if (m_recordCheck)
+            m_recordCheck->setToolTip(QStringLiteral("记录当前 SSH 终端输出到文件"));
+        return;
+    }
+
+    QString error;
+    if (!m_recorder->start(&error)) {
+        const QSignalBlocker blocker(m_recordCheck);
+        m_recordCheck->setChecked(false);
+        m_scaffold->setFooterText(error);
+        return;
+    }
+    m_recordCheck->setToolTip(m_recorder->filePath());
 }
 
 void SshTool::updateAuthRows()

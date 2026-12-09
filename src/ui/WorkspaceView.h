@@ -33,7 +33,7 @@ public:
     void openHome(QWidget *homeView);
     void openNewHomeTab(QWidget *homeView);
     void openWidgetTool(const QString &id, const QString &title, const QString &icon,
-                        QWidget *view);
+                        QWidget *view, bool scrollable = false);
     void adoptTabs(QVector<Pane::Tab> tabs, int activeIndex);
     bool activateTool(const QString &toolId);
     bool activateHome();
