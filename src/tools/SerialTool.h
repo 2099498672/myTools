@@ -2,6 +2,7 @@
 
 #include <QWidget>
 #include <QByteArray>
+#include <QDateTime>
 
 class QComboBox;
 class QCheckBox;
@@ -12,6 +13,7 @@ class QSerialPort;
 class QLabel;
 class QStackedWidget;
 class QTextDecoder;
+class QTimer;
 class RoundedComboBox;
 class SvgButton;
 class ToolScaffold;
@@ -44,7 +46,10 @@ private:
     void updateStatus();
     void appendIncoming(const QByteArray &data);
     void togglePause();
-    void appendLogLine(LogDirection direction, const QString &text);
+    void appendLogLine(LogDirection direction, const QString &text,
+                       const QDateTime &timestamp = {});
+    void flushLogLine();
+    void clearLogBuffer();
     void resetDecoders();
     void setTerminalMode(bool terminal);
 
@@ -72,6 +77,9 @@ private:
     bool m_paused = false;
     bool m_terminalMode = false;
     QByteArray m_pending;
+    QString m_logLineBuffer;
+    QDateTime m_logLineStarted;
+    QTimer *m_logFlushTimer = nullptr;
     QTextDecoder *m_terminalDecoder = nullptr;
     QTextDecoder *m_logDecoder = nullptr;
 };

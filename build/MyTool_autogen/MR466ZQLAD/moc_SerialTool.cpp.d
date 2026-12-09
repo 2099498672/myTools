@@ -241,6 +241,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Seria
   D:/software/msys64/ucrt64/include/pthread_time.h \
   D:/software/msys64/ucrt64/include/pthread_unistd.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/QByteArray \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/QDateTime \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q17memory.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20bit.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20functional.h \
@@ -266,6 +267,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Seria
   D:/software/msys64/ucrt64/include/qt6/QtCore/qbytearrayalgorithms.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qbytearraylist.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qbytearrayview.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qcalendar.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qchar.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qcheckedint_impl.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qcompare.h \
@@ -280,6 +282,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Seria
   D:/software/msys64/ucrt64/include/qt6/QtCore/qcontiguouscache.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qdarwinhelpers.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qdatastream.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qdatetime.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qdebug.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qendian.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qexceptionhandling.h \
@@ -299,6 +302,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Seria
   D:/software/msys64/ucrt64/include/qt6/QtCore/qlatin1stringview.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qline.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qlist.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/qlocale.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qlogging.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qmalloc.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/qmap.h \

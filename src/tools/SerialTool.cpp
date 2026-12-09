@@ -259,23 +259,31 @@ SerialTool::SerialTool(QWidget *parent)
     connect(refresh, &SvgButton::clicked, this, &SerialTool::refreshPorts);
     connect(m_connectButton, &QPushButton::clicked, this, &SerialTool::toggleConnection);
     connect(resetButton, &SvgButton::clicked, this, &SerialTool::resetDevice);
+    m_logFlushTimer = new QTimer(this);
+    m_logFlushTimer->setSingleShot(true);
+    m_logFlushTimer->setInterval(80);
+    connect(m_logFlushTimer, &QTimer::timeout, this, &SerialTool::flushLogLine);
+
     connect(m_pauseButton, &SvgButton::clicked, this, &SerialTool::togglePause);
     connect(clear, &SvgButton::clicked, this, &SerialTool::clearLog);
     connect(save, &SvgButton::clicked, this, &SerialTool::saveLog);
     connect(sendButton, &QPushButton::clicked, this, &SerialTool::sendData);
     connect(m_sendEdit, &QLineEdit::returnPressed, this, &SerialTool::sendData);
     connect(m_hex, &QCheckBox::toggled, this, [this] {
+        clearLogBuffer();
         m_log->clear();
         resetDecoders();
     });
     connect(m_timestamp, &QCheckBox::toggled, this, [this](bool checked) {
         QSettings().setValue(QStringLiteral("serial/timestamp"), checked);
+        clearLogBuffer();
         m_log->clear();
     });
     connect(m_encodingCombo, &QComboBox::currentIndexChanged, this, [this] {
         QSettings settings;
         settings.setValue(QStringLiteral("serial/encoding"),
                           m_encodingCombo->currentData().toString());
+        clearLogBuffer();
         resetDecoders();
         updateStatus();
     });
@@ -314,7 +322,17 @@ SerialTool::SerialTool(QWidget *parent)
     const QString testFeed = qEnvironmentVariable("MYTOOL_SERIAL_FEED_HEX");
     if (!testFeed.isEmpty()) {
         const QByteArray feed = QByteArray::fromHex(testFeed.toLatin1());
-        QTimer::singleShot(350, this, [this, feed] { processIncoming(feed); });
+        const int splitAt = qEnvironmentVariableIntValue("MYTOOL_SERIAL_FEED_SPLIT");
+        if (splitAt > 0 && splitAt < feed.size()) {
+            QTimer::singleShot(350, this, [this, feed, splitAt] {
+                processIncoming(feed.left(splitAt));
+            });
+            QTimer::singleShot(370, this, [this, feed, splitAt] {
+                processIncoming(feed.mid(splitAt));
+            });
+        } else {
+            QTimer::singleShot(350, this, [this, feed] { processIncoming(feed); });
+        }
     }
 }
 
@@ -442,24 +460,63 @@ void SerialTool::appendIncoming(const QByteArray &data)
     if (data.isEmpty())
         return;
 
-    QString text;
+    const QDateTime receivedAt = QDateTime::currentDateTime();
+
     if (m_hex->isChecked()) {
-        text = QString::fromLatin1(data.toHex(' ')).toUpper();
-    } else {
-        text = m_logDecoder ? m_logDecoder->toUnicode(data) : QString::fromUtf8(data);
-        text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
-        text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-        if (text.endsWith(QLatin1Char('\n')))
-            text.chop(1);
-        text = cleanSerialText(text);
+        appendLogLine(LogDirection::Rx,
+                      QString::fromLatin1(data.toHex(' ')).toUpper(), receivedAt);
+        return;
     }
 
-    const QStringList lines = text.split(QLatin1Char('\n'), Qt::KeepEmptyParts);
-    for (const QString &line : lines)
-        appendLogLine(LogDirection::Rx, line);
+    QString text = m_logDecoder ? m_logDecoder->toUnicode(data)
+                                : QString::fromUtf8(data);
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    text = cleanSerialText(text);
+
+    if (m_logLineBuffer.isEmpty())
+        m_logLineStarted = receivedAt;
+    m_logLineBuffer += text;
+
+    int newline = -1;
+    while ((newline = m_logLineBuffer.indexOf(QLatin1Char('\n'))) >= 0) {
+        const QString line = m_logLineBuffer.left(newline);
+        m_logLineBuffer.remove(0, newline + 1);
+        appendLogLine(LogDirection::Rx, line, m_logLineStarted);
+        m_logLineStarted = receivedAt;
+    }
+
+    if (m_logLineBuffer.isEmpty()) {
+        m_logLineStarted = QDateTime();
+        if (m_logFlushTimer)
+            m_logFlushTimer->stop();
+    } else if (m_logFlushTimer) {
+        m_logFlushTimer->start();
+    }
 }
 
-void SerialTool::appendLogLine(LogDirection direction, const QString &text)
+void SerialTool::flushLogLine()
+{
+    if (m_logLineBuffer.isEmpty())
+        return;
+
+    const QString line = m_logLineBuffer;
+    const QDateTime timestamp = m_logLineStarted;
+    m_logLineBuffer.clear();
+    m_logLineStarted = QDateTime();
+    appendLogLine(LogDirection::Rx, line, timestamp);
+}
+
+void SerialTool::clearLogBuffer()
+{
+    m_logLineBuffer.clear();
+    m_logLineStarted = QDateTime();
+    if (m_logFlushTimer)
+        m_logFlushTimer->stop();
+}
+
+void SerialTool::appendLogLine(LogDirection direction, const QString &text,
+                               const QDateTime &timestamp)
 {
     QScrollBar *scroll = m_log->verticalScrollBar();
     const int oldValue = scroll->value();
@@ -484,9 +541,10 @@ void SerialTool::appendLogLine(LogDirection direction, const QString &text)
         if (m_timestamp->isChecked()) {
             QTextCharFormat timeFormat;
             timeFormat.setForeground(QColor(QStringLiteral("#5c6561")));
-            cursor.insertText(
-                QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")),
-                timeFormat);
+            const QDateTime stamp =
+                timestamp.isValid() ? timestamp : QDateTime::currentDateTime();
+            cursor.insertText(stamp.toString(QStringLiteral("HH:mm:ss.zzz ")),
+                              timeFormat);
 
             QTextCharFormat arrowFormat;
             if (direction == LogDirection::Tx) {
@@ -537,6 +595,7 @@ void SerialTool::sendData()
 
 void SerialTool::clearLog()
 {
+    clearLogBuffer();
     m_log->clear();
 }
 
@@ -583,8 +642,12 @@ void SerialTool::togglePause()
             appendIncoming(m_pending);
             m_pending.clear();
         }
+        if (!m_logLineBuffer.isEmpty() && m_logFlushTimer)
+            m_logFlushTimer->start();
         appendLogLine(LogDirection::Info, QStringLiteral("— 已恢复接收 —"));
     } else {
+        if (m_logFlushTimer)
+            m_logFlushTimer->stop();
         appendLogLine(LogDirection::Info,
                       QStringLiteral("— 已暂停显示，后台继续接收 —"));
     }
