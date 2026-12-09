@@ -1,11 +1,13 @@
 #include "tools/FileExplorerTool.h"
 
 #include "core/ToolRegistry.h"
+#include "tools/TerminalTool.h"
 #include "ui/IconFactory.h"
 #include "ui/SvgButton.h"
 #include "ui/Theme.h"
 #include "ui/ToolScaffold.h"
 #include "ui/UiKit.h"
+#include "ui/WorkspaceView.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -387,11 +389,16 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
     }
 
     const QStringList paths = index.isValid() ? selectedPaths() : QStringList();
+    const QString clickedPath = index.isValid() ? m_model->filePath(index) : m_currentPath;
+    const QString terminalDirectory =
+        QFileInfo(clickedPath).isDir() ? clickedPath : m_currentPath;
 
     QMenu menu(this);
     QAction *openAction = nullptr;
     if (!paths.isEmpty()) {
         openAction = menu.addAction(QStringLiteral("打开"));
+        menu.addAction(QStringLiteral("在终端中打开"), this,
+                       [this, terminalDirectory] { openInTerminal(terminalDirectory); });
         menu.addAction(QStringLiteral("复制文件地址"), this,
                        &FileExplorerTool::copySelectionPaths);
         QAction *renameAction = menu.addAction(QStringLiteral("重命名"), this,
@@ -411,6 +418,8 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
         }
         extractAction->setEnabled(has7z);
     } else {
+        menu.addAction(QStringLiteral("在终端中打开"), this,
+                       [this] { openInTerminal(m_currentPath); });
         menu.addAction(QStringLiteral("新建文件夹"), this, &FileExplorerTool::createFolder);
         menu.addAction(QStringLiteral("刷新"), this, &FileExplorerTool::refreshView);
     }
@@ -418,6 +427,26 @@ void FileExplorerTool::showContextMenu(const QPoint &pos)
     QAction *chosen = menu.exec(m_view->viewport()->mapToGlobal(pos));
     if (chosen && chosen == openAction && index.isValid())
         openIndex(index);
+}
+
+void FileExplorerTool::openInTerminal(const QString &directory)
+{
+    QFileInfo info(directory);
+    const QString path = info.isDir() ? info.absoluteFilePath() : m_currentPath;
+    if (!QFileInfo(path).isDir())
+        return;
+
+    for (QWidget *widget = parentWidget(); widget; widget = widget->parentWidget()) {
+        if (auto *workspace = qobject_cast<WorkspaceView *>(widget)) {
+            workspace->openToolNewTab(
+                QStringLiteral("terminal"), [path](QWidget *view) {
+                    if (auto *terminal = qobject_cast<TerminalTool *>(view))
+                        terminal->setStartupDirectory(path);
+                });
+            return;
+        }
+    }
+    m_scaffold->setFooterText(QStringLiteral("无法在当前工作区打开终端"));
 }
 
 void FileExplorerTool::copySelectionPaths()

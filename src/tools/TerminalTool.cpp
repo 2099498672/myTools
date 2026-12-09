@@ -58,7 +58,8 @@ void TerminalTool::startSession()
     QString startCommand = qEnvironmentVariable("MYTOOL_SHELL");
     if (startCommand.isEmpty())
         startCommand = QStringLiteral("powershell.exe -NoLogo");
-    if (!m_session->start(m_terminal->columns(), m_terminal->rows(), startCommand)) {
+    if (!m_session->start(m_terminal->columns(), m_terminal->rows(), startCommand,
+                          m_startupDirectory)) {
         m_state = QStringLiteral("无法启动 ConPTY 会话");
         updateFooter();
         return;

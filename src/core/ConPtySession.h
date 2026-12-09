@@ -13,7 +13,8 @@ public:
     explicit ConPtySession(QObject *parent = nullptr);
     ~ConPtySession() override;
 
-    bool start(int cols, int rows, const QString &command);
+    bool start(int cols, int rows, const QString &command,
+               const QString &workingDirectory = {});
     void stop();
     void write(const QByteArray &data);
     void resize(int cols, int rows);

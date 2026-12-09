@@ -56,7 +56,8 @@ ConPtySession::~ConPtySession()
     stop();
 }
 
-bool ConPtySession::start(int cols, int rows, const QString &command)
+bool ConPtySession::start(int cols, int rows, const QString &command,
+                          const QString &workingDirectory)
 {
 #ifdef Q_OS_WIN
     stop();
@@ -132,6 +133,7 @@ bool ConPtySession::start(int cols, int rows, const QString &command)
     std::wstring commandLine = command.toStdWString();
     std::vector<wchar_t> mutableCommand(commandLine.begin(), commandLine.end());
     mutableCommand.push_back(L'\0');
+    const std::wstring workingDirectoryW = workingDirectory.toStdWString();
 
     STARTUPINFOEXW startupInfo;
     ZeroMemory(&startupInfo, sizeof(startupInfo));
@@ -142,7 +144,8 @@ bool ConPtySession::start(int cols, int rows, const QString &command)
     ZeroMemory(&processInfo, sizeof(processInfo));
     const BOOL created = CreateProcessW(
         nullptr, mutableCommand.data(), nullptr, nullptr, FALSE,
-        EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,
+        EXTENDED_STARTUPINFO_PRESENT, nullptr,
+        workingDirectoryW.empty() ? nullptr : workingDirectoryW.c_str(),
         &startupInfo.StartupInfo, &processInfo);
 
     // Keep the pseudoconsole-side handles alive for the lifetime of the session.

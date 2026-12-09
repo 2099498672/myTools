@@ -39,6 +39,7 @@ private:
     void refreshView();
     void openIndex(const QModelIndex &index);
     void showContextMenu(const QPoint &pos);
+    void openInTerminal(const QString &directory);
     void updateColumnsForWidth(int width);
     QStringList selectedPaths() const;
     void copySelectionPaths();

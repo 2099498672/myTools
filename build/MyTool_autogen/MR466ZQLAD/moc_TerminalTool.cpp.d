@@ -240,6 +240,7 @@ C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Termi
   D:/software/msys64/ucrt64/include/pthread_signal.h \
   D:/software/msys64/ucrt64/include/pthread_time.h \
   D:/software/msys64/ucrt64/include/pthread_unistd.h \
+  D:/software/msys64/ucrt64/include/qt6/QtCore/QString \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q17memory.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20bit.h \
   D:/software/msys64/ucrt64/include/qt6/QtCore/q20functional.h \

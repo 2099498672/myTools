@@ -923,5 +923,15 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 修饰键组合（Shift/Ctrl/Alt + 方向键）按终端协议生成带参数的 CSI 序列
 - 设置 libvterm 输出回调，终端查询的回复和按键序列统一通过 `input` 信号发送
 
+---
+
+## 2026-12-09 · 文件资源管理器在终端中打开
+
+- 右键文件夹显示“在终端中打开”，终端工作目录为该文件夹
+- 右键文件或列表空白区域也显示该选项，终端工作目录为文件资源管理器当前路径
+- 通过 `WorkspaceView::openToolNewTab` 在应用内新开终端标签，不调用 Windows Terminal
+- `ConPtySession::start` 增加可选工作目录参数，直接传给 `CreateProcessW` 的 `lpCurrentDirectory`
+- 新终端标签创建后、会话启动前设置工作目录，PowerShell 首次提示符即位于目标路径
+
 
 
