@@ -912,5 +912,16 @@ Git 页工具栏提供仓库下拉与「跟随活动窗格」开关；**该开�
 - 鼠标右键直接粘贴剪贴板内容，不弹菜单；Shift+Insert 也可粘贴，Ctrl+Shift+V 保留
 - 网格尺寸变化或滚动历史时清除选区，避免旧坐标落到错误位置
 
+---
+
+## 2026-12-09 · 串口日志方向与 SSH 编辑器方向键
+
+- 串口日志移除时间戳复选框和时间前缀，保存的日志也不再带时间
+- 接收数据（RX）箭头改为向右 `→`，发送数据（TX）箭头改为向左 `←`
+- `TerminalWidget` 的方向键、Home/End、Insert/Delete、PageUp/PageDown 和 F1–F12 改由 `vterm_keyboard_key` 生成
+- 根据 libvterm 的 DECCKM 应用光标模式自动发送 `ESC O A` 或 `ESC [ A`，vi/vim 等全屏程序方向键恢复正常
+- 修饰键组合（Shift/Ctrl/Alt + 方向键）按终端协议生成带参数的 CSI 序列
+- 设置 libvterm 输出回调，终端查询的回复和按键序列统一通过 `input` 信号发送
+
 
 

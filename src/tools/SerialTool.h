@@ -63,7 +63,6 @@ private:
     QPushButton *m_connectButton = nullptr;
     QPlainTextEdit *m_log = nullptr;
     QLineEdit *m_sendEdit = nullptr;
-    QCheckBox *m_timestamp = nullptr;
     QCheckBox *m_hex = nullptr;
     SvgButton *m_pauseButton = nullptr;
 

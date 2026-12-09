@@ -171,10 +171,6 @@ SerialTool::SerialTool(QWidget *parent)
                                           QStringLiteral("DTR/RTS 复位"), this);
     toolbar->addWidget(resetButton);
 
-    m_timestamp = new QCheckBox(QStringLiteral("时间"), this);
-    m_timestamp->setChecked(true);
-    toolbar->addWidget(m_timestamp);
-
     m_hex = new QCheckBox(QStringLiteral("HEX"), this);
     toolbar->addWidget(m_hex);
 
@@ -267,7 +263,6 @@ SerialTool::SerialTool(QWidget *parent)
         m_log->clear();
         resetDecoders();
     });
-    connect(m_timestamp, &QCheckBox::toggled, this, [this] { m_log->clear(); });
     connect(m_encodingCombo, &QComboBox::currentIndexChanged, this, [this] {
         QSettings settings;
         settings.setValue(QStringLiteral("serial/encoding"),
@@ -469,25 +464,17 @@ void SerialTool::appendLogLine(LogDirection direction, const QString &text)
         infoFormat.setForeground(QColor(QStringLiteral("#6f7975")));
         cursor.insertText(text, infoFormat);
     } else {
-        QTextCharFormat timeFormat;
-        timeFormat.setForeground(QColor(QStringLiteral("#5c6561")));
         QTextCharFormat arrowFormat;
         QTextCharFormat dataFormat;
-
-        if (m_timestamp->isChecked()) {
-            cursor.insertText(
-                QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")),
-                timeFormat);
-        }
 
         if (direction == LogDirection::Tx) {
             arrowFormat.setForeground(QColor(QStringLiteral("#7fb2f0")));
             dataFormat.setForeground(QColor(QStringLiteral("#a8b3ae")));
-            cursor.insertText(QStringLiteral("→ "), arrowFormat);
+            cursor.insertText(QStringLiteral("← "), arrowFormat);
         } else {
             arrowFormat.setForeground(QColor(QStringLiteral("#7bd3ac")));
             dataFormat.setForeground(QColor(QStringLiteral("#d6dfdb")));
-            cursor.insertText(QStringLiteral("← "), arrowFormat);
+            cursor.insertText(QStringLiteral("→ "), arrowFormat);
         }
         cursor.insertText(text, dataFormat);
     }
@@ -610,7 +597,6 @@ void SerialTool::setTerminalMode(bool terminal)
         return;
     m_views->setCurrentWidget(terminal ? static_cast<QWidget *>(m_terminal) : m_logPage);
     m_sendRow->setVisible(!terminal);
-    m_timestamp->setEnabled(!terminal);
     m_hex->setEnabled(!terminal);
     if (terminal)
         m_terminal->setFocus();

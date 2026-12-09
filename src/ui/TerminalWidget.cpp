@@ -47,6 +47,34 @@ QString cellText(const VTermScreenCell &cell)
     return text;
 }
 
+void vtermOutput(const char *data, size_t length, void *user)
+{
+    if (!data || length == 0)
+        return;
+    auto *terminal = static_cast<TerminalWidget *>(user);
+    emit terminal->input(QByteArray(data, int(length)));
+}
+
+VTermKey terminalKey(int key)
+{
+    switch (key) {
+    case Qt::Key_Up: return VTERM_KEY_UP;
+    case Qt::Key_Down: return VTERM_KEY_DOWN;
+    case Qt::Key_Left: return VTERM_KEY_LEFT;
+    case Qt::Key_Right: return VTERM_KEY_RIGHT;
+    case Qt::Key_Insert: return VTERM_KEY_INS;
+    case Qt::Key_Delete: return VTERM_KEY_DEL;
+    case Qt::Key_Home: return VTERM_KEY_HOME;
+    case Qt::Key_End: return VTERM_KEY_END;
+    case Qt::Key_PageUp: return VTERM_KEY_PAGEUP;
+    case Qt::Key_PageDown: return VTERM_KEY_PAGEDOWN;
+    default:
+        if (key >= Qt::Key_F1 && key <= Qt::Key_F12)
+            return VTermKey(VTERM_KEY_FUNCTION_0 + key - Qt::Key_F1 + 1);
+        return VTERM_KEY_NONE;
+    }
+}
+
 constexpr int kMaxHistoryLines = 10000;
 
 QColor convertColor(const VTermScreen *screen, const VTermColor &color, const QColor &fallback,
@@ -167,6 +195,7 @@ TerminalWidget::TerminalWidget(QWidget *parent)
 
     m_vterm = vterm_new(m_rows, m_cols);
     vterm_set_utf8(m_vterm, 1);
+    vterm_output_set_callback(m_vterm, &vtermOutput, this);
     m_screen = vterm_obtain_screen(m_vterm);
     vterm_screen_set_callbacks(m_screen, &kCallbacks, this);
     vterm_screen_set_damage_merge(m_screen, VTERM_DAMAGE_SCREEN);
@@ -560,6 +589,22 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
     }
 
     if (bytes.isEmpty()) {
+        const VTermKey vkey = terminalKey(key);
+        if (vkey != VTERM_KEY_NONE) {
+            VTermModifier vmod = VTERM_MOD_NONE;
+            if (shift)
+                vmod = VTermModifier(vmod | VTERM_MOD_SHIFT);
+            if (alt)
+                vmod = VTermModifier(vmod | VTERM_MOD_ALT);
+            if (control)
+                vmod = VTermModifier(vmod | VTERM_MOD_CTRL);
+            vterm_keyboard_key(m_vterm, vkey, vmod);
+            event->accept();
+            return;
+        }
+    }
+
+    if (bytes.isEmpty()) {
         switch (key) {
         case Qt::Key_Return:
         case Qt::Key_Enter:
@@ -576,72 +621,6 @@ void TerminalWidget::keyPressEvent(QKeyEvent *event)
             break;
         case Qt::Key_Escape:
             bytes = "\x1b";
-            break;
-        case Qt::Key_Up:
-            bytes = "\x1b[A";
-            break;
-        case Qt::Key_Down:
-            bytes = "\x1b[B";
-            break;
-        case Qt::Key_Right:
-            bytes = "\x1b[C";
-            break;
-        case Qt::Key_Left:
-            bytes = "\x1b[D";
-            break;
-        case Qt::Key_Home:
-            bytes = "\x1b[H";
-            break;
-        case Qt::Key_End:
-            bytes = "\x1b[F";
-            break;
-        case Qt::Key_Insert:
-            bytes = "\x1b[2~";
-            break;
-        case Qt::Key_Delete:
-            bytes = "\x1b[3~";
-            break;
-        case Qt::Key_PageUp:
-            bytes = "\x1b[5~";
-            break;
-        case Qt::Key_PageDown:
-            bytes = "\x1b[6~";
-            break;
-        case Qt::Key_F1:
-            bytes = "\x1bOP";
-            break;
-        case Qt::Key_F2:
-            bytes = "\x1bOQ";
-            break;
-        case Qt::Key_F3:
-            bytes = "\x1bOR";
-            break;
-        case Qt::Key_F4:
-            bytes = "\x1bOS";
-            break;
-        case Qt::Key_F5:
-            bytes = "\x1b[15~";
-            break;
-        case Qt::Key_F6:
-            bytes = "\x1b[17~";
-            break;
-        case Qt::Key_F7:
-            bytes = "\x1b[18~";
-            break;
-        case Qt::Key_F8:
-            bytes = "\x1b[19~";
-            break;
-        case Qt::Key_F9:
-            bytes = "\x1b[20~";
-            break;
-        case Qt::Key_F10:
-            bytes = "\x1b[21~";
-            break;
-        case Qt::Key_F11:
-            bytes = "\x1b[23~";
-            break;
-        case Qt::Key_F12:
-            bytes = "\x1b[24~";
             break;
         default:
             if (!event->text().isEmpty())

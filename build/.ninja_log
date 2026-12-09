@@ -100,3 +100,12 @@
 407	3127	8183403118685167	CMakeFiles/MyTool.dir/MyTool_autogen/mocs_compilation.cpp.obj	42b2d38b98693176
 420	3563	8183403118805298	CMakeFiles/MyTool.dir/src/tools/SshTool.cpp.obj	db3929b28d74c579
 3563	4249	8183403150243871	mTools.exe	3778768abf6d5fd4
+22	4745	8184847464347346	MyTool_autogen/timestamp	9434334cca767496
+22	4745	8184847464347346	MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+22	4745	8184847464347346	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/timestamp	9434334cca767496
+22	4745	8184847464347346	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+4795	7183	8184847465183946	CMakeFiles/MyTool.dir/src/core/ToolRegistry.cpp.obj	96a6f37460661a51
+4804	7784	8184847465269077	CMakeFiles/MyTool.dir/src/ui/TerminalWidget.cpp.obj	e6c7ff5cac64833c
+4800	8058	8184847465223976	CMakeFiles/MyTool.dir/src/tools/SerialTool.cpp.obj	c9f741f699ef8bbd
+4746	8191	8184847464686157	CMakeFiles/MyTool.dir/MyTool_autogen/mocs_compilation.cpp.obj	42b2d38b98693176
+8191	10305	8184847499137428	mTools.exe	3778768abf6d5fd4
