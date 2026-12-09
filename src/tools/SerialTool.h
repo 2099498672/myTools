@@ -10,7 +10,6 @@ class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
 class QSerialPort;
-class QSpinBox;
 class QLabel;
 class QStackedWidget;
 class QTextDecoder;
@@ -71,7 +70,6 @@ private:
     QLineEdit *m_sendEdit = nullptr;
     QCheckBox *m_timestamp = nullptr;
     QCheckBox *m_hex = nullptr;
-    QSpinBox *m_packetGap = nullptr;
     SvgButton *m_pauseButton = nullptr;
 
     qint64 m_rxBytes = 0;
@@ -81,6 +79,7 @@ private:
     QByteArray m_pending;
     QString m_logLineBuffer;
     QDateTime m_logLineStarted;
+    bool m_logSkipLeadingLF = false;
     QTimer *m_logFlushTimer = nullptr;
     QTextDecoder *m_terminalDecoder = nullptr;
     QTextDecoder *m_logDecoder = nullptr;

@@ -169,3 +169,11 @@
 413	2701	8184877880584357	CMakeFiles/MyTool.dir/src/tools/SerialTool.cpp.obj	c9f741f699ef8bbd
 405	2990	8184877880508341	CMakeFiles/MyTool.dir/MyTool_autogen/mocs_compilation.cpp.obj	42b2d38b98693176
 2990	3672	8184877906356032	mTools.exe	3778768abf6d5fd4
+9	411	8184889919797456	MyTool_autogen/timestamp	9434334cca767496
+9	411	8184889919797456	MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+9	411	8184889919797456	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/timestamp	9434334cca767496
+9	411	8184889919797456	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp	9434334cca767496
+416	1955	8184889920187843	CMakeFiles/MyTool.dir/src/core/ToolRegistry.cpp.obj	96a6f37460661a51
+419	2672	8184889920227842	CMakeFiles/MyTool.dir/src/tools/SerialTool.cpp.obj	c9f741f699ef8bbd
+412	3006	8184889920147844	CMakeFiles/MyTool.dir/MyTool_autogen/mocs_compilation.cpp.obj	42b2d38b98693176
+3007	3693	8184889946098312	mTools.exe	3778768abf6d5fd4

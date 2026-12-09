@@ -22,7 +22,6 @@
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QSerialPort>
-#include <QSpinBox>
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QStackedWidget>
@@ -180,18 +179,6 @@ SerialTool::SerialTool(QWidget *parent)
     m_hex = new QCheckBox(QStringLiteral("HEX"), this);
     toolbar->addWidget(m_hex);
 
-    m_packetGap = new QSpinBox(this);
-    m_packetGap->setRange(10, 1000);
-    m_packetGap->setSingleStep(10);
-    m_packetGap->setPrefix(QStringLiteral("分包 "));
-    m_packetGap->setSuffix(QStringLiteral(" ms"));
-    m_packetGap->setFixedWidth(112);
-    m_packetGap->setValue(
-        QSettings().value(QStringLiteral("serial/packetGapMs"), 80).toInt());
-    m_packetGap->setToolTip(
-        QStringLiteral("无换行数据空闲超过该时间后，作为一条新数据输出"));
-    toolbar->addWidget(m_packetGap);
-
     toolbar->addStretch(1);
 
     m_pauseButton = UiKit::iconButton(QStringLiteral("pause"),
@@ -274,16 +261,8 @@ SerialTool::SerialTool(QWidget *parent)
     connect(resetButton, &SvgButton::clicked, this, &SerialTool::resetDevice);
     m_logFlushTimer = new QTimer(this);
     m_logFlushTimer->setSingleShot(true);
-    m_logFlushTimer->setInterval(m_packetGap->value());
+    m_logFlushTimer->setInterval(80);
     connect(m_logFlushTimer, &QTimer::timeout, this, &SerialTool::flushLogLine);
-    connect(m_packetGap, QOverload<int>::of(&QSpinBox::valueChanged), this,
-            [this](int milliseconds) {
-                QSettings().setValue(QStringLiteral("serial/packetGapMs"),
-                                     milliseconds);
-                m_logFlushTimer->setInterval(milliseconds);
-                if (!m_logLineBuffer.isEmpty())
-                    m_logFlushTimer->start();
-            });
 
     connect(m_pauseButton, &SvgButton::clicked, this, &SerialTool::togglePause);
     connect(clear, &SvgButton::clicked, this, &SerialTool::clearLog);
@@ -491,9 +470,20 @@ void SerialTool::appendIncoming(const QByteArray &data)
 
     QString text = m_logDecoder ? m_logDecoder->toUnicode(data)
                                 : QString::fromUtf8(data);
+
+    // CR and LF can arrive in separate readyRead chunks. If the previous chunk
+    // ended with a bare CR, swallow the LF that completes that CRLF instead of
+    // letting it produce an empty timestamped line.
+    const bool endsWithCR = text.endsWith(QLatin1Char('\r'));
+    if (m_logSkipLeadingLF && text.startsWith(QLatin1Char('\n')))
+        text.remove(0, 1);
+    m_logSkipLeadingLF = false;
+
     text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
     text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
     text = cleanSerialText(text);
+    if (endsWithCR)
+        m_logSkipLeadingLF = true;
 
     if (m_logLineBuffer.isEmpty())
         m_logLineStarted = receivedAt;
@@ -532,6 +522,7 @@ void SerialTool::clearLogBuffer()
 {
     m_logLineBuffer.clear();
     m_logLineStarted = QDateTime();
+    m_logSkipLeadingLF = false;
     if (m_logFlushTimer)
         m_logFlushTimer->stop();
 }
@@ -704,7 +695,6 @@ void SerialTool::setTerminalMode(bool terminal)
     m_sendRow->setVisible(!terminal);
     m_timestamp->setEnabled(!terminal);
     m_hex->setEnabled(!terminal);
-    m_packetGap->setEnabled(!terminal);
     if (terminal)
         m_terminal->setFocus();
     updateStatus();
