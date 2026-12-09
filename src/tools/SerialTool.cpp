@@ -171,6 +171,11 @@ SerialTool::SerialTool(QWidget *parent)
                                           QStringLiteral("DTR/RTS 复位"), this);
     toolbar->addWidget(resetButton);
 
+    m_timestamp = new QCheckBox(QStringLiteral("时间戳"), this);
+    m_timestamp->setChecked(
+        QSettings().value(QStringLiteral("serial/timestamp"), true).toBool());
+    toolbar->addWidget(m_timestamp);
+
     m_hex = new QCheckBox(QStringLiteral("HEX"), this);
     toolbar->addWidget(m_hex);
 
@@ -262,6 +267,10 @@ SerialTool::SerialTool(QWidget *parent)
     connect(m_hex, &QCheckBox::toggled, this, [this] {
         m_log->clear();
         resetDecoders();
+    });
+    connect(m_timestamp, &QCheckBox::toggled, this, [this](bool checked) {
+        QSettings().setValue(QStringLiteral("serial/timestamp"), checked);
+        m_log->clear();
     });
     connect(m_encodingCombo, &QComboBox::currentIndexChanged, this, [this] {
         QSettings settings;
@@ -445,7 +454,9 @@ void SerialTool::appendIncoming(const QByteArray &data)
         text = cleanSerialText(text);
     }
 
-    appendLogLine(LogDirection::Rx, text);
+    const QStringList lines = text.split(QLatin1Char('\n'), Qt::KeepEmptyParts);
+    for (const QString &line : lines)
+        appendLogLine(LogDirection::Rx, line);
 }
 
 void SerialTool::appendLogLine(LogDirection direction, const QString &text)
@@ -464,17 +475,27 @@ void SerialTool::appendLogLine(LogDirection direction, const QString &text)
         infoFormat.setForeground(QColor(QStringLiteral("#6f7975")));
         cursor.insertText(text, infoFormat);
     } else {
-        QTextCharFormat arrowFormat;
         QTextCharFormat dataFormat;
-
-        if (direction == LogDirection::Tx) {
-            arrowFormat.setForeground(QColor(QStringLiteral("#7fb2f0")));
+        if (direction == LogDirection::Tx)
             dataFormat.setForeground(QColor(QStringLiteral("#a8b3ae")));
-            cursor.insertText(QStringLiteral("← "), arrowFormat);
-        } else {
-            arrowFormat.setForeground(QColor(QStringLiteral("#7bd3ac")));
+        else
             dataFormat.setForeground(QColor(QStringLiteral("#d6dfdb")));
-            cursor.insertText(QStringLiteral("→ "), arrowFormat);
+
+        if (m_timestamp->isChecked()) {
+            QTextCharFormat timeFormat;
+            timeFormat.setForeground(QColor(QStringLiteral("#5c6561")));
+            cursor.insertText(
+                QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")),
+                timeFormat);
+
+            QTextCharFormat arrowFormat;
+            if (direction == LogDirection::Tx) {
+                arrowFormat.setForeground(QColor(QStringLiteral("#7fb2f0")));
+                cursor.insertText(QStringLiteral("← "), arrowFormat);
+            } else {
+                arrowFormat.setForeground(QColor(QStringLiteral("#7bd3ac")));
+                cursor.insertText(QStringLiteral("→ "), arrowFormat);
+            }
         }
         cursor.insertText(text, dataFormat);
     }
@@ -597,6 +618,7 @@ void SerialTool::setTerminalMode(bool terminal)
         return;
     m_views->setCurrentWidget(terminal ? static_cast<QWidget *>(m_terminal) : m_logPage);
     m_sendRow->setVisible(!terminal);
+    m_timestamp->setEnabled(!terminal);
     m_hex->setEnabled(!terminal);
     if (terminal)
         m_terminal->setFocus();
