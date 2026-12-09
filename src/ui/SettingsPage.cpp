@@ -292,7 +292,8 @@ SettingsPage::SettingsPage(QWidget *parent)
 
     auto *shortcutNote = new QLabel(
         QStringLiteral("点击输入框后按下组合键；三个快捷键在程序运行期间全局生效，"
-                       "且至少包含 Ctrl、Alt 或 Win。"),
+                       "且至少包含 Ctrl、Alt 或 Win。默认 Alt+Q、Alt+W、Alt+` "
+                       "都在左手区域，适合单手操作。"),
         shortcutCard);
     shortcutNote->setObjectName(QStringLiteral("SettingsNote"));
     shortcutNote->setWordWrap(true);

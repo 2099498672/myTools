@@ -305,6 +305,25 @@ MainWindow::MainWindow(QWidget *parent)
     m_titleBar->setMaximized(false);
 
     QSettings hotkeySettings;
+    // Migrate the old three-modifier defaults to compact left-hand combinations,
+    // without touching shortcuts the user has customised.
+    if (!hotkeySettings.value(QString::fromLatin1(Shortcuts::kCompactDefaultsKey), false)
+             .toBool()) {
+        const auto migrate = [&hotkeySettings](const char *key, const char *legacy,
+                                                const char *current) {
+            const QString value =
+                hotkeySettings.value(QString::fromLatin1(key)).toString();
+            if (value.isEmpty() || value == QString::fromLatin1(legacy))
+                hotkeySettings.setValue(QString::fromLatin1(key),
+                                        QString::fromLatin1(current));
+        };
+        migrate(Shortcuts::kShowMainKey, Shortcuts::kShowMainLegacyDefault,
+                Shortcuts::kShowMainDefault);
+        migrate(Shortcuts::kClipboardKey, Shortcuts::kClipboardLegacyDefault,
+                Shortcuts::kClipboardDefault);
+        hotkeySettings.setValue(QString::fromLatin1(Shortcuts::kCompactDefaultsKey), true);
+    }
+
     const QKeySequence showMain(
         hotkeySettings.value(QString::fromLatin1(Shortcuts::kShowMainKey),
                              QString::fromLatin1(Shortcuts::kShowMainDefault))
