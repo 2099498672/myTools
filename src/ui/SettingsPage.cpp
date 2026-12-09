@@ -24,11 +24,13 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
 #include <QShowEvent>
 #include <QSignalBlocker>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
@@ -406,7 +408,7 @@ SettingsPage::SettingsPage(QWidget *parent)
         return button;
     };
     m_openRecord = makeRecordButton(QStringLiteral("打开"));
-    m_copyRecord = makeRecordButton(QStringLiteral("复制路径"));
+    m_copyRecord = makeRecordButton(QStringLiteral("复制文件"));
     m_deleteRecord = makeRecordButton(QStringLiteral("删除"));
     recordButtons->addWidget(m_openRecord);
     recordButtons->addWidget(m_copyRecord);
@@ -427,7 +429,7 @@ SettingsPage::SettingsPage(QWidget *parent)
     connect(m_openRecord, &QPushButton::clicked, this,
             &SettingsPage::openSelectedRecording);
     connect(m_copyRecord, &QPushButton::clicked, this,
-            &SettingsPage::copySelectedRecordingPath);
+            &SettingsPage::copySelectedRecording);
     connect(m_deleteRecord, &QPushButton::clicked, this,
             &SettingsPage::deleteSelectedRecording);
     connect(refreshRecord, &QPushButton::clicked, this,
@@ -696,11 +698,24 @@ void SettingsPage::openSelectedRecording()
         QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
-void SettingsPage::copySelectedRecordingPath()
+void SettingsPage::copySelectedRecording()
 {
     const QString path = selectedRecordingPath();
-    if (!path.isEmpty())
-        QApplication::clipboard()->setText(QDir::toNativeSeparators(path));
+    if (path.isEmpty())
+        return;
+
+    auto *mime = new QMimeData;
+    mime->setUrls({QUrl::fromLocalFile(path)});
+    QApplication::clipboard()->setMimeData(mime);
+
+    if (m_copyRecord) {
+        m_copyRecord->setText(QStringLiteral("已复制"));
+        m_copyRecord->setToolTip(QStringLiteral("文件已复制到剪贴板，可在资源管理器中粘贴"));
+        QTimer::singleShot(1400, m_copyRecord, [button = m_copyRecord] {
+            button->setText(QStringLiteral("复制文件"));
+            button->setToolTip(QString());
+        });
+    }
 }
 
 void SettingsPage::deleteSelectedRecording()

@@ -39,7 +39,7 @@ private:
     void chooseRecordingDirectory(SessionRecorder::Kind kind);
     QString selectedRecordingPath() const;
     void openSelectedRecording();
-    void copySelectedRecordingPath();
+    void copySelectedRecording();
     void deleteSelectedRecording();
 
     RoundedComboBox *m_closeAction = nullptr;
