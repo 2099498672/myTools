@@ -1,17 +1,75 @@
 {
 	"AUTOGEN_COMMAND_LINE_LENGTH_MAX" : 32000,
-	"BUILD_DIR" : "C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen",
-	"CMAKE_BINARY_DIR" : "C:/Users/20994/Desktop/project/myTools/build",
-	"CMAKE_CURRENT_BINARY_DIR" : "C:/Users/20994/Desktop/project/myTools/build",
-	"CMAKE_CURRENT_SOURCE_DIR" : "C:/Users/20994/Desktop/project/myTools",
+	"BUILD_DIR" : "D:/project/myTools/build/MyTool_autogen",
+	"CMAKE_BINARY_DIR" : "D:/project/myTools/build",
+	"CMAKE_CURRENT_BINARY_DIR" : "D:/project/myTools/build",
+	"CMAKE_CURRENT_SOURCE_DIR" : "D:/project/myTools",
 	"CMAKE_EXECUTABLE" : "D:/software/msys64/ucrt64/bin/cmake.exe",
 	"CMAKE_LIST_FILES" : 
 	[
-		"C:/Users/20994/Desktop/project/myTools/CMakeLists.txt",
-		"C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeSystem.cmake",
+		"D:/project/myTools/CMakeLists.txt",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineSystem.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystem.cmake.in",
+		"D:/project/myTools/build/CMakeFiles/4.5.1/CMakeSystem.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeNinjaFindMake.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-Initialize.cmake",
-		"C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCXXCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-Determine-CXX.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerId.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCompilerIdDetection.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ADSP-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ARMCC-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ARMClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/AdaptiveCpp-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/AppleClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Clang-DetermineCompilerInternal.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Borland-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Clang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Clang-DetermineCompilerInternal.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Cray-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/CrayClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/DPClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Diab-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Embarcadero-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Fujitsu-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GHS-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/HP-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IAR-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Intel-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/MSVC-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/NVHPC-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/NVIDIA-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/OrangeC-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PGI-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PathScale-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PellesC-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Renesas-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/SCO-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/TI-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/TIClang-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Tasking-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Watcom-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/XL-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindBinUtils.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-FindBinUtils.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompiler.cmake.in",
+		"D:/project/myTools/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystemSpecificInformation.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeGenericSystem.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeInitializeConfigs.cmake",
@@ -24,11 +82,28 @@
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/CMakeCommonCompilerMacros.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU-CXX.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU.cmake",
-		"C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineRCCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeRCCompiler.cmake.in",
+		"D:/project/myTools/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeRCInformation.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-windres.cmake",
-		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU-CXX-ABI.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestRCCompiler.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCommonLanguageInclude.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestCXXCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestCompilerCommon.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerABI.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeDetermineLinkerId.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseImplicitIncludeInfo.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseImplicitLinkInfo.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseLibraryArchitecture.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestCompilerCommon.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerSupport.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Internal/FeatureTesting.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-CXX-CXXImportStd.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompiler.cmake.in",
+		"D:/project/myTools/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU-CXX-ABI.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeCXXLinkerInformation.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeCommonLinkerInformation.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Linker/GNU-CXX.cmake",
@@ -36,6 +111,8 @@
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/Windows-GNU-CXX.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/Windows-GNU.cmake",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/GNU.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeInspectCXXLinker.cmake",
+		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompiler.cmake.in",
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6ConfigVersion.cmake",
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6ConfigVersionImpl.cmake",
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake",
@@ -435,289 +512,295 @@
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaWidgetsAdditionalTargetInfo.cmake",
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaWidgetsVersionlessAliasTargets.cmake",
 		"D:/software/msys64/ucrt64/lib/cmake/Qt6/windows/app.exe.manifest.in",
-		"C:/Users/20994/Desktop/project/myTools/resources/resources.qrc"
+		"D:/project/myTools/resources/resources.qrc"
 	],
-	"CMAKE_SOURCE_DIR" : "C:/Users/20994/Desktop/project/myTools",
+	"CMAKE_SOURCE_DIR" : "D:/project/myTools",
 	"CROSS_CONFIG" : false,
 	"CXX_MODULE_UNITS" : [],
-	"DEP_FILE" : "C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/deps",
+	"DEP_FILE" : "D:/project/myTools/build/MyTool_autogen/deps",
 	"DEP_FILE_RULE_NAME" : "MyTool_autogen/timestamp",
 	"HEADERS" : 
 	[
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/AnimProbe.h",
+			"D:/project/myTools/src/core/AnimProbe.h",
 			"Mu",
 			"PRMOGMWJPH/moc_AnimProbe.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/AutoStart.h",
+			"D:/project/myTools/src/core/AutoStart.h",
 			"Mu",
 			"PRMOGMWJPH/moc_AutoStart.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ClipboardStore.h",
+			"D:/project/myTools/src/core/ClipboardStore.h",
 			"Mu",
 			"PRMOGMWJPH/moc_ClipboardStore.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ConPtySession.h",
+			"D:/project/myTools/src/core/ConPtySession.h",
 			"Mu",
 			"PRMOGMWJPH/moc_ConPtySession.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.h",
+			"D:/project/myTools/src/core/PdfHistory.h",
 			"Mu",
 			"PRMOGMWJPH/moc_PdfHistory.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.h",
+			"D:/project/myTools/src/core/SerialPortWorker.h",
+			"Mu",
+			"PRMOGMWJPH/moc_SerialPortWorker.cpp",
+			null
+		],
+		[
+			"D:/project/myTools/src/core/SessionRecorder.h",
 			"Mu",
 			"PRMOGMWJPH/moc_SessionRecorder.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/SshSession.h",
+			"D:/project/myTools/src/core/SshSession.h",
 			"Mu",
 			"PRMOGMWJPH/moc_SshSession.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ToolRegistry.h",
+			"D:/project/myTools/src/core/ToolRegistry.h",
 			"Mu",
 			"PRMOGMWJPH/moc_ToolRegistry.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/Base64Tool.h",
+			"D:/project/myTools/src/tools/Base64Tool.h",
 			"Mu",
 			"MR466ZQLAD/moc_Base64Tool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/BrowserTool.h",
+			"D:/project/myTools/src/tools/BrowserTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_BrowserTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/CalculatorTool.h",
+			"D:/project/myTools/src/tools/CalculatorTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_CalculatorTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/ClipboardTool.h",
+			"D:/project/myTools/src/tools/ClipboardTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_ClipboardTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/FileExplorerTool.h",
+			"D:/project/myTools/src/tools/FileExplorerTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_FileExplorerTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/JsonTool.h",
+			"D:/project/myTools/src/tools/JsonTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_JsonTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/MarkdownTool.h",
+			"D:/project/myTools/src/tools/MarkdownTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_MarkdownTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/PdfTool.h",
+			"D:/project/myTools/src/tools/PdfTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_PdfTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/SerialTool.h",
+			"D:/project/myTools/src/tools/SerialTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_SerialTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/SshTool.h",
+			"D:/project/myTools/src/tools/SshTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_SshTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/TerminalTool.h",
+			"D:/project/myTools/src/tools/TerminalTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_TerminalTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/TimestampTool.h",
+			"D:/project/myTools/src/tools/TimestampTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_TimestampTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/UuidTool.h",
+			"D:/project/myTools/src/tools/UuidTool.h",
 			"Mu",
 			"MR466ZQLAD/moc_UuidTool.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ActivityBar.h",
+			"D:/project/myTools/src/ui/ActivityBar.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_ActivityBar.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/BookmarkBar.h",
+			"D:/project/myTools/src/ui/BookmarkBar.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_BookmarkBar.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/DetachedWindow.h",
+			"D:/project/myTools/src/ui/DetachedWindow.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_DetachedWindow.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/DownloadsPanel.h",
+			"D:/project/myTools/src/ui/DownloadsPanel.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_DownloadsPanel.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/FilePickerDialog.h",
+			"D:/project/myTools/src/ui/FilePickerDialog.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_FilePickerDialog.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/HomePage.h",
+			"D:/project/myTools/src/ui/HomePage.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_HomePage.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/IconFactory.h",
+			"D:/project/myTools/src/ui/IconFactory.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_IconFactory.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/LogoWidget.h",
+			"D:/project/myTools/src/ui/LogoWidget.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_LogoWidget.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/MainWindow.h",
+			"D:/project/myTools/src/ui/MainWindow.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_MainWindow.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/Pane.h",
+			"D:/project/myTools/src/ui/Pane.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_Pane.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/RoundedComboBox.h",
+			"D:/project/myTools/src/ui/RoundedComboBox.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_RoundedComboBox.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SettingsPage.h",
+			"D:/project/myTools/src/ui/SettingsPage.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_SettingsPage.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SmoothScrollArea.h",
+			"D:/project/myTools/src/ui/SmoothScrollArea.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_SmoothScrollArea.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/StatusBar.h",
+			"D:/project/myTools/src/ui/StatusBar.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_StatusBar.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SvgButton.h",
+			"D:/project/myTools/src/ui/SvgButton.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_SvgButton.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TabStrip.h",
+			"D:/project/myTools/src/ui/TabStrip.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_TabStrip.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TerminalWidget.h",
+			"D:/project/myTools/src/ui/TerminalWidget.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_TerminalWidget.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TitleBar.h",
+			"D:/project/myTools/src/ui/TitleBar.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_TitleBar.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolCard.h",
+			"D:/project/myTools/src/ui/ToolCard.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_ToolCard.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolPage.h",
+			"D:/project/myTools/src/ui/ToolPage.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_ToolPage.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolScaffold.h",
+			"D:/project/myTools/src/ui/ToolScaffold.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_ToolScaffold.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/UiKit.h",
+			"D:/project/myTools/src/ui/UiKit.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_UiKit.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/WebView2Host.h",
+			"D:/project/myTools/src/ui/WebView2Host.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_WebView2Host.cpp",
 			null
 		],
 		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/WorkspaceView.h",
+			"D:/project/myTools/src/ui/WorkspaceView.h",
 			"Mu",
 			"YPKJ5OE7LN/moc_WorkspaceView.cpp",
 			null
 		]
 	],
 	"HEADER_EXTENSIONS" : [ "h", "hh", "h++", "hm", "hpp", "hxx", "in", "txx" ],
-	"INCLUDE_DIR" : "C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/include",
-	"MOC_COMPILATION_FILE" : "C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/mocs_compilation.cpp",
+	"INCLUDE_DIR" : "D:/project/myTools/build/MyTool_autogen/include",
+	"MOC_COMPILATION_FILE" : "D:/project/myTools/build/MyTool_autogen/mocs_compilation.cpp",
 	"MOC_DEFINITIONS" : 
 	[
 		"MINGW_HAS_SECURE_API=1",
@@ -747,8 +830,8 @@
 	],
 	"MOC_INCLUDES" : 
 	[
-		"C:/Users/20994/Desktop/project/myTools/src",
-		"C:/Users/20994/Desktop/project/myTools/third_party/webview2",
+		"D:/project/myTools/src",
+		"D:/project/myTools/third_party/webview2",
 		"D:/software/msys64/ucrt64/include/qt6/QtCore",
 		"D:/software/msys64/ucrt64/include/qt6",
 		"D:/software/msys64/ucrt64/share/qt6/mkspecs/win32-g++",
@@ -787,237 +870,66 @@
 		"-E",
 		"D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp"
 	],
-	"MOC_PREDEFS_FILE" : "C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h",
+	"MOC_PREDEFS_FILE" : "D:/project/myTools/build/MyTool_autogen/moc_predefs.h",
 	"MOC_RELAXED_MODE" : false,
 	"MOC_SKIP" : [],
 	"MULTI_CONFIG" : false,
 	"PARALLEL" : 16,
-	"PARSE_CACHE_FILE" : "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/MyTool_autogen.dir/ParseCache.txt",
+	"PARSE_CACHE_FILE" : "D:/project/myTools/build/CMakeFiles/MyTool_autogen.dir/ParseCache.txt",
 	"QT_MOC_EXECUTABLE" : "D:/software/msys64/ucrt64/share/qt6/bin/moc.exe",
 	"QT_UIC_EXECUTABLE" : "",
 	"QT_VERSION_MAJOR" : 6,
 	"QT_VERSION_MINOR" : 12,
-	"SETTINGS_FILE" : "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/MyTool_autogen.dir/AutogenUsed.txt",
+	"SETTINGS_FILE" : "D:/project/myTools/build/CMakeFiles/MyTool_autogen.dir/AutogenUsed.txt",
 	"SOURCES" : 
 	[
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/AnimProbe.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/AutoStart.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ClipboardStore.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ConPtySession.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/SshSession.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/core/ToolRegistry.cpp",
-			"Mu",
-			null
-		],
-		[ "C:/Users/20994/Desktop/project/myTools/src/main.cpp", "Mu", null ],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/Base64Tool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/BrowserTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/CalculatorTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/ClipboardTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/FileExplorerTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/JsonTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/MarkdownTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/PdfTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/SerialTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/SshTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/TerminalTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/TimestampTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/tools/UuidTool.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ActivityBar.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/BookmarkBar.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/DetachedWindow.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/DownloadsPanel.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/FilePickerDialog.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/HomePage.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/IconFactory.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/LogoWidget.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/MainWindow.cpp",
-			"Mu",
-			null
-		],
-		[ "C:/Users/20994/Desktop/project/myTools/src/ui/Pane.cpp", "Mu", null ],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/RoundedComboBox.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SettingsPage.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SmoothScrollArea.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/StatusBar.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/SvgButton.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TabStrip.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TerminalWidget.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/TitleBar.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolCard.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolPage.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/ToolScaffold.cpp",
-			"Mu",
-			null
-		],
-		[ "C:/Users/20994/Desktop/project/myTools/src/ui/UiKit.cpp", "Mu", null ],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/WebView2Host.cpp",
-			"Mu",
-			null
-		],
-		[
-			"C:/Users/20994/Desktop/project/myTools/src/ui/WorkspaceView.cpp",
-			"Mu",
-			null
-		]
+		[ "D:/project/myTools/src/core/AnimProbe.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/AutoStart.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/ClipboardStore.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/ConPtySession.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/PdfHistory.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/SerialPortWorker.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/SessionRecorder.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/SshSession.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/core/ToolRegistry.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/main.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/Base64Tool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/BrowserTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/CalculatorTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/ClipboardTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/FileExplorerTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/JsonTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/MarkdownTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/PdfTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/SerialTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/SshTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/TerminalTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/TimestampTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/tools/UuidTool.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/ActivityBar.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/BookmarkBar.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/DetachedWindow.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/DownloadsPanel.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/FilePickerDialog.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/HomePage.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/IconFactory.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/LogoWidget.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/MainWindow.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/Pane.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/RoundedComboBox.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/SettingsPage.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/SmoothScrollArea.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/StatusBar.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/SvgButton.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/TabStrip.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/TerminalWidget.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/TitleBar.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/ToolCard.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/ToolPage.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/ToolScaffold.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/UiKit.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/WebView2Host.cpp", "Mu", null ],
+		[ "D:/project/myTools/src/ui/WorkspaceView.cpp", "Mu", null ]
 	],
 	"USE_BETTER_GRAPH" : true,
 	"VERBOSITY" : 0

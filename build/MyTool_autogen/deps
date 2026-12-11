@@ -1,101 +1,103 @@
 MyTool_autogen/timestamp: \
-	C:/Users/20994/Desktop/project/myTools/CMakeLists.txt \
-	C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake \
-	C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake \
-	C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CMakeSystem.cmake \
-	C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h \
-	C:/Users/20994/Desktop/project/myTools/resources/resources.qrc \
-	C:/Users/20994/Desktop/project/myTools/src/core/AnimProbe.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/AnimProbe.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/AutoStart.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/AutoStart.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/ClipboardStore.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/ClipboardStore.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/ConPtySession.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/ConPtySession.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/PdfHistory.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/SessionRecorder.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/SshSession.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/SshSession.h \
-	C:/Users/20994/Desktop/project/myTools/src/core/ToolRegistry.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/core/ToolRegistry.h \
-	C:/Users/20994/Desktop/project/myTools/src/main.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/Base64Tool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/Base64Tool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/BrowserTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/BrowserTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/CalculatorTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/CalculatorTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/ClipboardTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/ClipboardTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/FileExplorerTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/FileExplorerTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/JsonTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/JsonTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/MarkdownTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/MarkdownTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/PdfTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/PdfTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/SerialTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/SerialTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/SshTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/SshTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/TerminalTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/TerminalTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/TimestampTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/TimestampTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/tools/UuidTool.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/tools/UuidTool.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ActivityBar.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ActivityBar.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/BookmarkBar.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/BookmarkBar.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/DetachedWindow.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/DetachedWindow.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/DownloadsPanel.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/DownloadsPanel.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/FilePickerDialog.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/FilePickerDialog.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/HomePage.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/HomePage.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/IconFactory.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/IconFactory.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/LogoWidget.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/LogoWidget.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/MainWindow.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/MainWindow.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/Pane.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/Pane.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/RoundedComboBox.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/RoundedComboBox.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SettingsPage.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SettingsPage.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SmoothScrollArea.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SmoothScrollArea.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/StatusBar.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/StatusBar.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SvgButton.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/SvgButton.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TabStrip.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TabStrip.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TerminalWidget.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TerminalWidget.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TitleBar.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/TitleBar.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolCard.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolCard.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolPage.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolPage.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolScaffold.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/ToolScaffold.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/UiKit.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/UiKit.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/WebView2Host.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/WebView2Host.h \
-	C:/Users/20994/Desktop/project/myTools/src/ui/WorkspaceView.cpp \
-	C:/Users/20994/Desktop/project/myTools/src/ui/WorkspaceView.h \
+	D:/project/myTools/CMakeLists.txt \
+	D:/project/myTools/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake \
+	D:/project/myTools/build/CMakeFiles/4.5.1/CMakeRCCompiler.cmake \
+	D:/project/myTools/build/CMakeFiles/4.5.1/CMakeSystem.cmake \
+	D:/project/myTools/build/MyTool_autogen/moc_predefs.h \
+	D:/project/myTools/resources/resources.qrc \
+	D:/project/myTools/src/core/AnimProbe.cpp \
+	D:/project/myTools/src/core/AnimProbe.h \
+	D:/project/myTools/src/core/AutoStart.cpp \
+	D:/project/myTools/src/core/AutoStart.h \
+	D:/project/myTools/src/core/ClipboardStore.cpp \
+	D:/project/myTools/src/core/ClipboardStore.h \
+	D:/project/myTools/src/core/ConPtySession.cpp \
+	D:/project/myTools/src/core/ConPtySession.h \
+	D:/project/myTools/src/core/PdfHistory.cpp \
+	D:/project/myTools/src/core/PdfHistory.h \
+	D:/project/myTools/src/core/SerialPortWorker.cpp \
+	D:/project/myTools/src/core/SerialPortWorker.h \
+	D:/project/myTools/src/core/SessionRecorder.cpp \
+	D:/project/myTools/src/core/SessionRecorder.h \
+	D:/project/myTools/src/core/SshSession.cpp \
+	D:/project/myTools/src/core/SshSession.h \
+	D:/project/myTools/src/core/ToolRegistry.cpp \
+	D:/project/myTools/src/core/ToolRegistry.h \
+	D:/project/myTools/src/main.cpp \
+	D:/project/myTools/src/tools/Base64Tool.cpp \
+	D:/project/myTools/src/tools/Base64Tool.h \
+	D:/project/myTools/src/tools/BrowserTool.cpp \
+	D:/project/myTools/src/tools/BrowserTool.h \
+	D:/project/myTools/src/tools/CalculatorTool.cpp \
+	D:/project/myTools/src/tools/CalculatorTool.h \
+	D:/project/myTools/src/tools/ClipboardTool.cpp \
+	D:/project/myTools/src/tools/ClipboardTool.h \
+	D:/project/myTools/src/tools/FileExplorerTool.cpp \
+	D:/project/myTools/src/tools/FileExplorerTool.h \
+	D:/project/myTools/src/tools/JsonTool.cpp \
+	D:/project/myTools/src/tools/JsonTool.h \
+	D:/project/myTools/src/tools/MarkdownTool.cpp \
+	D:/project/myTools/src/tools/MarkdownTool.h \
+	D:/project/myTools/src/tools/PdfTool.cpp \
+	D:/project/myTools/src/tools/PdfTool.h \
+	D:/project/myTools/src/tools/SerialTool.cpp \
+	D:/project/myTools/src/tools/SerialTool.h \
+	D:/project/myTools/src/tools/SshTool.cpp \
+	D:/project/myTools/src/tools/SshTool.h \
+	D:/project/myTools/src/tools/TerminalTool.cpp \
+	D:/project/myTools/src/tools/TerminalTool.h \
+	D:/project/myTools/src/tools/TimestampTool.cpp \
+	D:/project/myTools/src/tools/TimestampTool.h \
+	D:/project/myTools/src/tools/UuidTool.cpp \
+	D:/project/myTools/src/tools/UuidTool.h \
+	D:/project/myTools/src/ui/ActivityBar.cpp \
+	D:/project/myTools/src/ui/ActivityBar.h \
+	D:/project/myTools/src/ui/BookmarkBar.cpp \
+	D:/project/myTools/src/ui/BookmarkBar.h \
+	D:/project/myTools/src/ui/DetachedWindow.cpp \
+	D:/project/myTools/src/ui/DetachedWindow.h \
+	D:/project/myTools/src/ui/DownloadsPanel.cpp \
+	D:/project/myTools/src/ui/DownloadsPanel.h \
+	D:/project/myTools/src/ui/FilePickerDialog.cpp \
+	D:/project/myTools/src/ui/FilePickerDialog.h \
+	D:/project/myTools/src/ui/HomePage.cpp \
+	D:/project/myTools/src/ui/HomePage.h \
+	D:/project/myTools/src/ui/IconFactory.cpp \
+	D:/project/myTools/src/ui/IconFactory.h \
+	D:/project/myTools/src/ui/LogoWidget.cpp \
+	D:/project/myTools/src/ui/LogoWidget.h \
+	D:/project/myTools/src/ui/MainWindow.cpp \
+	D:/project/myTools/src/ui/MainWindow.h \
+	D:/project/myTools/src/ui/Pane.cpp \
+	D:/project/myTools/src/ui/Pane.h \
+	D:/project/myTools/src/ui/RoundedComboBox.cpp \
+	D:/project/myTools/src/ui/RoundedComboBox.h \
+	D:/project/myTools/src/ui/SettingsPage.cpp \
+	D:/project/myTools/src/ui/SettingsPage.h \
+	D:/project/myTools/src/ui/SmoothScrollArea.cpp \
+	D:/project/myTools/src/ui/SmoothScrollArea.h \
+	D:/project/myTools/src/ui/StatusBar.cpp \
+	D:/project/myTools/src/ui/StatusBar.h \
+	D:/project/myTools/src/ui/SvgButton.cpp \
+	D:/project/myTools/src/ui/SvgButton.h \
+	D:/project/myTools/src/ui/TabStrip.cpp \
+	D:/project/myTools/src/ui/TabStrip.h \
+	D:/project/myTools/src/ui/TerminalWidget.cpp \
+	D:/project/myTools/src/ui/TerminalWidget.h \
+	D:/project/myTools/src/ui/TitleBar.cpp \
+	D:/project/myTools/src/ui/TitleBar.h \
+	D:/project/myTools/src/ui/ToolCard.cpp \
+	D:/project/myTools/src/ui/ToolCard.h \
+	D:/project/myTools/src/ui/ToolPage.cpp \
+	D:/project/myTools/src/ui/ToolPage.h \
+	D:/project/myTools/src/ui/ToolScaffold.cpp \
+	D:/project/myTools/src/ui/ToolScaffold.h \
+	D:/project/myTools/src/ui/UiKit.cpp \
+	D:/project/myTools/src/ui/UiKit.h \
+	D:/project/myTools/src/ui/WebView2Host.cpp \
+	D:/project/myTools/src/ui/WebView2Host.h \
+	D:/project/myTools/src/ui/WorkspaceView.cpp \
+	D:/project/myTools/src/ui/WorkspaceView.h \
 	D:/software/msys64/ucrt64/include/_mingw.h \
 	D:/software/msys64/ucrt64/include/_mingw_locale.h \
 	D:/software/msys64/ucrt64/include/_mingw_mac.h \
@@ -253,6 +255,7 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/debug/assertions.h \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/debug/debug.h \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/exception \
+	D:/software/msys64/ucrt64/include/c++/16.2.0/experimental/source_location \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/ext/aligned_buffer.h \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/ext/alloc_traits.h \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/ext/atomicity.h \
@@ -286,6 +289,7 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/ranges \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/ratio \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/set \
+	D:/software/msys64/ucrt64/include/c++/16.2.0/source_location \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/span \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/sstream \
 	D:/software/msys64/ucrt64/include/c++/16.2.0/stdexcept \
@@ -455,6 +459,8 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qpoint.h \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qpointer.h \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qprocessordetection.h \
+	D:/software/msys64/ucrt64/include/qt6/QtCore/qproperty.h \
+	D:/software/msys64/ucrt64/include/qt6/QtCore/qpropertyprivate.h \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qrect.h \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qrefcount.h \
 	D:/software/msys64/ucrt64/include/qt6/QtCore/qscopedpointer.h \
@@ -540,6 +546,10 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/include/qt6/QtGui/qtransform.h \
 	D:/software/msys64/ucrt64/include/qt6/QtGui/qwindowdefs.h \
 	D:/software/msys64/ucrt64/include/qt6/QtGui/qwindowdefs_win.h \
+	D:/software/msys64/ucrt64/include/qt6/QtSerialPort/QSerialPort \
+	D:/software/msys64/ucrt64/include/qt6/QtSerialPort/qserialport.h \
+	D:/software/msys64/ucrt64/include/qt6/QtSerialPort/qserialportglobal.h \
+	D:/software/msys64/ucrt64/include/qt6/QtSerialPort/qtserialportexports.h \
 	D:/software/msys64/ucrt64/include/qt6/QtWidgets/QAbstractButton \
 	D:/software/msys64/ucrt64/include/qt6/QtWidgets/QDialog \
 	D:/software/msys64/ucrt64/include/qt6/QtWidgets/QFrame \
@@ -882,23 +892,89 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsVersionlessTargets.cmake \
 	D:/software/msys64/ucrt64/lib/gcc/x86_64-w64-mingw32/16.2.0/include/mm_malloc.h \
 	D:/software/msys64/ucrt64/lib/gcc/x86_64-w64-mingw32/16.2.0/include/stdbool.h \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompiler.cmake.in \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXInformation.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCommonLanguageInclude.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCompilerIdDetection.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCXXCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerABI.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerId.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineCompilerSupport.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineRCCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineSystem.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindBinUtils.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeGenericSystem.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeInitializeConfigs.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeLanguageInformation.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeNinjaFindMake.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseImplicitIncludeInfo.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseImplicitLinkInfo.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeParseLibraryArchitecture.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeRCCompiler.cmake.in \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeRCInformation.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystem.cmake.in \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystemSpecificInformation.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestCXXCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestCompilerCommon.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/CMakeTestRCCompiler.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CheckCXXCompilerFlag.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CheckCXXSourceCompiles.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CheckIncludeFileCXX.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/CheckLibraryExists.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ADSP-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ARMCC-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/ARMClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/AdaptiveCpp-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/AppleClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Borland-DetermineCompiler.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/CMakeCommonCompilerMacros.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Clang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Clang-DetermineCompilerInternal.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Cray-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/CrayClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/DPClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Diab-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Embarcadero-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Fujitsu-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GHS-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-CXX-CXXImportStd.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-CXX.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU-FindBinUtils.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/GNU.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/HP-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IAR-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Intel-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/MSVC-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/NVHPC-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/NVIDIA-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/OrangeC-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PGI-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PathScale-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/PellesC-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Renesas-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/SCO-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/TI-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/TIClang-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Tasking-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/Watcom-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/XL-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/FindPackageHandleStandardArgs.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/FindPackageMessage.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/FindThreads.cmake \
@@ -906,15 +982,19 @@ MyTool_autogen/timestamp: \
 	D:/software/msys64/ucrt64/share/cmake/Modules/GNUInstallDirs.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeCXXLinkerInformation.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeCommonLinkerInformation.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeDetermineLinkerId.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CMakeInspectCXXLinker.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CheckCommon.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CheckCompilerFlag.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CheckFlagCommonConfig.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/CheckSourceCompiles.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Internal/FeatureTesting.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Linker/GNU-CXX.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Linker/GNU.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/GNU.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/Windows-GNU-CXX.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Linker/Windows-GNU.cmake \
+	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-Determine-CXX.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU-CXX-ABI.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU-CXX.cmake \
 	D:/software/msys64/ucrt64/share/cmake/Modules/Platform/Windows-GNU.cmake \

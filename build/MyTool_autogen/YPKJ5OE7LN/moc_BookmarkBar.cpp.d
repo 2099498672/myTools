@@ -1,5 +1,5 @@
-C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_BookmarkBar.cpp: C:/Users/20994/Desktop/project/myTools/src/ui/BookmarkBar.h \
-  C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h \
+D:/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_BookmarkBar.cpp: D:/project/myTools/src/ui/BookmarkBar.h \
+  D:/project/myTools/build/MyTool_autogen/moc_predefs.h \
   D:/software/msys64/ucrt64/include/_mingw.h \
   D:/software/msys64/ucrt64/include/_mingw_locale.h \
   D:/software/msys64/ucrt64/include/_mingw_mac.h \

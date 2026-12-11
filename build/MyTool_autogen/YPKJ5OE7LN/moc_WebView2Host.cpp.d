@@ -1,5 +1,5 @@
-C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_WebView2Host.cpp: C:/Users/20994/Desktop/project/myTools/src/ui/WebView2Host.h \
-  C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h \
+D:/project/myTools/build/MyTool_autogen/YPKJ5OE7LN/moc_WebView2Host.cpp: D:/project/myTools/src/ui/WebView2Host.h \
+  D:/project/myTools/build/MyTool_autogen/moc_predefs.h \
   D:/software/msys64/ucrt64/include/_mingw.h \
   D:/software/msys64/ucrt64/include/_mingw_locale.h \
   D:/software/msys64/ucrt64/include/_mingw_mac.h \

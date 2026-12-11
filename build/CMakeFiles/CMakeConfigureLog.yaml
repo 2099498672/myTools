@@ -7,7 +7,7 @@ events:
       - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeDetermineSystem.cmake:220 (message)"
       - "CMakeLists.txt:3 (project)"
     message: |
-      The system is: Windows - 10.0.26200 - AMD64
+      The system is: Windows - 10.0.26300 - AMD64
   -
     kind: "find-v1"
     backtrace:
@@ -182,7 +182,7 @@ events:
       Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "a.exe"
       
       The CXX compiler identification is GNU, found in:
-        C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/4.5.1/CompilerIdCXX/a.exe
+        D:/project/myTools/build/CMakeFiles/4.5.1/CompilerIdCXX/a.exe
       
   -
     kind: "find-v1"
@@ -978,8 +978,8 @@ events:
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-4agbcm"
-      binary: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-4agbcm"
+      source: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-rmlhql"
+      binary: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-rmlhql"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -990,10 +990,10 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: false
       stdout: |
-        Change Dir: 'C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-4agbcm'
+        Change Dir: 'D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-rmlhql'
         
-        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_c03bb
-        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe   -v -o CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj -c D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp
+        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_ff7cc
+        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe   -v -o CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj -c D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp
         Using built-in specs.
         COLLECT_GCC=D:\\software\\msys64\\ucrt64\\bin\\c++.exe
         Target: x86_64-w64-mingw32
@@ -1001,8 +1001,8 @@ events:
         Thread model: posix
         Supported LTO compression algorithms: zlib zstd
         gcc version 16.2.0 (Rev7, Built by MSYS2 project) 
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/'
-         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/cc1plus.exe -quiet -v -iprefix D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/ -isysroot D:/software/msys64/ucrt64/bin/../../ucrt64 -D_REENTRANT D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_c03bb.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=nocona -version -o D:\\software\\msys64\\tmp\\ccDU9oBN.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/'
+         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/cc1plus.exe -quiet -v -iprefix D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/ -isysroot D:/software/msys64/ucrt64/bin/../../ucrt64 -D_REENTRANT D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_ff7cc.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=nocona -version -o D:\\software\\msys64\\tmp\\ccoEZePh.s
         GNU C++20 (Rev7, Built by MSYS2 project) version 16.2.0 (x86_64-w64-mingw32)
         	compiled by GNU C version 16.2.0, GMP version 6.3.0, MPFR version 4.2.2, MPC version 1.4.1, isl version isl-0.28-GMP
         
@@ -1025,13 +1025,13 @@ events:
          D:/software/msys64/ucrt64/bin/../../ucrt64/include
         End of search list.
         Compiler executable checksum: 2c9f525242d4629fc574be603938ef7f
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/'
-         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj D:\\software\\msys64\\tmp\\ccDU9oBN.s
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/'
+         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj D:\\software\\msys64\\tmp\\ccoEZePh.s
         GNU assembler version 2.47 (x86_64-w64-mingw32) using BFD version (GNU Binutils) 2.47.20260726
         COMPILER_PATH=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/;D:/software/msys64/ucrt64/bin/../lib/gcc/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/
         LIBRARY_PATH=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/;D:/software/msys64/ucrt64/bin/../lib/gcc/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/;D:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../;D:/software/msys64/ucrt64/bin/../../ucrt64/lib/
-        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.'
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe  -v -Wl,-v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_c03bb.exe -Wl,--out-implib,libcmTC_c03bb.dll.a -Wl,--major-image-version,0,--minor-image-version,0   && cd ."
+        COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.'
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe  -v -Wl,-v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_ff7cc.exe -Wl,--out-implib,libcmTC_ff7cc.dll.a -Wl,--major-image-version,0,--minor-image-version,0   && cd ."
         Using built-in specs.
         COLLECT_GCC=D:\\software\\msys64\\ucrt64\\bin\\c++.exe
         COLLECT_LTO_WRAPPER=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe
@@ -1042,12 +1042,12 @@ events:
         gcc version 16.2.0 (Rev7, Built by MSYS2 project) 
         COMPILER_PATH=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/;D:/software/msys64/ucrt64/bin/../lib/gcc/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/
         LIBRARY_PATH=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/;D:/software/msys64/ucrt64/bin/../lib/gcc/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/;D:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/;D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../;D:/software/msys64/ucrt64/bin/../../ucrt64/lib/
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_c03bb.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_c03bb.'
-         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ff7cc.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_ff7cc.'
+         D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o
         collect2 version 16.2.0
-        D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o
+        D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o
         GNU ld (GNU Binutils) 2.47.20260726
-        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_c03bb.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_c03bb.'
+        COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ff7cc.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_ff7cc.'
         
       exitCode: 0
   -
@@ -1086,10 +1086,10 @@ events:
       Parsed CXX implicit link information:
         link line regex: [^( *|.*[/\\])(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|wild|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
         linker tool regex: [^[ 	]*(->|"|[0-9]+>[ 	-]*Build:[ 	0-9]+ ms[ 	]*)?[ 	]*(([^"]*[/\\])?(ld[0-9]*(|\\.[a-rt-z][a-z]*|\\.s[a-np-z][a-z]*|\\.so[a-z]+)|wild))("|,| |$)]
-        ignore line: [Change Dir: 'C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-4agbcm']
+        ignore line: [Change Dir: 'D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-rmlhql']
         ignore line: []
-        ignore line: [Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_c03bb]
-        ignore line: [[1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe   -v -o CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj -c D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_ff7cc]
+        ignore line: [[1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe   -v -o CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj -c D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=D:\\software\\msys64\\ucrt64\\bin\\c++.exe]
         ignore line: [Target: x86_64-w64-mingw32]
@@ -1097,8 +1097,8 @@ events:
         ignore line: [Thread model: posix]
         ignore line: [Supported LTO compression algorithms: zlib zstd]
         ignore line: [gcc version 16.2.0 (Rev7  Built by MSYS2 project) ]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/']
-        ignore line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/cc1plus.exe -quiet -v -iprefix D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/ -isysroot D:/software/msys64/ucrt64/bin/../../ucrt64 -D_REENTRANT D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_c03bb.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=nocona -version -o D:\\software\\msys64\\tmp\\ccDU9oBN.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/']
+        ignore line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/cc1plus.exe -quiet -v -iprefix D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/ -isysroot D:/software/msys64/ucrt64/bin/../../ucrt64 -D_REENTRANT D:/software/msys64/ucrt64/share/cmake/Modules/CMakeCXXCompilerABI.cpp -quiet -dumpdir CMakeFiles/cmTC_ff7cc.dir/ -dumpbase CMakeCXXCompilerABI.cpp.cpp -dumpbase-ext .cpp -mtune=generic -march=nocona -version -o D:\\software\\msys64\\tmp\\ccoEZePh.s]
         ignore line: [GNU C++20 (Rev7  Built by MSYS2 project) version 16.2.0 (x86_64-w64-mingw32)]
         ignore line: [	compiled by GNU C version 16.2.0  GMP version 6.3.0  MPFR version 4.2.2  MPC version 1.4.1  isl version isl-0.28-GMP]
         ignore line: []
@@ -1121,8 +1121,8 @@ events:
         ignore line: [ D:/software/msys64/ucrt64/bin/../../ucrt64/include]
         ignore line: [End of search list.]
         ignore line: [Compiler executable checksum: 2c9f525242d4629fc574be603938ef7f]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/']
-        ignore line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj D:\\software\\msys64\\tmp\\ccDU9oBN.s]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/']
+        ignore line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/as.exe -v -o CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj D:\\software\\msys64\\tmp\\ccoEZePh.s]
         ignore line: [GNU assembler version 2.47 (x86_64-w64-mingw32) using BFD version (GNU Binutils) 2.47.20260726]
         ignore line: [COMPILER_PATH=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/]
         ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/]
@@ -1135,8 +1135,8 @@ events:
         ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/]
         ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../]
         ignore line: [D:/software/msys64/ucrt64/bin/../../ucrt64/lib/]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.']
-        ignore line: [[2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe  -v -Wl -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_c03bb.exe -Wl --out-implib libcmTC_c03bb.dll.a -Wl --major-image-version 0 --minor-image-version 0   && cd ."]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj' '-c' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.']
+        ignore line: [[2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe  -v -Wl -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_ff7cc.exe -Wl --out-implib libcmTC_ff7cc.dll.a -Wl --major-image-version 0 --minor-image-version 0   && cd ."]
         ignore line: [Using built-in specs.]
         ignore line: [COLLECT_GCC=D:\\software\\msys64\\ucrt64\\bin\\c++.exe]
         ignore line: [COLLECT_LTO_WRAPPER=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe]
@@ -1156,13 +1156,13 @@ events:
         ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/]
         ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../]
         ignore line: [D:/software/msys64/ucrt64/bin/../../ucrt64/lib/]
-        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_c03bb.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_c03bb.']
-        link line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o]
+        ignore line: [COLLECT_GCC_OPTIONS='-v' '-o' 'cmTC_ff7cc.exe' '-shared-libgcc' '-mtune=generic' '-march=nocona' '-dumpdir' 'cmTC_ff7cc.']
+        link line: [ D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o]
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/collect2.exe] ==> ignore
           arg [-plugin] ==> ignore, skip following value
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll] ==> skip value of -plugin
           arg [-plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe] ==> ignore
-          arg [-plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res] ==> ignore
+          arg [-plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res] ==> ignore
           arg [-plugin-opt=-pass-through=-lmingw32] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc_s] ==> ignore
           arg [-plugin-opt=-pass-through=-lgcc] ==> ignore
@@ -1185,7 +1185,7 @@ events:
           arg [i386pep] ==> ignore
           arg [-Bdynamic] ==> search dynamic
           arg [-o] ==> ignore, skip following value
-          arg [cmTC_c03bb.exe] ==> skip value of -o
+          arg [cmTC_ff7cc.exe] ==> skip value of -o
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o] ==> obj [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o]
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o] ==> obj [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o]
           arg [-LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0] ==> dir [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0]
@@ -1197,9 +1197,9 @@ events:
           arg [-LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../..] ==> dir [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../..]
           arg [-LD:/software/msys64/ucrt64/bin/../../ucrt64/lib] ==> dir [D:/software/msys64/ucrt64/bin/../../ucrt64/lib]
           arg [-v] ==> ignore
-          arg [CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj] ==> ignore
+          arg [CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj] ==> ignore
           arg [--out-implib] ==> ignore
-          arg [libcmTC_c03bb.dll.a] ==> ignore
+          arg [libcmTC_ff7cc.dll.a] ==> ignore
           arg [--major-image-version] ==> ignore
           arg [0] ==> ignore
           arg [--minor-image-version] ==> ignore
@@ -1225,9 +1225,9 @@ events:
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o] ==> obj [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o]
           arg [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o] ==> obj [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o]
         ignore line: [collect2 version 16.2.0]
-        link line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o] ==> linker [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe]
-        link line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o] ==> linker architecture flags [-m;i386pep]
-        ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccXuwSjU.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_c03bb.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_c03bb.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_c03bb.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o]
+        link line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o] ==> linker [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe]
+        link line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o] ==> linker architecture flags [-m;i386pep]
+        ignore line: [D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe -plugin D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll -plugin-opt=D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/lto-wrapper.exe -plugin-opt=-fresolution=D:\\software\\msys64\\tmp\\ccBaelBd.res -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lpthread -plugin-opt=-pass-through=-ladvapi32 -plugin-opt=-pass-through=-lshell32 -plugin-opt=-pass-through=-luser32 -plugin-opt=-pass-through=-lkernel32 -plugin-opt=-pass-through=-lmingw32 -plugin-opt=-pass-through=-lgcc_s -plugin-opt=-pass-through=-lgcc -plugin-opt=-pass-through=-lmingwex -plugin-opt=-pass-through=-lmsvcrt -plugin-opt=-pass-through=-lkernel32 --sysroot=D:/software/msys64/ucrt64/bin/../../ucrt64 -m i386pep -Bdynamic -o cmTC_ff7cc.exe D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/crt2.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtbegin.o -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0 -LD:/software/msys64/ucrt64/bin/../lib/gcc -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib/../lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../x86_64-w64-mingw32/lib -LD:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../.. -LD:/software/msys64/ucrt64/bin/../../ucrt64/lib -v CMakeFiles/cmTC_ff7cc.dir/CMakeCXXCompilerABI.cpp.obj --out-implib libcmTC_ff7cc.dll.a --major-image-version 0 --minor-image-version 0 -lstdc++ -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 -lpthread -ladvapi32 -lshell32 -luser32 -lkernel32 -lmingw32 -lgcc_s -lgcc -lmingwex -lmsvcrt -lkernel32 D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/../../../../lib/default-manifest.o D:/software/msys64/ucrt64/bin/../lib/gcc/x86_64-w64-mingw32/16.2.0/crtend.o]
         linker tool for 'CXX': D:/software/msys64/ucrt64/x86_64-w64-mingw32/bin/ld.exe -m;i386pep
         remove lib [msvcrt]
         remove lib [msvcrt]
@@ -1275,8 +1275,8 @@ events:
     checks:
       - "Performing Test CMAKE_HAVE_LIBC_PTHREAD"
     directories:
-      source: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-jnglk1"
-      binary: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-jnglk1"
+      source: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-vi4khy"
+      binary: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-vi4khy"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -1287,11 +1287,11 @@ events:
       variable: "CMAKE_HAVE_LIBC_PTHREAD"
       cached: true
       stdout: |
-        Change Dir: 'C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-jnglk1'
+        Change Dir: 'D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-vi4khy'
         
-        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_8092d
-        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe -DCMAKE_HAVE_LIBC_PTHREAD  -std=gnu++20 -o CMakeFiles/cmTC_8092d.dir/src.cxx.obj -c C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-jnglk1/src.cxx
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe   CMakeFiles/cmTC_8092d.dir/src.cxx.obj -o cmTC_8092d.exe -Wl,--out-implib,libcmTC_8092d.dll.a -Wl,--major-image-version,0,--minor-image-version,0  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 && cd ."
+        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_4d668
+        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe -DCMAKE_HAVE_LIBC_PTHREAD  -std=gnu++20 -o CMakeFiles/cmTC_4d668.dir/src.cxx.obj -c D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-vi4khy/src.cxx
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe   CMakeFiles/cmTC_4d668.dir/src.cxx.obj -o cmTC_4d668.exe -Wl,--out-implib,libcmTC_4d668.dll.a -Wl,--major-image-version,0,--minor-image-version,0  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 && cd ."
         
       exitCode: 0
   -
@@ -1310,8 +1310,8 @@ events:
     checks:
       - "Performing Test HAVE_STDATOMIC"
     directories:
-      source: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-hj5u9h"
-      binary: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-hj5u9h"
+      source: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-tejx8z"
+      binary: "D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-tejx8z"
     cmakeVariables:
       CMAKE_CXX_FLAGS: ""
       CMAKE_CXX_FLAGS_DEBUG: "-g"
@@ -1322,11 +1322,11 @@ events:
       variable: "HAVE_STDATOMIC"
       cached: true
       stdout: |
-        Change Dir: 'C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-hj5u9h'
+        Change Dir: 'D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-tejx8z'
         
-        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_06bd1
-        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe -DHAVE_STDATOMIC  -std=gnu++20 -o CMakeFiles/cmTC_06bd1.dir/src.cxx.obj -c C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-hj5u9h/src.cxx
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe   CMakeFiles/cmTC_06bd1.dir/src.cxx.obj -o cmTC_06bd1.exe -Wl,--out-implib,libcmTC_06bd1.dll.a -Wl,--major-image-version,0,--minor-image-version,0  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 && cd ."
+        Run Build Command(s): D:/software/msys64/ucrt64/bin/ninja.exe -v cmTC_40b8b
+        [1/2] D:\\software\\msys64\\ucrt64\\bin\\c++.exe -DHAVE_STDATOMIC  -std=gnu++20 -o CMakeFiles/cmTC_40b8b.dir/src.cxx.obj -c D:/project/myTools/build/CMakeFiles/CMakeScratch/TryCompile-tejx8z/src.cxx
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && D:\\software\\msys64\\ucrt64\\bin\\c++.exe   CMakeFiles/cmTC_40b8b.dir/src.cxx.obj -o cmTC_40b8b.exe -Wl,--out-implib,libcmTC_40b8b.dll.a -Wl,--major-image-version,0,--minor-image-version,0  -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 && cd ."
         
       exitCode: 0
   -
@@ -1380,27 +1380,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6CoreToolsConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6CoreToolsConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6coretools-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6coretools-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6CoreTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6CoreTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6coretools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6coretools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6CoreTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6CoreTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6coretools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6coretools.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -1508,27 +1508,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6EntryPointPrivateConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6EntryPointPrivateConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6entrypointprivate-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6entrypointprivate-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6EntryPointPrivate.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6EntryPointPrivate.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6entrypointprivate.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6entrypointprivate.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6EntryPointPrivate.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6EntryPointPrivate.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6entrypointprivate.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6entrypointprivate.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -1690,27 +1690,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6CoreConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6CoreConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6core-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6core-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Core.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Core.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6core.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6core.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Core.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Core.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6core.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6core.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2142,27 +2142,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6GuiToolsConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6GuiToolsConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6guitools-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6guitools-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6GuiTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6GuiTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6guitools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6guitools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6GuiTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6GuiTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6guitools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6guitools.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2262,27 +2262,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6GuiConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6GuiConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6gui-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6gui-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Gui.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Gui.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6gui.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6gui.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Gui.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Gui.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6gui.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6gui.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2388,27 +2388,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6WidgetsToolsConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6WidgetsToolsConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6widgetstools-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6widgetstools-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6WidgetsTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6WidgetsTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6widgetstools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6widgetstools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6WidgetsTools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6WidgetsTools.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6widgetstools.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6widgetstools.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2508,27 +2508,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6WidgetsConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6WidgetsConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6widgets-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6widgets-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Widgets.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Widgets.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6widgets.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6widgets.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Widgets.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Widgets.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6widgets.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6widgets.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2628,27 +2628,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6SvgConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6SvgConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6svg-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6svg-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Svg.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Svg.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6svg.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6svg.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Svg.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Svg.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6svg.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6svg.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2748,27 +2748,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6SerialPortConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6SerialPortConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6serialport-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6serialport-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6SerialPort.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6SerialPort.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6serialport.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6serialport.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6SerialPort.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6SerialPort.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6serialport.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6serialport.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2860,27 +2860,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6Core5CompatConfig.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6Core5CompatConfig.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6core5compat-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6core5compat-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Core5Compat.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Core5Compat.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6core5compat.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6core5compat.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Core5Compat.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Core5Compat.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6core5compat.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6core5compat.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -2901,6 +2901,518 @@ events:
         reason: "no_exist"
     found:
       path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Core5Compat/Qt6Core5CompatConfig.cmake"
+      mode: "config"
+      version: "6.12.1"
+    search_context:
+      CMAKE_PREFIX_PATH:
+        - "D:/software/msys64/ucrt64"
+      ENV{PATH}:
+        - "D:\\software\\msys64\\ucrt64\\bin"
+        - "D:\\software\\msys64\\usr\\local\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\opt\\bin"
+        - "C:\\Windows\\System32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "D:\\software\\msys64\\usr\\bin\\site_perl"
+        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
+        - "D:\\software\\msys64\\usr\\bin\\core_perl"
+      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "D:/software/msys64/usr/local"
+        - "D:/software/msys64/usr"
+        - "C:/Program Files"
+        - "C:/Program Files (x86)"
+        - "D:/software/msys64/ucrt64"
+        - "C:/Program Files (x86)/MyTool"
+  -
+    kind: "find_package-v1"
+    backtrace:
+      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
+      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaDependencies.cmake:51 (_qt_internal_find_qt_dependencies)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake:40 (include)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
+      - "CMakeLists.txt:15 (find_package)"
+    name: "Qt6Concurrent"
+    configs:
+      -
+        filename: "Qt6Concurrent.cps"
+        kind: "cps"
+      -
+        filename: "qt6concurrent.cps"
+        kind: "cps"
+      -
+        filename: "Qt6ConcurrentConfig.cmake"
+        kind: "cmake"
+      -
+        filename: "qt6concurrent-config.cmake"
+        kind: "cmake"
+    version_request:
+      version: "6.12.1"
+      version_complete: "6.12.1"
+      exact: false
+    settings:
+      required: "optional"
+      quiet: false
+      global: false
+      policy_scope: true
+      bypass_provider: false
+      names:
+        - "Qt6Concurrent"
+      search_paths:
+        - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/.."
+        - "D:/software/msys64/ucrt64/lib/cmake"
+      path_suffixes:
+        - ""
+      paths:
+        CMAKE_FIND_USE_CMAKE_PATH: false
+        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+        CMAKE_FIND_USE_INSTALL_PREFIX: true
+        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
+        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
+        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
+        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
+    candidates:
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6ConcurrentConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6concurrent-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Concurrent.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6concurrent.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Concurrent.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6concurrent.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6ConcurrentConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/qt6concurrent-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+    found:
+      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Concurrent/Qt6ConcurrentConfig.cmake"
+      mode: "config"
+      version: "6.12.1"
+    search_context:
+      CMAKE_PREFIX_PATH:
+        - "D:/software/msys64/ucrt64"
+      ENV{PATH}:
+        - "D:\\software\\msys64\\ucrt64\\bin"
+        - "D:\\software\\msys64\\usr\\local\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\opt\\bin"
+        - "C:\\Windows\\System32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "D:\\software\\msys64\\usr\\bin\\site_perl"
+        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
+        - "D:\\software\\msys64\\usr\\bin\\core_perl"
+      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "D:/software/msys64/usr/local"
+        - "D:/software/msys64/usr"
+        - "C:/Program Files"
+        - "C:/Program Files (x86)"
+        - "D:/software/msys64/ucrt64"
+        - "C:/Program Files (x86)/MyTool"
+  -
+    kind: "find_package-v1"
+    backtrace:
+      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
+      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaDependencies.cmake:51 (_qt_internal_find_qt_dependencies)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake:40 (include)"
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
+      - "CMakeLists.txt:15 (find_package)"
+    name: "Qt6Network"
+    configs:
+      -
+        filename: "Qt6Network.cps"
+        kind: "cps"
+      -
+        filename: "qt6network.cps"
+        kind: "cps"
+      -
+        filename: "Qt6NetworkConfig.cmake"
+        kind: "cmake"
+      -
+        filename: "qt6network-config.cmake"
+        kind: "cmake"
+    version_request:
+      version: "6.12.1"
+      version_complete: "6.12.1"
+      exact: false
+    settings:
+      required: "optional"
+      quiet: false
+      global: false
+      policy_scope: true
+      bypass_provider: false
+      names:
+        - "Qt6Network"
+      search_paths:
+        - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/.."
+        - "D:/software/msys64/ucrt64/lib/cmake"
+      path_suffixes:
+        - ""
+      paths:
+        CMAKE_FIND_USE_CMAKE_PATH: false
+        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+        CMAKE_FIND_USE_INSTALL_PREFIX: true
+        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
+        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
+        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
+        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
+    candidates:
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6NetworkConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6network-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Network.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6network.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Network.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6network.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/qt6network-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkPrivate/Qt6NetworkConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkPrivate/qt6network-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuthPrivate/Qt6NetworkConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuthPrivate/qt6network-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuth/Qt6NetworkConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuth/qt6network-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+    found:
+      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Network/Qt6NetworkConfig.cmake"
+      mode: "config"
+      version: "6.12.1"
+    search_context:
+      CMAKE_PREFIX_PATH:
+        - "D:/software/msys64/ucrt64"
+      ENV{PATH}:
+        - "D:\\software\\msys64\\ucrt64\\bin"
+        - "D:\\software\\msys64\\usr\\local\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\opt\\bin"
+        - "C:\\Windows\\System32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "D:\\software\\msys64\\usr\\bin\\site_perl"
+        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
+        - "D:\\software\\msys64\\usr\\bin\\core_perl"
+      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "D:/software/msys64/usr/local"
+        - "D:/software/msys64/usr"
+        - "C:/Program Files"
+        - "C:/Program Files (x86)"
+        - "D:/software/msys64/ucrt64"
+        - "C:/Program Files (x86)/MyTool"
+  -
+    kind: "find_package-v1"
+    backtrace:
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
+      - "CMakeLists.txt:15 (find_package)"
+    name: "Qt6Multimedia"
+    configs:
+      -
+        filename: "Qt6Multimedia.cps"
+        kind: "cps"
+      -
+        filename: "qt6multimedia.cps"
+        kind: "cps"
+      -
+        filename: "Qt6MultimediaConfig.cmake"
+        kind: "cmake"
+      -
+        filename: "qt6multimedia-config.cmake"
+        kind: "cmake"
+    version_request:
+      exact: false
+    settings:
+      required: "optional"
+      quiet: false
+      global: false
+      policy_scope: true
+      bypass_provider: false
+      names:
+        - "Qt6Multimedia"
+      search_paths:
+        - "D:/software/msys64/ucrt64/lib/cmake"
+      path_suffixes:
+        - ""
+      paths:
+        CMAKE_FIND_USE_CMAKE_PATH: false
+        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+        CMAKE_FIND_USE_INSTALL_PREFIX: true
+        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
+        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
+        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
+        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
+    candidates:
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Multimedia.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6multimedia.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Multimedia.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6multimedia.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaTestLibPrivate/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaTestLibPrivate/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuickPrivate/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuickPrivate/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuick/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuick/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaPrivate/Qt6MultimediaConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaPrivate/qt6multimedia-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+    found:
+      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake"
+      mode: "config"
+      version: "6.12.1"
+    search_context:
+      CMAKE_PREFIX_PATH:
+        - "D:/software/msys64/ucrt64"
+      ENV{PATH}:
+        - "D:\\software\\msys64\\ucrt64\\bin"
+        - "D:\\software\\msys64\\usr\\local\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\usr\\bin"
+        - "D:\\software\\msys64\\opt\\bin"
+        - "C:\\Windows\\System32"
+        - "C:\\Windows"
+        - "C:\\Windows\\System32\\Wbem"
+        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
+        - "D:\\software\\msys64\\usr\\bin\\site_perl"
+        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
+        - "D:\\software\\msys64\\usr\\bin\\core_perl"
+      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
+      CMAKE_SYSTEM_PREFIX_PATH:
+        - "D:/software/msys64/usr/local"
+        - "D:/software/msys64/usr"
+        - "C:/Program Files"
+        - "C:/Program Files (x86)"
+        - "D:/software/msys64/ucrt64"
+        - "C:/Program Files (x86)/MyTool"
+  -
+    kind: "find_package-v1"
+    backtrace:
+      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
+      - "CMakeLists.txt:15 (find_package)"
+    name: "Qt6MultimediaWidgets"
+    configs:
+      -
+        filename: "Qt6MultimediaWidgets.cps"
+        kind: "cps"
+      -
+        filename: "qt6multimediawidgets.cps"
+        kind: "cps"
+      -
+        filename: "Qt6MultimediaWidgetsConfig.cmake"
+        kind: "cmake"
+      -
+        filename: "qt6multimediawidgets-config.cmake"
+        kind: "cmake"
+    version_request:
+      exact: false
+    settings:
+      required: "optional"
+      quiet: false
+      global: false
+      policy_scope: true
+      bypass_provider: false
+      names:
+        - "Qt6MultimediaWidgets"
+      search_paths:
+        - "D:/software/msys64/ucrt64/lib/cmake"
+      path_suffixes:
+        - ""
+      paths:
+        CMAKE_FIND_USE_CMAKE_PATH: false
+        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
+        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
+        CMAKE_FIND_USE_INSTALL_PREFIX: true
+        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
+        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
+        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
+        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
+    candidates:
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6MultimediaWidgetsConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6multimediawidgets-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6MultimediaWidgets.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6multimediawidgets.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6MultimediaWidgets.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6multimediawidgets.cps"
+        mode: "cps"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/qt6multimediawidgets-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/Qt6MultimediaWidgetsConfig.cmake"
+        mode: "config"
+        reason: "no_exist"
+      -
+        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/qt6multimediawidgets-config.cmake"
+        mode: "config"
+        reason: "no_exist"
+    found:
+      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaWidgetsConfig.cmake"
       mode: "config"
       version: "6.12.1"
     search_context:
@@ -2957,6 +3469,14 @@ events:
         name: "Core5Compat"
         required: true
         found: false
+      -
+        name: "Multimedia"
+        required: true
+        found: false
+      -
+        name: "MultimediaWidgets"
+        required: true
+        found: false
     configs:
       -
         filename: "Qt6.cps"
@@ -2994,27 +3514,27 @@ events:
         CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
     candidates:
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6Config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/Qt6Config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6-config.cmake"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/qt6-config.cmake"
         mode: "config"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6.cps"
         mode: "cps"
         reason: "no_exist"
       -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6.cps"
+        path: "D:/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6.cps"
         mode: "cps"
         reason: "no_exist"
       -
@@ -6033,520 +6553,4 @@ events:
         - "C:/Program Files (x86)/MyTool/bin"
         - "D:/software/msys64/ucrt64/bin"
         - "/bin"
-...
-
----
-events:
-  -
-    kind: "find_package-v1"
-    backtrace:
-      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
-      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaDependencies.cmake:51 (_qt_internal_find_qt_dependencies)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake:40 (include)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
-      - "CMakeLists.txt:15 (find_package)"
-    name: "Qt6Concurrent"
-    configs:
-      -
-        filename: "Qt6Concurrent.cps"
-        kind: "cps"
-      -
-        filename: "qt6concurrent.cps"
-        kind: "cps"
-      -
-        filename: "Qt6ConcurrentConfig.cmake"
-        kind: "cmake"
-      -
-        filename: "qt6concurrent-config.cmake"
-        kind: "cmake"
-    version_request:
-      version: "6.12.1"
-      version_complete: "6.12.1"
-      exact: false
-    settings:
-      required: "optional"
-      quiet: false
-      global: false
-      policy_scope: true
-      bypass_provider: false
-      names:
-        - "Qt6Concurrent"
-      search_paths:
-        - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/.."
-        - "D:/software/msys64/ucrt64/lib/cmake"
-      path_suffixes:
-        - ""
-      paths:
-        CMAKE_FIND_USE_CMAKE_PATH: false
-        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
-        CMAKE_FIND_USE_INSTALL_PREFIX: true
-        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
-        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
-        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
-        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
-    candidates:
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6ConcurrentConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6concurrent-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Concurrent.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6concurrent.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Concurrent.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6concurrent.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6ConcurrentConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/qt6concurrent-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-    found:
-      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Concurrent/Qt6ConcurrentConfig.cmake"
-      mode: "config"
-      version: "6.12.1"
-    search_context:
-      CMAKE_PREFIX_PATH:
-        - "D:/software/msys64/ucrt64"
-      ENV{PATH}:
-        - "D:\\software\\msys64\\ucrt64\\bin"
-        - "D:\\software\\msys64\\usr\\local\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\opt\\bin"
-        - "C:\\Windows\\System32"
-        - "C:\\Windows"
-        - "C:\\Windows\\System32\\Wbem"
-        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
-        - "D:\\software\\msys64\\usr\\bin\\site_perl"
-        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
-        - "D:\\software\\msys64\\usr\\bin\\core_perl"
-      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
-      CMAKE_SYSTEM_PREFIX_PATH:
-        - "D:/software/msys64/usr/local"
-        - "D:/software/msys64/usr"
-        - "C:/Program Files"
-        - "C:/Program Files (x86)"
-        - "D:/software/msys64/ucrt64"
-        - "C:/Program Files (x86)/MyTool"
-  -
-    kind: "find_package-v1"
-    backtrace:
-      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:93 (find_package)"
-      - "D:/software/msys64/ucrt64/share/cmake/Modules/CMakeFindDependencyMacro.cmake:125 (__find_dependency_common)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaDependencies.cmake:51 (_qt_internal_find_qt_dependencies)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake:40 (include)"
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
-      - "CMakeLists.txt:15 (find_package)"
-    name: "Qt6Network"
-    configs:
-      -
-        filename: "Qt6Network.cps"
-        kind: "cps"
-      -
-        filename: "qt6network.cps"
-        kind: "cps"
-      -
-        filename: "Qt6NetworkConfig.cmake"
-        kind: "cmake"
-      -
-        filename: "qt6network-config.cmake"
-        kind: "cmake"
-    version_request:
-      version: "6.12.1"
-      version_complete: "6.12.1"
-      exact: false
-    settings:
-      required: "optional"
-      quiet: false
-      global: false
-      policy_scope: true
-      bypass_provider: false
-      names:
-        - "Qt6Network"
-      search_paths:
-        - "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/.."
-        - "D:/software/msys64/ucrt64/lib/cmake"
-      path_suffixes:
-        - ""
-      paths:
-        CMAKE_FIND_USE_CMAKE_PATH: false
-        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
-        CMAKE_FIND_USE_INSTALL_PREFIX: true
-        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
-        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
-        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
-        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
-    candidates:
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6NetworkConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6network-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Network.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6network.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Network.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6network.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/qt6network-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkPrivate/Qt6NetworkConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkPrivate/qt6network-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuthPrivate/Qt6NetworkConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuthPrivate/qt6network-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuth/Qt6NetworkConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6NetworkAuth/qt6network-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-    found:
-      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Network/Qt6NetworkConfig.cmake"
-      mode: "config"
-      version: "6.12.1"
-    search_context:
-      CMAKE_PREFIX_PATH:
-        - "D:/software/msys64/ucrt64"
-      ENV{PATH}:
-        - "D:\\software\\msys64\\ucrt64\\bin"
-        - "D:\\software\\msys64\\usr\\local\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\opt\\bin"
-        - "C:\\Windows\\System32"
-        - "C:\\Windows"
-        - "C:\\Windows\\System32\\Wbem"
-        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
-        - "D:\\software\\msys64\\usr\\bin\\site_perl"
-        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
-        - "D:\\software\\msys64\\usr\\bin\\core_perl"
-      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
-      CMAKE_SYSTEM_PREFIX_PATH:
-        - "D:/software/msys64/usr/local"
-        - "D:/software/msys64/usr"
-        - "C:/Program Files"
-        - "C:/Program Files (x86)"
-        - "D:/software/msys64/ucrt64"
-        - "C:/Program Files (x86)/MyTool"
-  -
-    kind: "find_package-v1"
-    backtrace:
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
-      - "CMakeLists.txt:15 (find_package)"
-    name: "Qt6Multimedia"
-    configs:
-      -
-        filename: "Qt6Multimedia.cps"
-        kind: "cps"
-      -
-        filename: "qt6multimedia.cps"
-        kind: "cps"
-      -
-        filename: "Qt6MultimediaConfig.cmake"
-        kind: "cmake"
-      -
-        filename: "qt6multimedia-config.cmake"
-        kind: "cmake"
-    version_request:
-      exact: false
-    settings:
-      required: "optional"
-      quiet: false
-      global: false
-      policy_scope: true
-      bypass_provider: false
-      names:
-        - "Qt6Multimedia"
-      search_paths:
-        - "D:/software/msys64/ucrt64/lib/cmake"
-      path_suffixes:
-        - ""
-      paths:
-        CMAKE_FIND_USE_CMAKE_PATH: false
-        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
-        CMAKE_FIND_USE_INSTALL_PREFIX: true
-        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
-        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
-        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
-        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
-    candidates:
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6Multimedia.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6multimedia.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6Multimedia.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6multimedia.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaTestLibPrivate/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaTestLibPrivate/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuickPrivate/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuickPrivate/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuick/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaQuick/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaPrivate/Qt6MultimediaConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaPrivate/qt6multimedia-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-    found:
-      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6Multimedia/Qt6MultimediaConfig.cmake"
-      mode: "config"
-      version: "6.12.1"
-    search_context:
-      CMAKE_PREFIX_PATH:
-        - "D:/software/msys64/ucrt64"
-      ENV{PATH}:
-        - "D:\\software\\msys64\\ucrt64\\bin"
-        - "D:\\software\\msys64\\usr\\local\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\opt\\bin"
-        - "C:\\Windows\\System32"
-        - "C:\\Windows"
-        - "C:\\Windows\\System32\\Wbem"
-        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
-        - "D:\\software\\msys64\\usr\\bin\\site_perl"
-        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
-        - "D:\\software\\msys64\\usr\\bin\\core_perl"
-      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
-      CMAKE_SYSTEM_PREFIX_PATH:
-        - "D:/software/msys64/usr/local"
-        - "D:/software/msys64/usr"
-        - "C:/Program Files"
-        - "C:/Program Files (x86)"
-        - "D:/software/msys64/ucrt64"
-        - "C:/Program Files (x86)/MyTool"
-  -
-    kind: "find_package-v1"
-    backtrace:
-      - "D:/software/msys64/ucrt64/lib/cmake/Qt6/Qt6Config.cmake:215 (find_package)"
-      - "CMakeLists.txt:15 (find_package)"
-    name: "Qt6MultimediaWidgets"
-    configs:
-      -
-        filename: "Qt6MultimediaWidgets.cps"
-        kind: "cps"
-      -
-        filename: "qt6multimediawidgets.cps"
-        kind: "cps"
-      -
-        filename: "Qt6MultimediaWidgetsConfig.cmake"
-        kind: "cmake"
-      -
-        filename: "qt6multimediawidgets-config.cmake"
-        kind: "cmake"
-    version_request:
-      exact: false
-    settings:
-      required: "optional"
-      quiet: false
-      global: false
-      policy_scope: true
-      bypass_provider: false
-      names:
-        - "Qt6MultimediaWidgets"
-      search_paths:
-        - "D:/software/msys64/ucrt64/lib/cmake"
-      path_suffixes:
-        - ""
-      paths:
-        CMAKE_FIND_USE_CMAKE_PATH: false
-        CMAKE_FIND_USE_CMAKE_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH: true
-        CMAKE_FIND_USE_CMAKE_SYSTEM_PATH: true
-        CMAKE_FIND_USE_INSTALL_PREFIX: true
-        CMAKE_FIND_USE_PACKAGE_ROOT_PATH: true
-        CMAKE_FIND_USE_CMAKE_PACKAGE_REGISTRY: true
-        CMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY: true
-        CMAKE_FIND_ROOT_PATH_MODE: "BOTH"
-    candidates:
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/Qt6MultimediaWidgetsConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/qt6multimediawidgets-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/Qt6MultimediaWidgets.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/lib/cps/qt6multimediawidgets.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/Qt6MultimediaWidgets.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "C:/Users/20994/Desktop/project/myTools/build/CMakeFiles/pkgRedirects/share/cps/qt6multimediawidgets.cps"
-        mode: "cps"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/qt6multimediawidgets-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/Qt6MultimediaWidgetsConfig.cmake"
-        mode: "config"
-        reason: "no_exist"
-      -
-        path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgetsPrivate/qt6multimediawidgets-config.cmake"
-        mode: "config"
-        reason: "no_exist"
-    found:
-      path: "D:/software/msys64/ucrt64/lib/cmake/Qt6MultimediaWidgets/Qt6MultimediaWidgetsConfig.cmake"
-      mode: "config"
-      version: "6.12.1"
-    search_context:
-      CMAKE_PREFIX_PATH:
-        - "D:/software/msys64/ucrt64"
-      ENV{PATH}:
-        - "D:\\software\\msys64\\ucrt64\\bin"
-        - "D:\\software\\msys64\\usr\\local\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\usr\\bin"
-        - "D:\\software\\msys64\\opt\\bin"
-        - "C:\\Windows\\System32"
-        - "C:\\Windows"
-        - "C:\\Windows\\System32\\Wbem"
-        - "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\"
-        - "D:\\software\\msys64\\usr\\bin\\site_perl"
-        - "D:\\software\\msys64\\usr\\bin\\vendor_perl"
-        - "D:\\software\\msys64\\usr\\bin\\core_perl"
-      CMAKE_INSTALL_PREFIX: "C:/Program Files (x86)/MyTool"
-      CMAKE_SYSTEM_PREFIX_PATH:
-        - "D:/software/msys64/usr/local"
-        - "D:/software/msys64/usr"
-        - "C:/Program Files"
-        - "C:/Program Files (x86)"
-        - "D:/software/msys64/ucrt64"
-        - "C:/Program Files (x86)/MyTool"
 ...

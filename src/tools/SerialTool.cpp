@@ -1,5 +1,6 @@
 #include "tools/SerialTool.h"
 
+#include "core/SerialPortWorker.h"
 #include "core/SessionRecorder.h"
 #include "core/ToolRegistry.h"
 #include "tools/ToolUtils.h"
@@ -32,6 +33,7 @@
 #include <QTextCodec>
 #include <QTextCursor>
 #include <QTextDecoder>
+#include <QThread>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -252,15 +254,27 @@ SerialTool::SerialTool(QWidget *parent)
 
     m_scaffold->content()->addWidget(m_views, 1);
 
-    m_port = new QSerialPort(this);
-    connect(m_port, &QSerialPort::readyRead, this, &SerialTool::readData);
-    connect(m_port, &QSerialPort::errorOccurred, this, [this](QSerialPort::SerialPortError error) {
-        if (error == QSerialPort::NoError)
-            return;
-        m_scaffold->setFooterText(QStringLiteral("串口错误：%1").arg(m_port->errorString()));
-        if (error == QSerialPort::ResourceError || error == QSerialPort::DeviceNotFoundError)
-            closePort();
-    });
+    m_portThread = new QThread(this);
+    m_portWorker = new SerialPortWorker;
+    m_portWorker->moveToThread(m_portThread);
+    connect(m_portThread, &QThread::finished, m_portWorker, &QObject::deleteLater);
+    connect(m_portWorker, &SerialPortWorker::opened, this,
+            &SerialTool::handlePortOpened);
+    connect(m_portWorker, &SerialPortWorker::openFailed, this,
+            &SerialTool::handlePortOpenFailed);
+    connect(m_portWorker, &SerialPortWorker::dataReceived, this,
+            [this](const QByteArray &data) { processIncoming(data); },
+            Qt::QueuedConnection);
+    connect(m_portWorker, &SerialPortWorker::portError, this,
+            &SerialTool::handlePortError);
+    connect(m_portWorker, &SerialPortWorker::writeFailed, this,
+            [this](const QString &reason) {
+                appendLogLine(LogDirection::Error, reason);
+                m_scaffold->setFooterText(reason);
+            });
+    connect(m_portWorker, &SerialPortWorker::closed, this,
+            &SerialTool::handlePortClosed);
+    m_portThread->start();
 
     connect(refresh, &SvgButton::clicked, this, &SerialTool::refreshPorts);
     connect(m_connectButton, &QPushButton::clicked, this, &SerialTool::toggleConnection);
@@ -319,13 +333,12 @@ SerialTool::SerialTool(QWidget *parent)
         setTerminalMode(true);
     });
     connect(m_terminal, &TerminalWidget::input, this, [this](const QByteArray &data) {
-        if (!m_port->isOpen())
+        if (!m_portOpen || m_connecting)
             return;
-        const qint64 written = m_port->write(data);
-        if (written > 0) {
-            m_txBytes += written;
-            updateStatus();
-        }
+        m_txBytes += data.size();
+        updateStatus();
+        QMetaObject::invokeMethod(m_portWorker, "writeData", Qt::QueuedConnection,
+                                  Q_ARG(QByteArray, data));
     });
 
     const bool startTerminal =
@@ -363,8 +376,15 @@ SerialTool::SerialTool(QWidget *parent)
 
 SerialTool::~SerialTool()
 {
-    if (m_port && m_port->isOpen())
-        m_port->close();
+    if (m_portWorker)
+        QMetaObject::invokeMethod(m_portWorker, "shutdown", Qt::QueuedConnection);
+    if (m_portThread) {
+        m_portThread->quit();
+        if (!m_portThread->wait(1500)) {
+            m_portThread->terminate();
+            m_portThread->wait(500);
+        }
+    }
     delete m_terminalDecoder;
     delete m_logDecoder;
     delete m_recordDecoder;
@@ -382,6 +402,10 @@ void SerialTool::refreshPorts()
         m_portCombo->addItem(label, info.portName());
     }
 
+    const QString testPort = qEnvironmentVariable("MYTOOL_SERIAL_TEST_PORT");
+    if (!testPort.isEmpty())
+        m_portCombo->addItem(QStringLiteral("%1 · 测试").arg(testPort), testPort);
+
     if (m_portCombo->count() == 0)
         m_portCombo->addItem(QStringLiteral("无可用串口"), QString());
     else if (!current.isEmpty()) {
@@ -391,14 +415,22 @@ void SerialTool::refreshPorts()
     }
     if (m_portCombo->currentIndex() < 0 && m_portCombo->count() > 0)
         m_portCombo->setCurrentIndex(0);
+    if (!testPort.isEmpty()) {
+        const int testIndex = m_portCombo->findData(testPort);
+        if (testIndex >= 0)
+            m_portCombo->setCurrentIndex(testIndex);
+    }
 
-    m_connectButton->setEnabled(m_portCombo->count() > 0
-                                && !m_portCombo->currentData().toString().isEmpty());
+    m_connectButton->setEnabled(
+        !m_connecting && m_portCombo->count() > 0
+        && !m_portCombo->currentData().toString().isEmpty());
 }
 
 void SerialTool::toggleConnection()
 {
-    if (m_port->isOpen()) {
+    if (m_connecting)
+        return;
+    if (m_portOpen) {
         closePort();
         return;
     }
@@ -416,44 +448,90 @@ void SerialTool::toggleConnection()
         return;
     }
 
-    m_port->setPortName(portName);
-    m_port->setBaudRate(baud);
-    m_port->setDataBits(QSerialPort::Data8);
-    m_port->setParity(QSerialPort::NoParity);
-    m_port->setStopBits(QSerialPort::OneStop);
-    m_port->setFlowControl(QSerialPort::NoFlowControl);
-
-    if (!m_port->open(QIODevice::ReadWrite)) {
-        QMessageBox::warning(this, QStringLiteral("打开串口失败"), m_port->errorString());
-        updateStatus();
-        return;
-    }
-
-    m_connectButton->setText(QStringLiteral("断开"));
+    m_connecting = true;
+    m_currentPort = portName;
+    m_currentBaud = baud;
+    m_connectButton->setText(QStringLiteral("正在打开…"));
+    m_connectButton->setEnabled(false);
     m_portCombo->setEnabled(false);
     m_baudCombo->setEnabled(false);
-    m_scaffold->setFooterText(QStringLiteral("已连接 %1 · %2 8-N-1")
-                                  .arg(m_port->portName())
-                                  .arg(m_port->baudRate()));
+    appendLogLine(LogDirection::Info,
+                  QStringLiteral("正在打开 %1 · %2 8-N-1…")
+                      .arg(portName)
+                      .arg(baud));
     updateStatus();
+
+    QMetaObject::invokeMethod(m_portWorker, "openPort", Qt::QueuedConnection,
+                              Q_ARG(QString, portName), Q_ARG(int, baud));
 }
 
 void SerialTool::closePort()
 {
-    if (!m_port->isOpen())
+    if (!m_portOpen || m_connecting)
         return;
-    if (m_recordCheck && m_recordCheck->isChecked())
-        m_recordCheck->setChecked(false);
-    m_port->close();
-    m_connectButton->setText(QStringLiteral("连接"));
-    m_portCombo->setEnabled(true);
-    m_baudCombo->setEnabled(true);
+
+    m_connecting = true;
+    m_connectButton->setText(QStringLiteral("正在断开…"));
+    m_connectButton->setEnabled(false);
+    updateStatus();
+    QMetaObject::invokeMethod(m_portWorker, "closePort", Qt::QueuedConnection);
+}
+
+void SerialTool::handlePortOpened(const QString &portName, int baudRate)
+{
+    m_portOpen = true;
+    m_connecting = false;
+    m_currentPort = portName;
+    m_currentBaud = baudRate;
+    m_connectButton->setText(QStringLiteral("断开"));
+    m_connectButton->setEnabled(true);
+    m_portCombo->setEnabled(false);
+    m_baudCombo->setEnabled(false);
+    appendLogLine(LogDirection::Info,
+                  QStringLiteral("已连接 %1 · %2 8-N-1")
+                      .arg(portName)
+                      .arg(baudRate));
     updateStatus();
 }
 
-void SerialTool::readData()
+void SerialTool::handlePortOpenFailed(const QString &portName,
+                                      const QString &reason, int error)
 {
-    processIncoming(m_port->readAll());
+    Q_UNUSED(error);
+    m_portOpen = false;
+    m_connecting = false;
+    m_connectButton->setText(QStringLiteral("连接"));
+    m_connectButton->setEnabled(true);
+    m_portCombo->setEnabled(true);
+    m_baudCombo->setEnabled(true);
+    setTerminalMode(false);
+    appendLogLine(LogDirection::Error,
+                  QStringLiteral("打开 %1 失败：%2").arg(portName, reason));
+    updateStatus();
+    m_scaffold->setFooterText(reason);
+}
+
+void SerialTool::handlePortError(const QString &reason, int error)
+{
+    Q_UNUSED(error);
+    appendLogLine(LogDirection::Error, reason);
+    m_scaffold->setFooterText(reason);
+}
+
+void SerialTool::handlePortClosed()
+{
+    const bool wasOpen = m_portOpen;
+    m_portOpen = false;
+    m_connecting = false;
+    m_connectButton->setText(QStringLiteral("连接"));
+    m_connectButton->setEnabled(true);
+    m_portCombo->setEnabled(true);
+    m_baudCombo->setEnabled(true);
+    if (m_recordCheck && m_recordCheck->isChecked())
+        m_recordCheck->setChecked(false);
+    if (wasOpen)
+        appendLogLine(LogDirection::Info, QStringLiteral("串口连接已关闭"));
+    updateStatus();
 }
 
 void SerialTool::processIncoming(const QByteArray &data)
@@ -574,9 +652,13 @@ void SerialTool::appendLogLine(LogDirection direction, const QString &text,
     if (!m_log->document()->isEmpty())
         cursor.insertBlock();
 
-    if (direction == LogDirection::Info) {
+    if (direction == LogDirection::Info || direction == LogDirection::Error) {
         QTextCharFormat infoFormat;
-        infoFormat.setForeground(QColor(QStringLiteral("#6f7975")));
+        infoFormat.setForeground(QColor(
+            direction == LogDirection::Error ? QStringLiteral("#ff7b86")
+                                             : QStringLiteral("#6f7975")));
+        if (direction == LogDirection::Error)
+            cursor.insertText(QStringLiteral("! "), infoFormat);
         cursor.insertText(text, infoFormat);
     } else {
         QTextCharFormat dataFormat;
@@ -613,7 +695,7 @@ void SerialTool::appendLogLine(LogDirection direction, const QString &text,
 
 void SerialTool::sendData()
 {
-    if (!m_port->isOpen()) {
+    if (!m_portOpen || m_connecting) {
         m_scaffold->setFooterText(QStringLiteral("串口未连接"));
         return;
     }
@@ -622,22 +704,19 @@ void SerialTool::sendData()
     if (text.isEmpty())
         return;
 
-    QString lineEnding = m_lineEndingCombo->currentData().toString();
+    const QString lineEnding = m_lineEndingCombo->currentData().toString();
     const QString encoding = m_encodingCombo
         ? m_encodingCombo->currentData().toString()
         : QStringLiteral("UTF-8");
     QTextCodec *codec = serialCodec(encoding);
     QByteArray payload = codec ? codec->fromUnicode(text) : text.toUtf8();
     payload += lineEnding.toUtf8();
-    const qint64 written = m_port->write(payload);
-    if (written < 0) {
-        m_scaffold->setFooterText(QStringLiteral("发送失败：%1").arg(m_port->errorString()));
-        return;
-    }
 
-    m_txBytes += written;
+    m_txBytes += payload.size();
     appendLogLine(LogDirection::Tx, text);
     updateStatus();
+    QMetaObject::invokeMethod(m_portWorker, "writeData", Qt::QueuedConnection,
+                              Q_ARG(QByteArray, payload));
 }
 
 void SerialTool::clearLog()
@@ -667,16 +746,9 @@ void SerialTool::saveLog()
 
 void SerialTool::resetDevice()
 {
-    if (!m_port->isOpen())
+    if (!m_portOpen || m_connecting)
         return;
-    m_port->setDataTerminalReady(false);
-    m_port->setRequestToSend(false);
-    QTimer::singleShot(80, this, [this] {
-        if (!m_port->isOpen())
-            return;
-        m_port->setDataTerminalReady(true);
-        m_port->setRequestToSend(true);
-    });
+    QMetaObject::invokeMethod(m_portWorker, "resetDevice", Qt::QueuedConnection);
     appendLogLine(LogDirection::Info, QStringLiteral("— DTR/RTS 复位脉冲 —"));
 }
 
@@ -743,9 +815,15 @@ void SerialTool::updateStatus()
     if (!m_scaffold)
         return;
 
-    const QString state = m_port->isOpen()
-        ? QStringLiteral("已连接 %1 · %2 8-N-1").arg(m_port->portName()).arg(m_port->baudRate())
-        : QStringLiteral("未连接");
+    QString state;
+    if (m_connecting)
+        state = m_portOpen ? QStringLiteral("正在断开…") : QStringLiteral("正在打开…");
+    else if (m_portOpen)
+        state = QStringLiteral("已连接 %1 · %2 8-N-1")
+                    .arg(m_currentPort)
+                    .arg(m_currentBaud);
+    else
+        state = QStringLiteral("未连接");
     const QString mode = m_terminalMode ? QStringLiteral("终端") : QStringLiteral("日志");
     QString text = QStringLiteral("%1 · %2 · RX %3 · TX %4")
                        .arg(state, mode, bytesText(m_rxBytes), bytesText(m_txBytes));

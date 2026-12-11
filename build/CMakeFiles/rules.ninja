@@ -82,7 +82,7 @@ rule CUSTOM_COMMAND
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = D:\software\msys64\ucrt64\bin\cmake.exe --regenerate-during-build -SC:\Users\20994\Desktop\project\myTools -BC:\Users\20994\Desktop\project\myTools\build
+  command = D:\software\msys64\ucrt64\bin\cmake.exe --regenerate-during-build -SD:\project\myTools -BD:\project\myTools\build
   description = Re-running CMake...
   generator = 1
 

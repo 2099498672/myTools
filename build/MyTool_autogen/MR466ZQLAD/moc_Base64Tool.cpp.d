@@ -1,5 +1,5 @@
-C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Base64Tool.cpp: C:/Users/20994/Desktop/project/myTools/src/tools/Base64Tool.h \
-  C:/Users/20994/Desktop/project/myTools/build/MyTool_autogen/moc_predefs.h \
+D:/project/myTools/build/MyTool_autogen/MR466ZQLAD/moc_Base64Tool.cpp: D:/project/myTools/src/tools/Base64Tool.h \
+  D:/project/myTools/build/MyTool_autogen/moc_predefs.h \
   D:/software/msys64/ucrt64/include/_mingw.h \
   D:/software/msys64/ucrt64/include/_mingw_locale.h \
   D:/software/msys64/ucrt64/include/_mingw_mac.h \

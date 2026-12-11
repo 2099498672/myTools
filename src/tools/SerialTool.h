@@ -9,11 +9,12 @@ class QCheckBox;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
-class QSerialPort;
 class QLabel;
 class QStackedWidget;
 class QTextDecoder;
+class QThread;
 class QTimer;
+class SerialPortWorker;
 class RoundedComboBox;
 class SvgButton;
 class ToolScaffold;
@@ -33,13 +34,18 @@ private:
         Rx,
         Tx,
         Info,
+        Error,
     };
 
     void refreshPorts();
     void toggleConnection();
     void closePort();
-    void readData();
     void processIncoming(const QByteArray &data);
+    void handlePortOpened(const QString &portName, int baudRate);
+    void handlePortOpenFailed(const QString &portName, const QString &reason,
+                              int error);
+    void handlePortError(const QString &reason, int error);
+    void handlePortClosed();
     void sendData();
     void clearLog();
     void saveLog();
@@ -55,7 +61,8 @@ private:
     void setTerminalMode(bool terminal);
 
     ToolScaffold *m_scaffold = nullptr;
-    QSerialPort *m_port = nullptr;
+    SerialPortWorker *m_portWorker = nullptr;
+    QThread *m_portThread = nullptr;
     QComboBox *m_portCombo = nullptr;
     RoundedComboBox *m_baudCombo = nullptr;
     QComboBox *m_encodingCombo = nullptr;
@@ -77,6 +84,10 @@ private:
 
     qint64 m_rxBytes = 0;
     qint64 m_txBytes = 0;
+    bool m_portOpen = false;
+    bool m_connecting = false;
+    QString m_currentPort;
+    int m_currentBaud = 0;
     bool m_paused = false;
     bool m_terminalMode = false;
     QByteArray m_pending;
