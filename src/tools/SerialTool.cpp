@@ -497,6 +497,7 @@ void SerialTool::handlePortOpened(const QString &portName, int baudRate)
 void SerialTool::handlePortOpenFailed(const QString &portName,
                                       const QString &reason, int error)
 {
+    Q_UNUSED(reason);
     Q_UNUSED(error);
     m_portOpen = false;
     m_connecting = false;
@@ -505,10 +506,10 @@ void SerialTool::handlePortOpenFailed(const QString &portName,
     m_portCombo->setEnabled(true);
     m_baudCombo->setEnabled(true);
     setTerminalMode(false);
-    appendLogLine(LogDirection::Error,
-                  QStringLiteral("打开 %1 失败：%2").arg(portName, reason));
+    const QString message = QStringLiteral("打开 %1 失败").arg(portName);
+    appendLogLine(LogDirection::Error, message);
     updateStatus();
-    m_scaffold->setFooterText(reason);
+    m_scaffold->setFooterText(message);
 }
 
 void SerialTool::handlePortError(const QString &reason, int error)
